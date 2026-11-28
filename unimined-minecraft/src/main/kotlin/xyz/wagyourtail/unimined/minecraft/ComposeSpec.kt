@@ -14,16 +14,19 @@ import xyz.wagyourtail.unimined.api.environment.EnvironmentSection
  * Plain value fields only: the spec is consumed within the `compose`
  * call itself and is never retained or serialized.
  */
-class ComposeSpec {
+class ComposeSpec internal constructor(compileDefault: Boolean = false) {
 
     /**
      * Whether the source's output classes join this environment's
-     * compile classpath. Defaults false: compose edges typically union
-     * sibling binary slices — independent implementations of the same
-     * mod surface compiled in their own environment. Membership inside
-     * a `common` block is the compile-sharing case.
+     * compile classpath — as classpath entries, like a dependency jar;
+     * source sets always compile their own sources regardless. Defaults
+     * false for compose edges: sibling slices are independent
+     * implementations compiled in their own environment. The membership
+     * holder defaults true — legacy implicit-parent parity, the
+     * standard multiloader pattern where loader code references shared
+     * classes compiles unchanged.
      */
-    var compile: Boolean = false
+    var compile: Boolean = compileDefault
 
     /**
      * Whether the source's output joins this environment's runtime

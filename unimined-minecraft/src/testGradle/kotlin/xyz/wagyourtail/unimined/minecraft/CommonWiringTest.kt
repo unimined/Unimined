@@ -204,4 +204,41 @@ class CommonWiringTest {
         assertNotSame(unitGroup, effective,
             "member's own declaration shadows the unit's group object")
     }
+
+    @Test
+    fun `membership compile false records compile-independent edge`() {
+        val project = project()
+        val ext = minecraft(project)
+        ext.version.set("1.0")
+        ext.common("main") { common ->
+            common.minecraft("fabric") { env ->
+                env.version.set("1.0")
+                env.membership { spec ->
+                    spec.compile = false
+                }
+            }
+        }
+        evaluate(project)
+        val fabric = ext.environments.getByName("fabric")
+        val edge = fabric.inheritance.edges[EnvironmentReference(project.path, "main")]
+        assertNotNull(edge, "membership edge recorded")
+        assertEquals(false, edge!!.compile, "compile independence honored")
+        assertEquals(true, edge.runtime, "runtime union retained")
+    }
+
+    @Test
+    fun `membership flags default to legacy parity`() {
+        val project = project()
+        val ext = minecraft(project)
+        ext.version.set("1.0")
+        ext.common("main") { common ->
+            common.minecraft("fabric") { it.version.set("1.0") }
+        }
+        evaluate(project)
+        val fabric = ext.environments.getByName("fabric")
+        val edge = fabric.inheritance.edges[EnvironmentReference(project.path, "main")]
+        assertNotNull(edge, "membership edge recorded")
+        assertEquals(true, edge!!.compile, "compile sharing is the membership default")
+        assertEquals(true, edge.runtime, "runtime composition is the membership default")
+    }
 }

@@ -536,6 +536,20 @@ unimined {
 Members compose the root through membership edges — compile classpath,
 dev-runtime mod unit, access-spec sharing — with configuration
 inheritance by convention (the member's explicit values always win).
+Compile sharing is the membership default because the standard
+multiloader pattern needs it (loader entrypoints reference shared
+classes); union-style projects opt out per member — the edge becomes
+runtime-only composition, exactly like reflective-dispatch slices:
+
+```kotlin
+minecraft("babric") {
+    membership { compile = false }
+}
+```
+
+Composition flags control output *visibility* only — source sets always
+compile their own sources; `compile` governs whether the root's
+compiled output is on the member's compile classpath.
 **Multi-version membership is valid by construction**: members pinning
 their own era versions is the union-mod shape, not a mistake, so the
 combination mismatch checks apply only to ad-hoc `compose` edges. The

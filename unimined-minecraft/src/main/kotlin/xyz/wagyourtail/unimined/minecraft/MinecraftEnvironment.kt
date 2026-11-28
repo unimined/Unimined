@@ -489,6 +489,34 @@ abstract class MinecraftEnvironment @Inject internal constructor(
      *  fires on every [combinedWith] read. */
     private var auxSectionsInherited = false
 
+    /** Compile/runtime flags for this environment's membership edge
+     *  toward its parent — consult at implicit-parent application time.
+     *  Defaults true/true: legacy implicit-parent parity, the standard
+     *  multiloader pattern where loader code compiles against shared
+     *  root output. Union members opt out per edge:
+     *  `membership { compile = false }` — reflective-dispatch slices
+     *  compile independently, and dependency-surface leakage across
+     *  versions is avoided entirely. */
+    val membershipSpec: ComposeSpec = ComposeSpec(compileDefault = true)
+
+    /** Configure this environment's membership composition toward its
+     *  parent — compile/runtime output visibility only; membership
+     *  mismatch checks are structurally exempt and sections ride the
+     *  standard copy set, so other ComposeSpec fields do not apply. */
+    fun membership(action: Action<ComposeSpec>) {
+        action.execute(membershipSpec)
+    }
+
+    /** Groovy DSL overload of the membership block. */
+    fun membership(
+        @DelegatesTo(value = ComposeSpec::class, strategy = Closure.DELEGATE_FIRST)
+        action: Closure<*>
+    ) {
+        action.delegate = membershipSpec
+        action.resolveStrategy = Closure.DELEGATE_FIRST
+        action.callDelegate()
+    }
+
     /** Apply the recorded implicit-parent combine, unless opted out or
      *  the parent was already combined/copied explicitly. Deferred so
      *  [inheritParent] can be set inside the configure block. */
@@ -510,7 +538,9 @@ abstract class MinecraftEnvironment @Inject internal constructor(
             kind = if (isAuxEnv.get())
                 xyz.wagyourtail.unimined.api.environment.CompositionEdgeKind.AUX
             else
-                xyz.wagyourtail.unimined.api.environment.CompositionEdgeKind.MEMBERSHIP
+                xyz.wagyourtail.unimined.api.environment.CompositionEdgeKind.MEMBERSHIP,
+            compile = membershipSpec.compile,
+            runtime = membershipSpec.runtime
         )
         // aux envs (datagen/gametest) launch through the parent's
         // loader and test the parent's mods — without LOADER their
@@ -2693,8 +2723,10 @@ abstract class MinecraftEnvironment @Inject internal constructor(
         requireHandlers: Boolean,
         packaging: String? = null,
         kind: xyz.wagyourtail.unimined.api.environment.CompositionEdgeKind =
-            xyz.wagyourtail.unimined.api.environment.CompositionEdgeKind.COMPOSE
-    ) = inheritance.combineWith(source, sections, requireHandlers, packaging, kind)
+            xyz.wagyourtail.unimined.api.environment.CompositionEdgeKind.COMPOSE,
+        compile: Boolean = true,
+        runtime: Boolean = true
+    ) = inheritance.combineWith(source, sections, requireHandlers, packaging, kind, compile, runtime)
 
     private fun parseEnvironmentPath(path: String): EnvironmentReference =
         parseEnvironmentPath(project.path, path)

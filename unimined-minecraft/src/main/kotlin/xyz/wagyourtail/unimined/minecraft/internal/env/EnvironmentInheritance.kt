@@ -98,7 +98,9 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
         sections: Set<EnvironmentSection>,
         requireHandlers: Boolean,
         packaging: String? = null,
-        kind: CompositionEdgeKind = CompositionEdgeKind.COMPOSE
+        kind: CompositionEdgeKind = CompositionEdgeKind.COMPOSE,
+        compile: Boolean = true,
+        runtime: Boolean = true
     ) {
         checkSelfReference(source)
         copySections(source, sections, requireHandlers)
@@ -109,7 +111,7 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
             packagingModes[source] = packaging
             installPackagingValidation()
         }
-        recordEdge(source, kind, compile = true, runtime = true,
+        recordEdge(source, kind, compile = compile, runtime = runtime,
             sections = sections, packaging = packaging)
     }
 
