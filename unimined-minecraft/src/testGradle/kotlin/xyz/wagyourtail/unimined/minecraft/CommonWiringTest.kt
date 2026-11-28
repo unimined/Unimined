@@ -133,4 +133,75 @@ class CommonWiringTest {
         })
         assertEquals("main", ext.commons[0].sourceSet)
     }
+
+    private fun groupNames(env: MinecraftEnvironment): List<String> =
+        env.effectiveModGroups().map { it.name }
+
+    @Test
+    fun `unit-declared mod groups reach member effective groups`() {
+        val project = project()
+        val ext = minecraft(project)
+        ext.version.set("1.0")
+        ext.common("main") { common ->
+            common.mods { container ->
+                container.maybeCreate("omnilook")
+            }
+            common.minecraft("fabric") { it.version.set("1.0") }
+        }
+        evaluate(project)
+        val fabric = ext.environments.getByName("fabric")
+        assertTrue("omnilook" in groupNames(fabric),
+            "unit-declared group is visible to the member: ${groupNames(fabric)}")
+    }
+
+    @Test
+    fun `unit declaration replaces derivation for members`() {
+        val project = project()
+        val ext = minecraft(project)
+        ext.version.set("1.0")
+        ext.common("main") { common ->
+            common.mods { container ->
+                container.maybeCreate("omnilook")
+            }
+            common.minecraft("fabric") { it.version.set("1.0") }
+        }
+        evaluate(project)
+        val fabric = ext.environments.getByName("fabric")
+        assertFalse(project.name in groupNames(fabric),
+            "no derived project-name group when the unit declares: ${groupNames(fabric)}")
+    }
+
+    @Test
+    fun `derivation still applies when the unit declares nothing`() {
+        val project = project()
+        val ext = minecraft(project)
+        ext.version.set("1.0")
+        ext.common("main") { common ->
+            common.minecraft("fabric") { it.version.set("1.0") }
+        }
+        evaluate(project)
+        val fabric = ext.environments.getByName("fabric")
+        assertTrue(project.name in groupNames(fabric),
+            "fallback derivation fills undeclared units: ${groupNames(fabric)}")
+    }
+
+    @Test
+    fun `member re-declaration shadows the unit group`() {
+        val project = project()
+        val ext = minecraft(project)
+        ext.version.set("1.0")
+        lateinit var unitGroup: ModGroupSpec
+        ext.common("main") { common ->
+            common.mods { container ->
+                unitGroup = container.maybeCreate("omnilook")
+            }
+            common.minecraft("fabric") { it.version.set("1.0") }
+        }
+        val fabric = ext.environments.getByName("fabric")
+        fabric.mods.maybeCreate("omnilook")
+        evaluate(project)
+        val effective = fabric.effectiveModGroups().first { it.name == "omnilook" }
+        assertNotSame(unitGroup, effective,
+            "member's own declaration shadows the unit's group object")
+    }
 }

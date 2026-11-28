@@ -33,6 +33,37 @@ class CommonSpec internal constructor(
     val members: List<String> get() = memberList.toList()
     private val memberList = mutableListOf<String>()
 
+    /** The unit's declared mod groups — the mod unit metadata `common`
+     *  exists to carry. Members inherit these through the same channel
+     *  as parent-env inheritance; a member re-declaring a group name
+     *  shadows the unit's. When a unit declares any groups, structural
+     *  derivation of mod groups is authoritative-replaced for its
+     *  members (no double attribution) — the declaration owns content. */
+    val mods: org.gradle.api.NamedDomainObjectContainer<ModGroupSpec> =
+        extension.project.objects.domainObjectContainer(ModGroupSpec::class.java) { name ->
+            extension.project.objects.newInstance(ModGroupSpec::class.java, name, extension.project)
+        }
+
+    /** Whether this unit declares any mod groups. */
+    internal val hasModDeclarations: Boolean get() = !mods.isEmpty()
+
+    /** Declare the unit's mod groups — dev-runtime mod-unit membership
+     *  and mod identity for every member at once, replacing per-env
+     *  `mods { }` wiring in union projects. */
+    fun mods(action: Action<org.gradle.api.NamedDomainObjectContainer<ModGroupSpec>>) {
+        action.execute(mods)
+    }
+
+    /** Groovy DSL overload of the unit mods block. */
+    fun mods(
+        @DelegatesTo(value = org.gradle.api.NamedDomainObjectContainer::class, strategy = Closure.DELEGATE_FIRST)
+        action: Closure<*>
+    ) {
+        action.delegate = mods
+        action.resolveStrategy = Closure.DELEGATE_FIRST
+        action.callDelegate()
+    }
+
     /** Declare a member environment stitched around the root source
      *  set. The env is created in the project environment container and
      *  parented to this unit's root — for `sourceSet = "main"` this is

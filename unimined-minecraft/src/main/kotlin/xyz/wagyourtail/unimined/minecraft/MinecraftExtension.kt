@@ -229,6 +229,7 @@ abstract class MinecraftExtension @Inject constructor(
             // lazily; conf edges cannot. The lazy trigger stays as a
             // fallback for envs created inside later lifecycle hooks.
             environments.forEach(MinecraftEnvironment::applyImplicitParent)
+            commonAuthoritativeMembers = applyCommonModGroups()
             environments.forEach(::deriveModGroups)
 
             // `java` may never arrive when this plugin is used without
@@ -1248,7 +1249,37 @@ abstract class MinecraftExtension @Inject constructor(
      *  Mod-unit identity modeling (per-common-unit ids, multi-mod
      *  roots) is a design-doc open question — the derivation mechanism
      *  is independent of where the name ultimately comes from. */
+    /** Unit-declared mod groups flow to members through the inherited
+     *  channel — the same merge/shadow semantics as parent-env
+     *  inheritance (`effectiveModGroups`). Returns the set of member
+     *  env ids whose units declare groups: derivation is
+     *  authoritative-replaced for those members so unit content never
+     *  double-attributes across declared and derived groups. */
+    private fun applyCommonModGroups(): Set<String> {
+        val authoritative = mutableSetOf<String>()
+        commonList.forEach { unit ->
+            if (!unit.hasModDeclarations) return@forEach
+            unit.members.forEach { memberId ->
+                val member = environments.find { it.environmentId == memberId }
+                    ?: return@forEach
+                unit.mods.forEach { group ->
+                    if (member.inheritedModSpecs.none { it.name == group.name }) {
+                        member.inheritedModSpecs += group
+                    }
+                }
+                authoritative += memberId
+            }
+        }
+        return authoritative
+    }
+
+    /** Envs whose mod groups are owned by their unit's declaration —
+     *  populated by [applyCommonModGroups] in the post-DSL sweep,
+     *  read by [deriveModGroups] in the same sweep. */
+    private var commonAuthoritativeMembers: Set<String> = emptySet()
+
     private fun deriveModGroups(env: MinecraftEnvironment) {
+        if (env.environmentId in commonAuthoritativeMembers) return
         env.inheritance.edges.forEach { (ref, edge) ->
             if (!edge.runtime) return@forEach
             val sourceProject = if (ref.projectPath == project.path) {

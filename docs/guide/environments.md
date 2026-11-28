@@ -542,6 +542,26 @@ combination mismatch checks apply only to ad-hoc `compose` edges. The
 root may be a plain java source set — non-Minecraft shared libraries
 participate without manufacturing environments.
 
+The unit is also the mod's metadata home — `mods { }` inside `common`
+declares the unit's mod groups once instead of per member env:
+
+```kotlin
+unimined {
+    common(sourceSet = "main") {
+        mods {
+            maybeCreate("omnilook").sourceSet("main")
+        }
+        minecraft("fabric") { version("1.21.1"); fabric("...") }
+    }
+}
+```
+
+Members inherit unit groups with the same shadowing semantics as
+parent-env inheritance (a member re-declaring the group name shadows
+it). A unit declaration is authoritative for its members — structural
+derivation (below) only fills units that declare nothing, so declared
+and derived content never double-attribute.
+
 ### Structure-derived mod groups
 
 Runtime-composed content joins the env's mod group automatically:
