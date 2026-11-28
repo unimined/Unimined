@@ -3,6 +3,8 @@ package xyz.wagyourtail.unimined.minecraft.internal.env
 import org.gradle.api.tasks.SourceSet
 import xyz.wagyourtail.unimined.api.util.afterDslEval
 import xyz.wagyourtail.unimined.api.util.failProblem
+import xyz.wagyourtail.unimined.api.environment.CompositionEdge
+import xyz.wagyourtail.unimined.api.environment.CompositionEdgeKind
 import xyz.wagyourtail.unimined.api.environment.EnvironmentReference
 import xyz.wagyourtail.unimined.api.environment.EnvironmentSection
 import xyz.wagyourtail.unimined.minecraft.CombinePackaging
@@ -25,6 +27,14 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
     /** Environments whose source-set output is composed into this one. */
     val references = linkedSetOf<EnvironmentReference>()
     private val wiredOutputReferences = mutableSetOf<EnvironmentReference>()
+
+    /** Typed composition edges — parallel to [references] while the
+     *  read paths migrate. Keyed by source reference; the first
+     *  declared kind wins (a user explicit compose edge the implicit
+     *  parent then skips stays COMPOSE — taking manual control means
+     *  exactly that), sections union across repeat declarations,
+     *  packaging mode last-wins mirroring [packagingModes]. */
+    val edges = linkedMapOf<EnvironmentReference, CompositionEdge>()
 
     /** Raw DSL packaging-mode strings per combine edge — absent means
      *  the shadow default. Kept as strings so validation stays lazy:
@@ -53,6 +63,22 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
         requireHandlers: Boolean
     ) {
         checkSelfReference(source)
+        // Plain-source-set composition is content-only: config sections
+        // are environment concepts (a plain java sourceset has no
+        // version/loader/mappings/remap surface), and config sharing
+        // across plain content rides ordinary build conventions — the
+        // baritone-validated separation. A sourceset that exists with
+        // no env backing skips section copying entirely; references
+        // resolving to nothing at all keep the downstream failures.
+        val sourceProject = if (source.projectPath == project.path) {
+            project
+        } else {
+            project.project(source.projectPath)
+        }
+        val plainTarget = sourceProject.extensions
+            .findByType(org.gradle.api.tasks.SourceSetContainer::class.java)
+            ?.findByName(source.environmentId) != null && envOrNull(source) == null
+        if (plainTarget) return
         if (EnvironmentSection.VERSION in sections)
             versionCopySources.add(source)
         EnvironmentCopyRegistry.record(
@@ -71,7 +97,8 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
         source: EnvironmentReference,
         sections: Set<EnvironmentSection>,
         requireHandlers: Boolean,
-        packaging: String? = null
+        packaging: String? = null,
+        kind: CompositionEdgeKind = CompositionEdgeKind.COMPOSE
     ) {
         checkSelfReference(source)
         copySections(source, sections, requireHandlers)
@@ -81,6 +108,56 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
             // redeclare carrying no mode leaves the existing one alone
             packagingModes[source] = packaging
             installPackagingValidation()
+        }
+        recordEdge(source, kind, compile = true, runtime = true,
+            sections = sections, packaging = packaging)
+    }
+
+    /** Record an explicit compose edge. Unlike [combineWith] no config
+     *  sections copy by default — compose is content topology; config
+     *  inheritance rides membership. Explicitly supplied sections still
+     *  copy (with requireHandlers semantics — the user asked for them
+     *  by name). */
+    fun composeEdge(
+        source: EnvironmentReference,
+        compile: Boolean,
+        runtime: Boolean,
+        sections: Set<EnvironmentSection>? = null,
+        packaging: String? = null,
+        checks: String? = null
+    ) {
+        checkSelfReference(source)
+        if (!sections.isNullOrEmpty()) copySections(source, sections, true)
+        recordEdge(source, CompositionEdgeKind.COMPOSE, compile, runtime,
+            sections, packaging, checks)
+    }
+
+    private fun recordEdge(
+        source: EnvironmentReference,
+        kind: CompositionEdgeKind,
+        compile: Boolean,
+        runtime: Boolean,
+        sections: Set<EnvironmentSection>?,
+        packaging: String?,
+        checks: String? = null
+    ) {
+        edges.merge(source, CompositionEdge(
+            source = source,
+            kind = kind,
+            compile = compile,
+            runtime = runtime,
+            sections = sections,
+            packaging = packaging,
+            checks = checks
+        )) { existing, incoming ->
+            existing.copy(
+                compile = existing.compile || incoming.compile,
+                runtime = existing.runtime || incoming.runtime,
+                sections = (existing.sections.orEmpty() + incoming.sections.orEmpty())
+                    .ifEmpty { null },
+                packaging = incoming.packaging ?: existing.packaging,
+                checks = incoming.checks ?: existing.checks
+            )
         }
         if (references.add(source)) {
             boundSourceSet?.let { wireSourceOutput(source, it) }
@@ -144,6 +221,15 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
 
     fun wireSourceOutput(source: EnvironmentReference, target: SourceSet = boundSourceSet!!) {
         if (!wiredOutputReferences.add(source)) return
+        // Edge flags gate which classpaths the composition lands on.
+        // Legacy combineWith/implicit-parent edges record true/true —
+        // the historical unconditional behavior; compose edges carry
+        // explicit flags. An absent edge record means the edge predates
+        // typed tracking (impossible in practice) — default to the
+        // legacy full composition.
+        val edge = edges[source]
+        val shareCompile = edge?.compile ?: true
+        val shareRuntime = edge?.runtime ?: true
         // the source env's COMBINED output, not just its own
         // sourceSet's — composition is transitive (a gametest env
         // combining `fabric` must also see `main`, which `fabric`
@@ -152,8 +238,9 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
         val output = project.files().apply {
             from(project.provider { sourceSet(source).output })
             from(project.provider {
-                project.extensions.getByType(MinecraftExtension::class.java)
-                    .environment(source).combinedOutputs
+                // plain source sets compose nothing themselves — no
+                // transitive output exists without an env behind the ref
+                envOrNull(source)?.combinedOutputs
             })
         }
         // Gradle 9 marks resolvable compile/runtime classpaths non-declarable.
@@ -164,10 +251,13 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
         // consumes, e.g. generateModMetadata → aux-env compile tasks)
         // into the compile graph and can cycle; runtime keeps the full
         // output so resources (fmj etc.) still ship.
-        project.dependencies.add(
-            target.compileOnlyConfigurationName,
-            project.files(project.provider { sourceSet(source).output.classesDirs })
-        )
+        if (shareCompile) {
+            project.dependencies.add(
+                target.compileOnlyConfigurationName,
+                project.files(project.provider { sourceSet(source).output.classesDirs })
+            )
+        }
+        if (!shareRuntime) return
         project.dependencies.add(target.runtimeOnlyConfigurationName, output)
         env.combinedOutputs.from(output)
         env.combinedSources.from(project.provider { sourceSet(source).allSource })
@@ -183,15 +273,14 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
         // `access { }` rules are re-emitted by each child in its own
         // consumed format (see effectiveAccessSpecs), so forwarding the
         // parent's generated file would duplicate them.
-        val extension = project.extensions.getByType(MinecraftExtension::class.java)
         env.accessWideners.from(project.provider {
-            extension.environment(source).accessWideners
+            envOrNull(source)?.accessWideners
         })
         env.accessTransformers.from(project.provider {
-            extension.environment(source).accessTransformers
+            envOrNull(source)?.accessTransformers
         })
         env.consumedAccessDocs.from(project.provider {
-            extension.environment(source).consumedAccessDocs
+            envOrNull(source)?.consumedAccessDocs
         })
 
         // packaged-artifact view — parallel to the classpath
@@ -210,8 +299,7 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
                 CombinePackaging.SHADOW -> project.files().apply {
                     from(project.provider { sourceSet(source).output })
                     from(project.provider {
-                        project.extensions.getByType(MinecraftExtension::class.java)
-                            .environment(source).packagedCombinedOutputs
+                        envOrNull(source)?.packagedCombinedOutputs
                     })
                 }
                 CombinePackaging.NONE -> project.files()
@@ -219,6 +307,22 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
                     "validatePackagingMode hard-errors jarinjar — unreachable")
             }
         })
+    }
+
+    /** Null-safe environment resolution — composition targets may be
+     *  plain source sets (baritone's `api`/`launch` shape): content
+     *  composition still wires, but env-only extras (transitive
+     *  composition, access mirrors) simply don't apply. Evaluated
+     *  lazily inside providers so envs declared after the edge resolve
+     *  correctly at resolution time. */
+    internal fun envOrNull(source: EnvironmentReference): MinecraftEnvironment? {
+        val sourceProject = if (source.projectPath == project.path) {
+            project
+        } else {
+            project.project(source.projectPath)
+        }
+        return sourceProject.extensions.findByType(MinecraftExtension::class.java)
+            ?.environments?.findByName(source.environmentId)
     }
 
     private fun sourceSet(source: EnvironmentReference): SourceSet {

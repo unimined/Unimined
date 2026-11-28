@@ -42,7 +42,67 @@ internal class CombinationValidation(private val ext: MinecraftExtension) {
             val level = ext.checks.combination.get()
             if (level == CheckLevel.OFF) return
             for (sourceReference in environment.combinedWith) {
-                val source = ext.environment(sourceReference)
+                // Mismatch checks apply to ad-hoc composition only.
+                // MEMBERSHIP/AUX edges are structural: a `common` unit
+                // stitching eras intends its members' versions, loaders,
+                // and namespaces to differ — that is the union-mod shape,
+                // not a mistake. Membership version flow is convention-
+                // based, so a mismatch requires the member to pin its own
+                // version explicitly — intentional by construction.
+                val edge = environment.inheritance.edges[sourceReference]
+                val kind = edge?.kind
+                    ?: xyz.wagyourtail.unimined.api.environment.CompositionEdgeKind.COMPOSE
+                if (kind != xyz.wagyourtail.unimined.api.environment.CompositionEdgeKind.COMPOSE) {
+                    // compile-stitching membership across versions is the
+                    // shape that broke era compiles in the Omnilook2 tracer:
+                    // DEPENDENCIES-section inheritance leaks the root's
+                    // dependency surface onto era compile classpaths, where
+                    // classpath-order shadowing corrupts era-mapped symbol
+                    // resolution. Same-version families (client/server,
+                    // datagen splits) stitch identical content and are fine
+                    // — only an explicitly pinned version divergence is
+                    // suspect, and only when compile stitching is live
+                    if (kind == xyz.wagyourtail.unimined.api.environment.CompositionEdgeKind.MEMBERSHIP &&
+                        edge?.compile != false) {
+                        val memberSource = envOrNull(sourceReference)
+                        val memberVersion = memberSource?.version?.orNull
+                        val unitVersion = environment.version.orNull
+                        if (memberVersion != null && unitVersion != null &&
+                            memberVersion != unitVersion) {
+                            project.strictCheck(
+                                CheckLevel.WARN,
+                                "env/membership-compile-span",
+                                "unimined: environment '${project.path}:${environment.environmentId}' " +
+                                        "compile-stitches '${sourceReference.projectPath}:${sourceReference.environmentId}' " +
+                                        "across Minecraft versions ($unitVersion != $memberVersion) — " +
+                                        "dependency-surface leakage can shadow era-mapped symbols"
+                            )
+                        }
+                    }
+                    continue
+                }
+                // per-edge checks override the global level — curated
+                // cross-era composition opts out here because era
+                // siblings genuinely differ; a bad string fails naming
+                // the valid values
+                val edgeLevel = edge?.checks?.let { raw ->
+                    try {
+                        CheckLevel.valueOf(raw.uppercase())
+                    } catch (e: IllegalArgumentException) {
+                        project.failProblem(
+                            "env/compose-checks",
+                            "unimined: environment '${environment.environmentId}' — " +
+                                "unknown compose checks level \"$raw\" for " +
+                                "'${sourceReference.projectPath}:${sourceReference.environmentId}'",
+                            "expected one of: off, warn, error"
+                        )
+                    }
+                } ?: level
+                if (edgeLevel == CheckLevel.OFF) continue
+                // plain-source-set composition targets carry no
+                // version/loader/namespace semantics — the checks are
+                // environment concepts and don't apply
+                val source = envOrNull(sourceReference) ?: continue
                 // unset on either side = no constraint — an implicit
                 // parent (often unconfigured `main`) must not hard-fail
                 // the check; matches checkVersionConflicts + the loader
@@ -52,7 +112,7 @@ internal class CombinationValidation(private val ext: MinecraftExtension) {
                 if (sourceVersion != null && targetVersion != null &&
                     sourceVersion != targetVersion) {
                     project.strictCheck(
-                        level,
+                        edgeLevel,
                         "env/combination-version",
                         "Cannot combine '${project.path}:${environment.environmentId}' " +
                                 "with '${sourceReference.projectPath}:${sourceReference.environmentId}': " +
@@ -68,7 +128,7 @@ internal class CombinationValidation(private val ext: MinecraftExtension) {
                 if (targetLoader != null && sourceLoaders.isNotEmpty() &&
                     targetLoader !in sourceLoaders) {
                     project.strictCheck(
-                        level,
+                        edgeLevel,
                         "env/combination-loader",
                         "Cannot combine '${project.path}:${environment.environmentId}' " +
                                 "with '${sourceReference.projectPath}:${sourceReference.environmentId}': " +
@@ -86,7 +146,7 @@ internal class CombinationValidation(private val ext: MinecraftExtension) {
                     targetNamespace != sourceNamespace
                 ) {
                     project.strictCheck(
-                        level,
+                        edgeLevel,
                         "env/combination-namespace",
                         "Cannot combine '${project.path}:${environment.environmentId}' " +
                                 "with '${sourceReference.projectPath}:${sourceReference.environmentId}': " +
@@ -115,9 +175,26 @@ internal class CombinationValidation(private val ext: MinecraftExtension) {
                             path.joinToString(" -> ") + " -> " + key
                 )
             }
-            rejectCombinationCycles(ext.environment(sourceReference), path)
+            // plain source sets have no outgoing composition edges —
+            // a cycle can't route through them
+            envOrNull(sourceReference)?.let { rejectCombinationCycles(it, path) }
             path.remove(key)
         }
+    }
+
+    /** Null-safe cross-project env resolution — composition targets may
+     *  be plain source sets, in which case env-scoped checks simply do
+     *  not apply. */
+    private fun envOrNull(
+        reference: xyz.wagyourtail.unimined.api.environment.EnvironmentReference
+    ): MinecraftEnvironment? {
+        val sourceProject = if (reference.projectPath == project.path) {
+            project
+        } else {
+            project.project(reference.projectPath)
+        }
+        return sourceProject.extensions.findByType(MinecraftExtension::class.java)
+            ?.environments?.findByName(reference.environmentId)
     }
 
     private fun devNamespace(projectPath: String, environmentId: String): String? {

@@ -478,6 +478,80 @@ Metadata auto-discovery toggles (see
 | `emitLoaderMetadata` | `true` | generated loader descriptors (`fabric.mod.json`, `mods.toml`, `mcmod.info`, …); `false` keeps hand-written descriptors authoritative while manifest attributes still emit |
 | `interfaceInjectionScan` | `false` | mixin-class scan deriving `inject-interface` rules (opt-in — `access { injectInterface(...) }` is the always-on path); requires a declared `mod.id` — skipped with a warning otherwise |
 
+## Structure: `common` blocks and `compose` edges
+
+Simple projects need nothing here — `minecraft { }` behaves as an
+implicit mod unit around `main`, and member envs stitch the root
+automatically. The structural verbs exist for projects whose
+composition is deliberate: union mods spanning eras, multi-mod
+projects, shared non-Minecraft libraries.
+
+### `compose` — explicit content composition
+
+`compose` unions content across environments **structurally** — unlike
+`combineWith` it copies no configuration sections and carries no
+packaging mode (artifact assembly is the packaging layer's concern):
+
+```kotlin
+minecraft {
+    sourceSet("lexforge13") {
+        forge("...")
+        // the 1.16 slice, unioned at runtime — compiled in its own
+        // environment, no config inheritance, no validation noise
+        compose("lexforge16") {
+            compile = false   // default: sibling slices compile independently
+            runtime = true    // default: joins dev runtime + mod unit
+            checks = "off"    // curated cross-era edges opt out of
+                              // version/namespace mismatch diagnostics
+        }
+    }
+}
+```
+
+Cross-project composition uses the `":project:env"` path form or the
+`compose(project, sourceSet)` overloads. Plain java source sets are
+first-class targets — content composition without any Minecraft
+semantics, for shared-library shapes.
+
+`compile` gates the compile classpath, `runtime` the runtime classpath
+and mod-unit inclusion — a compile-only edge
+(`compile = true; runtime = false`) shares API surface without
+packaging anything.
+
+### `common` — declared mod units
+
+`common` declares a mod unit: member environments stitched around a
+shared root source set. The block is purely structural — it carries no
+version, mappings, or loader of its own:
+
+```kotlin
+unimined {
+    common(sourceSet = "main") {
+        minecraft("fabric") { version("1.21.1"); fabric("...") }
+        minecraft("legacyfabric") { version("1.8.9"); /* ... */ }
+    }
+}
+```
+
+Members compose the root through membership edges — compile classpath,
+dev-runtime mod unit, access-spec sharing — with configuration
+inheritance by convention (the member's explicit values always win).
+**Multi-version membership is valid by construction**: members pinning
+their own era versions is the union-mod shape, not a mistake, so the
+combination mismatch checks apply only to ad-hoc `compose` edges. The
+root may be a plain java source set — non-Minecraft shared libraries
+participate without manufacturing environments.
+
+### Structure-derived mod groups
+
+Runtime-composed content joins the env's mod group automatically:
+every `runtime = true` edge contributes its source set, replacing the
+manual `mods { register("mymod") { sourceSet("main") } }` wiring union
+projects duplicated per env. The derived group is named after the
+project and merges with manual declarations — declare your own group
+for content structure can't know about (external mod files,
+non-sourceset content).
+
 ## Mod classpath groups
 
 Multi-mod projects tell the dev launch which classpath entries belong

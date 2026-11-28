@@ -506,7 +506,11 @@ abstract class MinecraftEnvironment @Inject internal constructor(
             ref,
             EnvironmentSection.COMBINE_DEFAULT - EnvironmentSection.SIDE -
                 EnvironmentSection.PROVIDER,
-            false
+            false,
+            kind = if (isAuxEnv.get())
+                xyz.wagyourtail.unimined.api.environment.CompositionEdgeKind.AUX
+            else
+                xyz.wagyourtail.unimined.api.environment.CompositionEdgeKind.MEMBERSHIP
         )
         // aux envs (datagen/gametest) launch through the parent's
         // loader and test the parent's mods — without LOADER their
@@ -556,13 +560,32 @@ abstract class MinecraftEnvironment @Inject internal constructor(
      *  extension isn't registered yet. */
     internal fun checkVersionConflicts() {
         val target = version.orNull ?: return
-        val sources = inheritance.references + inheritance.versionCopySources
+        // Structural membership is exempt: a `common` unit's members
+        // intentionally pin their own era versions — sharing root
+        // content across versions is the union-mod shape, not a
+        // conflict. The exemption covers the VERSION section copy that
+        // rides a membership edge; ad-hoc (compose) edges and copies
+        // with no edge at all keep the check.
+        val sources = (inheritance.references + inheritance.versionCopySources).filter { ref ->
+            (inheritance.edges[ref]?.kind
+                ?: xyz.wagyourtail.unimined.api.environment.CompositionEdgeKind.COMPOSE) ==
+                xyz.wagyourtail.unimined.api.environment.CompositionEdgeKind.COMPOSE
+        }
         if (sources.isEmpty()) return
         val ext = project.extensions.getByType(MinecraftExtension::class.java)
         val level = ext.checks.versionConflict.get()
         if (level == CheckLevel.OFF) return
         for (source in sources) {
-            val other = ext.environment(source).version.orNull ?: continue
+            // plain-source-set composition targets carry no version —
+            // nothing to conflict with
+            val sourceEnv = ext.environments.findByName(source.environmentId)
+                ?.takeIf { source.projectPath == project.path }
+                ?: if (source.projectPath != project.path) {
+                    project.project(source.projectPath).extensions
+                        .findByType(MinecraftExtension::class.java)
+                        ?.environments?.findByName(source.environmentId)
+                } else null
+            val other = sourceEnv?.version?.orNull ?: continue
             if (other != target) project.strictCheck(
                 level,
                 "env/version-conflict",
@@ -1982,6 +2005,100 @@ abstract class MinecraftEnvironment @Inject internal constructor(
         )
     }
 
+    // ------------------------------------------------------------------
+    // compose — explicit content composition (the combineWith successor)
+    // ------------------------------------------------------------------
+
+    /** Compose content from the environment at [path] — a sibling
+     *  binary slice unioned at runtime, compiled independently.
+     *  Cross-project spellings use the `":project:env"` path form.
+     *  Compose edges describe content topology only — unlike
+     *  `combineWith` no config sections copy and no packaging mode
+     *  applies; artifact assembly is the packaging layer's concern. */
+    fun compose(path: String) {
+        inheritance.composeEdge(parseEnvironmentPath(path), compile = false, runtime = true)
+    }
+
+    /** Compose content from [path], configuring the edge flags in the
+     *  spec block — `compose("lexforge16") { compile = true }`. */
+    fun compose(path: String, action: Action<ComposeSpec>) {
+        val spec = ComposeSpec().also(action::execute)
+        inheritance.composeEdge(
+            parseEnvironmentPath(path), spec.compile, spec.runtime, spec.sectionsOrNull,
+            checks = spec.checks
+        )
+    }
+
+    /** Groovy DSL overload of the spec form. */
+    fun compose(
+        path: String,
+        @DelegatesTo(value = ComposeSpec::class, strategy = Closure.DELEGATE_FIRST)
+        action: Closure<*>
+    ) {
+        val spec = ComposeSpec()
+        action.delegatingTo(spec)
+        inheritance.composeEdge(
+            parseEnvironmentPath(path), spec.compile, spec.runtime, spec.sectionsOrNull,
+            checks = spec.checks
+        )
+    }
+
+    /** Compose content from [sourceSet] in this project. Plain source
+     *  sets are first-class compose targets — the source need not be a
+     *  Minecraft-backed environment. */
+    fun compose(sourceSet: SourceSet) {
+        compose(project, sourceSet)
+    }
+
+    /** Compose content from [sourceSet], configuring the edge in the
+     *  spec block. */
+    fun compose(sourceSet: SourceSet, action: Action<ComposeSpec>) {
+        compose(project, sourceSet, action)
+    }
+
+    /** Groovy DSL overload of the spec form for [sourceSet]. */
+    fun compose(
+        sourceSet: SourceSet,
+        @DelegatesTo(value = ComposeSpec::class, strategy = Closure.DELEGATE_FIRST)
+        action: Closure<*>
+    ) {
+        compose(project, sourceSet, action)
+    }
+
+    /** Compose content from another project's [sourceSet]. */
+    fun compose(project: Project, sourceSet: SourceSet) {
+        inheritance.composeEdge(
+            EnvironmentReference(project.path, sourceSet.name), compile = false, runtime = true
+        )
+    }
+
+    /** Compose content from another project's [sourceSet], configuring
+     *  the edge in the spec block. */
+    fun compose(project: Project, sourceSet: SourceSet, action: Action<ComposeSpec>) {
+        val spec = ComposeSpec().also(action::execute)
+        inheritance.composeEdge(
+            EnvironmentReference(project.path, sourceSet.name),
+            spec.compile, spec.runtime, spec.sectionsOrNull,
+            checks = spec.checks
+        )
+    }
+
+    /** Groovy DSL overload of the cross-project spec form. */
+    fun compose(
+        project: Project,
+        sourceSet: SourceSet,
+        @DelegatesTo(value = ComposeSpec::class, strategy = Closure.DELEGATE_FIRST)
+        action: Closure<*>
+    ) {
+        val spec = ComposeSpec()
+        action.delegatingTo(spec)
+        inheritance.composeEdge(
+            EnvironmentReference(project.path, sourceSet.name),
+            spec.compile, spec.runtime, spec.sectionsOrNull,
+            checks = spec.checks
+        )
+    }
+
     /** Merge keep-override entry globs — server-jar entries matching
      *  are never stripped as bundled-library copies (the 1.x
      *  `includeGlobs` escape hatch, minus its whitelist semantics —
@@ -2574,8 +2691,10 @@ abstract class MinecraftEnvironment @Inject internal constructor(
         source: EnvironmentReference,
         sections: Set<EnvironmentSection>,
         requireHandlers: Boolean,
-        packaging: String? = null
-    ) = inheritance.combineWith(source, sections, requireHandlers, packaging)
+        packaging: String? = null,
+        kind: xyz.wagyourtail.unimined.api.environment.CompositionEdgeKind =
+            xyz.wagyourtail.unimined.api.environment.CompositionEdgeKind.COMPOSE
+    ) = inheritance.combineWith(source, sections, requireHandlers, packaging, kind)
 
     private fun parseEnvironmentPath(path: String): EnvironmentReference =
         parseEnvironmentPath(project.path, path)

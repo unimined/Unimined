@@ -229,6 +229,7 @@ abstract class MinecraftExtension @Inject constructor(
             // lazily; conf edges cannot. The lazy trigger stays as a
             // fallback for envs created inside later lifecycle hooks.
             environments.forEach(MinecraftEnvironment::applyImplicitParent)
+            environments.forEach(::deriveModGroups)
 
             // `java` may never arrive when this plugin is used without
             // the frontend — the `withPlugin("java")` gate above then
@@ -411,6 +412,46 @@ abstract class MinecraftExtension @Inject constructor(
      *  `val fabric by sourceSets.creating { }`. */
     val sourceSets: NamedDomainObjectContainer<MinecraftEnvironment>
         get() = environments
+
+    /** Declared mod-unit structures — every `common` block in creation
+     *  order, read by structural validation, mod-group derivation, and
+     *  packaging scoping. */
+    val commons: List<CommonSpec> get() = commonList.toList()
+    private val commonList = mutableListOf<CommonSpec>()
+
+    /** Declare a mod unit: a group of member environments stitched
+     *  around the shared root source set [sourceSet] (default `main`).
+     *  The block is purely structural — members compose the root
+     *  automatically; multi-version membership is valid by construction.
+     *  Simple projects need no block: `minecraft { }` behaves as an
+     *  implicit `common(sourceSet = "main")`. */
+    @JvmOverloads
+    fun common(
+        sourceSet: String = "main",
+        action: Action<CommonSpec>
+    ): CommonSpec = CommonSpec(sourceSet, this).also {
+        commonList += it
+        action.execute(it)
+    }
+
+    /** Groovy DSL overload of the common-block verb with the default
+     *  `main` root — `common { minecraft("fabric") { } }`. */
+    fun common(
+        @DelegatesTo(value = CommonSpec::class, strategy = Closure.DELEGATE_FIRST)
+        action: Closure<*>
+    ): CommonSpec = common("main", action)
+
+    /** Groovy DSL overload of the common-block verb. */
+    fun common(
+        sourceSet: String,
+        @DelegatesTo(value = CommonSpec::class, strategy = Closure.DELEGATE_FIRST)
+        action: Closure<*>
+    ): CommonSpec = CommonSpec(sourceSet, this).also {
+        commonList += it
+        action.delegate = it
+        action.resolveStrategy = Closure.DELEGATE_FIRST
+        action.callDelegate()
+    }
 
     /** Configure a source-set-specific Minecraft environment. Envs
      *  declared at `minecraft {}` top level implicitly inherit `main`. */
@@ -1195,5 +1236,34 @@ abstract class MinecraftExtension @Inject constructor(
                 }
             }
         }
+
+    /** Structure-derived mod groups: runtime-composed content is part
+     *  of the same logical mod — every compose/membership edge with
+     *  `runtime = true` contributes its source set to this env's mod
+     *  group, replacing the per-env manual
+     *  `mods { maybeCreate(id).sourceSet(root) }` wiring union
+     *  projects duplicate today. The group defaults to the project
+     *  name (the conventional mod id); user-declared groups merge —
+     *  derivation only adds missing source sets, never removes.
+     *  Mod-unit identity modeling (per-common-unit ids, multi-mod
+     *  roots) is a design-doc open question — the derivation mechanism
+     *  is independent of where the name ultimately comes from. */
+    private fun deriveModGroups(env: MinecraftEnvironment) {
+        env.inheritance.edges.forEach { (ref, edge) ->
+            if (!edge.runtime) return@forEach
+            val sourceProject = if (ref.projectPath == project.path) {
+                project
+            } else {
+                project.project(ref.projectPath)
+            }
+            val sourceSet = sourceProject.extensions
+                .findByType(SourceSetContainer::class.java)
+                ?.findByName(ref.environmentId) ?: return@forEach
+            val group = env.mods.maybeCreate(project.name)
+            if (!group.sourceSets.contains(sourceSet)) {
+                group.sourceSets.add(sourceSet)
+            }
+        }
+    }
 
 }

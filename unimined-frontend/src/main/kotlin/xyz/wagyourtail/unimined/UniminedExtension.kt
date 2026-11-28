@@ -111,6 +111,30 @@ abstract class UniminedExtension @Inject constructor(private val project: Projec
         action.execute(project.extensions.getByType(MinecraftExtension::class.java))
     }
 
+    /** `unimined.common(sourceSet) { }` — declare a mod unit: member
+     *  environments stitched around a shared root source set. Purely
+     *  structural — members compose the root automatically;
+     *  multi-version membership is valid by construction. */
+    @JvmOverloads
+    fun common(
+        sourceSet: String = "main",
+        action: Action<xyz.wagyourtail.unimined.minecraft.CommonSpec>
+    ) = minecraftExt().common(sourceSet, action)
+
+    /** Groovy-DSL counterpart to [common] with the default `main`
+     *  root — `unimined { common { ... } }`. */
+    fun common(
+        @DelegatesTo(value = xyz.wagyourtail.unimined.minecraft.CommonSpec::class,
+            strategy = Closure.DELEGATE_FIRST) action: Closure<*>
+    ) = minecraftExt().common(action)
+
+    /** Groovy-DSL counterpart to [common]. */
+    fun common(
+        sourceSet: String,
+        @DelegatesTo(value = xyz.wagyourtail.unimined.minecraft.CommonSpec::class,
+            strategy = Closure.DELEGATE_FIRST) action: Closure<*>
+    ) = minecraftExt().common(sourceSet, action)
+
     private fun minecraftExt(): MinecraftExtension =
         project.extensions.getByType(MinecraftExtension::class.java)
 
