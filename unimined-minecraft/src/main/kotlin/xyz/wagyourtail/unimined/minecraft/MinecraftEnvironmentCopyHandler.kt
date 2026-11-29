@@ -56,8 +56,17 @@ internal class MinecraftEnvironmentCopyHandler(
             target.inheritedLoaderSources += request.source
         }
         if (EnvironmentSection.MAPPINGS in requested) {
-            target.mappingsSpec.inheritSources { visiting ->
-                source(request).mappingsSpec.effectiveSources(visiting)
+            // compile-independent edges skip mappings inheritance:
+            // mapping sources determine the compile namespace, and
+            // inheritSources *appends* — a union root's mapping stack
+            // leaking into era members corrupts their namespace rather
+            // than augmenting it (mapping stacks are atomic — the
+            // baritone-validated rule). Compile independence includes
+            // namespace independence.
+            if (request.compile) {
+                target.mappingsSpec.inheritSources { visiting ->
+                    source(request).mappingsSpec.effectiveSources(visiting)
+                }
             }
         }
         if (EnvironmentSection.DEPENDENCIES in requested) {
@@ -92,22 +101,31 @@ internal class MinecraftEnvironmentCopyHandler(
         }
         val source = extension.environment(request.source)
         extension.ensureModConfigurations(source)
-        val sourceModBuckets = listOf(
-            source.modApiConfigurationName,
-            source.modImplementationConfigurationName,
-            source.modCompileOnlyConfigurationName,
-            source.modCompileOnlyApiConfigurationName,
-            source.modRuntimeOnlyConfigurationName,
-            source.modLocalRuntimeConfigurationName
-        ).map { extension.project.configurations.getByName(it) }
-        val targetModBucketNames = listOf(
-            target.modApiConfigurationName,
-            target.modImplementationConfigurationName,
-            target.modCompileOnlyConfigurationName,
-            target.modCompileOnlyApiConfigurationName,
-            target.modRuntimeOnlyConfigurationName,
-            target.modLocalRuntimeConfigurationName
-        )
+        // compile-independent edges inherit runtime-pure buckets only:
+        // api/implementation straddle both classpaths — their compile
+        // visibility is exactly the corruption channel — and the
+        // compile-scoped buckets are compile by definition. The cost
+        // (root implementation deps don't reach member runtimes) is
+        // accepted: compile-independent members declare their own
+        // dependency surface — the union-validated shape.
+        val runtimePureOnly = !request.compile
+        val modPairs = listOf(
+            source.modApiConfigurationName to target.modApiConfigurationName,
+            source.modImplementationConfigurationName to target.modImplementationConfigurationName,
+            source.modCompileOnlyConfigurationName to target.modCompileOnlyConfigurationName,
+            source.modCompileOnlyApiConfigurationName to target.modCompileOnlyApiConfigurationName,
+            source.modRuntimeOnlyConfigurationName to target.modRuntimeOnlyConfigurationName,
+            source.modLocalRuntimeConfigurationName to target.modLocalRuntimeConfigurationName
+        ).let { pairs ->
+            if (runtimePureOnly) pairs.filter {
+                it.first == source.modRuntimeOnlyConfigurationName ||
+                    it.first == source.modLocalRuntimeConfigurationName
+            } else pairs
+        }
+        val sourceModBuckets = modPairs.map {
+            extension.project.configurations.getByName(it.first)
+        }
+        val targetModBucketNames = modPairs.map { it.second }
 
         sourceModBuckets.zip(targetModBucketNames).forEach { (sourceBucket, targetName) ->
             extension.project.configurations.matching {
@@ -126,7 +144,12 @@ internal class MinecraftEnvironmentCopyHandler(
         // Java-plugin naming: `main` uses the global buckets, other
         // envs use `<envId><Suffix>`; matching().all stays lazy-safe
         // since the source env's source set may not be bound yet.
-        for (suffix in listOf("Api", "Implementation", "CompileOnly", "RuntimeOnly")) {
+        val plainSuffixes = if (runtimePureOnly) {
+            listOf("RuntimeOnly")
+        } else {
+            listOf("Api", "Implementation", "CompileOnly", "RuntimeOnly")
+        }
+        for (suffix in plainSuffixes) {
             val sourceName = dependencyBucketName(source.environmentId, suffix)
             val targetName = dependencyBucketName(target.environmentId, suffix)
             extension.project.configurations.matching { it.name == targetName }

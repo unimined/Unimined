@@ -17,5 +17,15 @@ data class EnvironmentCopyRequest(
      * crossing a project boundary, where configurations cannot extend
      * each other).
      */
-    val explicitSections: Boolean = false
+    val explicitSections: Boolean = false,
+    /**
+     * Whether the edge carrying this copy shares compile output —
+     * compile-independent edges (union members, independent slices)
+     * must not inherit compile-scoped dependency surface: the leaked
+     * buckets land on compile classpaths where classpath-order
+     * shadowing corrupts era-mapped symbol resolution. Handlers use
+     * this to restrict DEPENDENCIES inheritance to runtime-pure
+     * buckets when false.
+     */
+    val compile: Boolean = true
 )

@@ -229,6 +229,7 @@ abstract class MinecraftExtension @Inject constructor(
             // lazily; conf edges cannot. The lazy trigger stays as a
             // fallback for envs created inside later lifecycle hooks.
             environments.forEach(MinecraftEnvironment::applyImplicitParent)
+            validateUniqueUnitRoots()
             commonAuthoritativeMembers = applyCommonModGroups()
             environments.forEach(::deriveModGroups)
 
@@ -430,9 +431,21 @@ abstract class MinecraftExtension @Inject constructor(
     fun common(
         sourceSet: String = "main",
         action: Action<CommonSpec>
-    ): CommonSpec = CommonSpec(sourceSet, this).also {
-        commonList += it
+    ): CommonSpec = createCommon(sourceSet).also {
         action.execute(it)
+    }
+
+    private fun createCommon(sourceSet: String): CommonSpec {
+        if (commonList.any { it.sourceSet == sourceSet }) {
+            project.failProblem(
+                "env/duplicate-common-root",
+                "unimined: duplicate common block for source set '$sourceSet' — " +
+                    "a source set is the root of at most one mod unit",
+                "merge the declarations into one common block, or root the " +
+                    "second unit at its own source set"
+            )
+        }
+        return CommonSpec(sourceSet, this).also { commonList += it }
     }
 
     /** Groovy DSL overload of the common-block verb with the default
@@ -447,8 +460,7 @@ abstract class MinecraftExtension @Inject constructor(
         sourceSet: String,
         @DelegatesTo(value = CommonSpec::class, strategy = Closure.DELEGATE_FIRST)
         action: Closure<*>
-    ): CommonSpec = CommonSpec(sourceSet, this).also {
-        commonList += it
+    ): CommonSpec = createCommon(sourceSet).also {
         action.delegate = it
         action.resolveStrategy = Closure.DELEGATE_FIRST
         action.callDelegate()
@@ -1249,6 +1261,34 @@ abstract class MinecraftExtension @Inject constructor(
      *  Mod-unit identity modeling (per-common-unit ids, multi-mod
      *  roots) is a design-doc open question — the derivation mechanism
      *  is independent of where the name ultimately comes from. */
+    /** A source set is the root of at most one mod unit — through ANY
+     *  declaration channel. Two `common` blocks on one root are caught
+     *  at declaration; this catches the mixed case: envs parented to a
+     *  unit's root through the implicit channel (plain `sourceSet`/
+     *  `minecraft {}` nesting) alongside the explicit unit — the
+     *  double-declaration shape, where which members the unit owns is
+     *  ambiguous. */
+    private fun validateUniqueUnitRoots() {
+        commonList.forEach { unit ->
+            environments.forEach { env ->
+                if (env.environmentId != unit.sourceSet &&
+                    env.parentEnvId == unit.sourceSet &&
+                    env.environmentId !in unit.members &&
+                    env.inheritParent.get()) {
+                    project.failProblem(
+                        "env/duplicate-unit-root",
+                        "unimined: environment '${env.environmentId}' parents to " +
+                            "'${unit.sourceSet}' outside the common block that owns it — " +
+                            "a source set is the root of at most one mod unit",
+                        "declare the environment inside the common block, " +
+                            "remove the common block and use implicit membership, or " +
+                            "set inheritParent = false for a genuinely independent environment"
+                    )
+                }
+            }
+        }
+    }
+
     /** Unit-declared mod groups flow to members through the inherited
      *  channel — the same merge/shadow semantics as parent-env
      *  inheritance (`effectiveModGroups`). Returns the set of member
@@ -1290,8 +1330,13 @@ abstract class MinecraftExtension @Inject constructor(
             val sourceSet = sourceProject.extensions
                 .findByType(SourceSetContainer::class.java)
                 ?.findByName(ref.environmentId) ?: return@forEach
-            val group = env.mods.maybeCreate(project.name)
-            if (!group.sourceSets.contains(sourceSet)) {
+            // a source set already covered by any declared group is
+            // not missing — derivation exists to replace the manual
+            // union wiring, not duplicate its content under a second
+            // group name
+            val covered = env.mods.any { it.sourceSets.contains(sourceSet) }
+            if (!covered) {
+                val group = env.mods.maybeCreate(project.name)
                 group.sourceSets.add(sourceSet)
             }
         }

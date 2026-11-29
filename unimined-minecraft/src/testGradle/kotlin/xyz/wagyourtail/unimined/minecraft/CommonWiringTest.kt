@@ -241,4 +241,78 @@ class CommonWiringTest {
         assertEquals(true, edge!!.compile, "compile sharing is the membership default")
         assertEquals(true, edge.runtime, "runtime composition is the membership default")
     }
+
+    private fun depCount(project: org.gradle.api.Project, confName: String): Int =
+        project.configurations.getByName(confName).dependencies.size
+
+    @Test
+    fun `membership compile false keeps root output off compile classpath`() {
+        val project = project()
+        val ext = minecraft(project)
+        ext.version.set("1.0")
+        ext.common("main") { common ->
+            common.minecraft("fabric") { env ->
+                env.version.set("1.0")
+                env.membership { spec ->
+                    spec.compile = false
+                }
+            }
+        }
+        evaluate(project)
+        assertEquals(0, depCount(project, "fabricCompileOnly"),
+            "compile-independent membership wires nothing onto compileOnly")
+        assertTrue(depCount(project, "fabricRuntimeOnly") > 0,
+            "runtime union still wires onto runtimeOnly")
+    }
+
+    @Test
+    fun `membership default wires root output onto compile classpath`() {
+        val project = project()
+        val ext = minecraft(project)
+        ext.version.set("1.0")
+        ext.common("main") { common ->
+            common.minecraft("fabric") { env ->
+                env.version.set("1.0")
+            }
+        }
+        evaluate(project)
+        assertTrue(depCount(project, "fabricCompileOnly") > 0,
+            "legacy-parity default stitches compile output")
+    }
+
+    @Test
+    fun `implicit membership env conflicting with unit root fails validation`() {
+        val project = project()
+        val ext = minecraft(project)
+        ext.version.set("1.0")
+        ext.common("main") { common ->
+            common.minecraft("fabric") { it.version.set("1.0") }
+        }
+        // an env parented to main through the implicit channel — not a
+        // unit member — the double-declaration shape
+        ext.sourceSet("forge") { it.version.set("1.0") }
+        val ex = assertThrows<Exception> { evaluate(project) }
+        val chain = generateSequence<Throwable>(ex) { it.cause }.toList()
+        assertTrue(
+            chain.any { it.message?.contains("root of at most one mod unit") == true },
+            "expected duplicate-unit-root failure, got: ${chain.mapNotNull { it.message }.firstOrNull()}"
+        )
+    }
+
+    @Test
+    fun `inheritParent false env is exempt from unit root validation`() {
+        val project = project()
+        val ext = minecraft(project)
+        ext.version.set("1.0")
+        ext.common("main") { common ->
+            common.minecraft("fabric") { it.version.set("1.0") }
+        }
+        // a genuinely independent env — never becomes a member, so it
+        // cannot participate in the unit-root conflict
+        ext.sourceSet("standalone") {
+            it.version.set("1.0")
+            it.inheritParent.set(false)
+        }
+        evaluate(project)
+    }
 }

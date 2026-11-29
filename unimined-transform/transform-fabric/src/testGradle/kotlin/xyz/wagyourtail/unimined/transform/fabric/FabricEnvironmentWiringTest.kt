@@ -829,8 +829,16 @@ class FabricEnvironmentWiringTest {
             as xyz.wagyourtail.unimined.runs.task.MinecraftRunTask
         val value = fabricClient.systemProperties
             .get()["fabric.classPathGroups"]
-        assertEquals(modJar.absolutePath, value,
+        // composition semantics: the fabric env inherits main's mod
+        // groups — own jarMod first, then the inherited ss group — so
+        // the value is the jar's lone path, then the inherited main
+        // output as a second group
+        val sep2 = java.io.File.pathSeparator + java.io.File.pathSeparator
+        val parts = value!!.split(sep2)
+        assertEquals(modJar.absolutePath, parts[0],
             "jar-only group must serialize as the jar's lone path")
+        assertEquals(2, parts.size,
+            "own jarMod plus inherited ss group — no derived duplicate")
     }
 
     /**
