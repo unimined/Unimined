@@ -14,6 +14,24 @@ class UniminedReposValidateTest {
     }
 
     @Test
+    fun `ensureForNotation wires every repo serving a group split across repos`() {
+        // me.alphamode artifacts are disjointly split — wispforest
+        // carries the pre-49 nostalgia series, devos only 49+ — so
+        // both must be wired; first-match shadowing loses the other
+        val project = ProjectBuilder.builder().build()
+        UniminedRepos(project).ensureForNotation(
+            "me.alphamode:nostalgia:b1.7.3+build.47:v2", project)
+        val names = UniminedRepos.ensuredOn(project.repositories)
+            .map { it.name }
+        // the fixed `devos` entry is (mis)named "Wisp Forest"; the
+        // parameterized wispforest one is "Wisp Forest (releases)"
+        assert("Wisp Forest" in names) {
+            "devos must be wired for me.alphamode, got $names" }
+        assert(names.any { it.startsWith("Wisp Forest (") }) {
+            "wispforest releases must be wired for me.alphamode, got $names" }
+    }
+
+    @Test
     fun `unrelated handlers do not share the ensured record`() {
         val a = ProjectBuilder.builder().build()
         val b = ProjectBuilder.builder().build()

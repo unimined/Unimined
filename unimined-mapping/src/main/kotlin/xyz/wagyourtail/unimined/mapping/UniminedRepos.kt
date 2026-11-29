@@ -323,6 +323,9 @@ class UniminedRepos private constructor(
     val liteloader by Maven("Liteloader",
         "https://dl.liteloader.com/versions/",
         servedGroups = setOf("com.mumfrey"))
+    val devos by Maven("Wisp Forest",
+        "https://mvn.devos.one/releases",
+        servedGroups = setOf("me.alphamode"))
     val paper by Maven("Paper",
         "https://repo.papermc.io/repository/maven-public/")
     // JST (sources-surface enrichers on userdev-era forge) depends on
@@ -427,16 +430,21 @@ class UniminedRepos private constructor(
      * Ornithe maven. No-op for groups outside the catalog (those
      * resolve through the project's own declared repos).
      */
+    /** Ensure every repo serving the notation's group is present —
+     *  first-match shadowing is wrong here: artifacts of one group can
+     *  be split disjointly across repos (nostalgia: wispforest carries
+     *  the pre-49 b1.7.3 series, devos only 49+), so every match must
+     *  be wired; resolution order still prefers the earlier repo. */
     fun ensureForNotation(notation: String, project: Project) {
         val group = notation.substringBefore(':')
         for (repo in repos.values) {
             if (group in repo.servedGroups) {
-                return repo.ensure(project)
+                repo.ensure(project)
             }
         }
         for (p in parameterized.values) {
             p.servedGroups[group]?.let {
-                return p.ensure(it, project)
+                p.ensure(it, project)
             }
         }
     }
