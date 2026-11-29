@@ -136,6 +136,92 @@ class MappingPipelineTest {
     }
 
     @Test
+    fun `babric nostalgia chain stitches inverse-direction upstream rows`() {
+        // replicates the babric b1.7.3 chain post-relabel: the upstream
+        // tiny is keyed by the intermediate column with per-side obf
+        // values (inverse direction vs usage), nostalgia keyed by the
+        // same intermediate names — rows must merge on the shared key
+        val upstream = umlData(
+            "tiny\t2\t0\tbabricIntermediary\tclientOfficial\tserverOfficial\n" +
+            "c\tnet/minecraft/class_386\ta\tb\n"
+        )
+        val nostalgia = umlData(
+            "tiny\t2\t0\tbabricIntermediary\tnostalgia\n" +
+            "c\tnet/minecraft/class_386\tnet/minecraft/client/KeyMapping\n"
+        )
+
+        val data = DefaultMappingComposer().compose(
+            xyz.wagyourtail.unimined.api.mapping.MappingComposeRequest(
+                listOf(upstream, nostalgia)
+            ), ctx
+        )
+
+        val tree = data.view<MappingTree>()!!
+        val clientOff = tree.namespaces.first { it.name == "clientOfficial" }
+        val interm = tree.namespaces.first { it.name == "babricIntermediary" }
+        val nost = tree.namespaces.firstOrNull { it.name == "nostalgia" }
+        assertNotNull(nost, "nostalgia namespace must exist in composed tree")
+        val row = tree.getClass(clientOff, InternalName.unchecked("a"))
+        assertNotNull(row, "row keyed by clientOfficial obf name must exist")
+        assertEquals(
+            "net/minecraft/class_386",
+            row!!.names[interm]?.value,
+            "intermediate cell must survive on the obf-keyed row"
+        )
+        assertEquals(
+            "net/minecraft/client/KeyMapping",
+            row.names[nost]?.value,
+            "nostalgia named cell must stitch onto the obf-keyed row"
+        )
+    }
+
+    @Test
+    fun `envView client collapses tagged official columns but not literal clientOfficial`() {
+        // the dev remap for a merged env requests the base `official`
+        // column — it only materializes if the tree carries colon-tagged
+        // `official:client` columns; literal `clientOfficial` passes
+        // through untagged and no `official` column ever forms
+        fun composeWith(headerCols: String): MutableMappingTree {
+            val upstream = umlData(
+                "tiny\t2\t0\tbabricIntermediary\t$headerCols\n" +
+                "c\tnet/minecraft/class_386\ta\tb\n"
+            )
+            val nostalgia = umlData(
+                "tiny\t2\t0\tbabricIntermediary\tnostalgia\n" +
+                "c\tnet/minecraft/class_386\tnet/minecraft/client/KeyMapping\n"
+            )
+            return DefaultMappingComposer().compose(
+                xyz.wagyourtail.unimined.api.mapping.MappingComposeRequest(
+                    listOf(upstream, nostalgia)
+                ), ctx
+            ).view<MappingTree>()!! as MutableMappingTree
+        }
+
+        // tagged form — the calamus-style relabeled world: official
+        // materializes under envView(client) and the row reads end to end
+        val tagged = composeWith("official:client\tofficial:server")
+        val taggedView = tagged.envView("client")
+        val offNs = taggedView.namespaces.firstOrNull { it.name == "official" }
+        assertNotNull(offNs, "tagged columns must collapse to official")
+        val nost = taggedView.namespaces.first { it.name == "nostalgia" }
+        assertEquals(
+            "net/minecraft/client/KeyMapping",
+            taggedView.getClass(offNs!!, InternalName.unchecked("a"))
+                ?.names?.get(nost)?.value,
+            "official→nostalgia must read end to end in the tagged world"
+        )
+
+        // literal form — babric's current reality: no official column
+        // forms, demonstrating the remap source-column absence
+        val literal = composeWith("clientOfficial\tserverOfficial")
+        val literalView = literal.envView("client")
+        assertNull(
+            literalView.namespaces.firstOrNull { it.name == "official" },
+            "literal clientOfficial columns never produce an official column"
+        )
+    }
+
+    @Test
     fun `composer fills missing target names from the parent hop`() {
         // f2 is mapped official -> intermediary but absent from the named
         // doc — it must keep its intermediary name in `named`, not fall

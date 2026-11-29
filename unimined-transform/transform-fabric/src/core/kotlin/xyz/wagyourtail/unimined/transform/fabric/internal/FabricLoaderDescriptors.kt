@@ -31,7 +31,7 @@ internal class FabricLoaderDescriptors : LoaderDescriptorSource {
      * unmatched obf names.
      */
     private val splitEraIntermediaryMerge = SplitMergeSpec(
-        listOf("clientOfficial", "serverOfficial"),
+        listOf("official:client", "official:server"),
         "intermediary"
     )
 
@@ -40,9 +40,13 @@ internal class FabricLoaderDescriptors : LoaderDescriptorSource {
      *  upstream artifact's `intermediary` column relabels onto the
      *  loader's own column during composition (published mappings/mod
      *  jars key on that name), so the per-side merge must target the
-     *  relabeled column. */
+     *  relabeled column. The from-namespaces use the env-tagged form:
+     *  the upstream source relabels its literal
+     *  `clientOfficial`/`serverOfficial` columns to these at read, so
+     *  envView can collapse them into the base `official` column the
+     *  merged remap consumes (see FabricDependencyContributions). */
     private fun relabeledSplitMerge(column: String) = SplitMergeSpec(
-        listOf("clientOfficial", "serverOfficial"),
+        listOf("official:client", "official:server"),
         column
     )
 

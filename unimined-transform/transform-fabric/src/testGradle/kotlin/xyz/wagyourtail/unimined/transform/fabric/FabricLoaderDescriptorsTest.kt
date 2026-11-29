@@ -64,7 +64,7 @@ class FabricLoaderDescriptorsTest {
         )
         for ((id, column) in expected) {
             assertEquals(
-                SplitMergeSpec(listOf("clientOfficial", "serverOfficial"), column),
+                SplitMergeSpec(listOf("official:client", "official:server"), column),
                 LoaderRegistry.resolveBuiltin(id)!!.splitMerge,
                 "$id should declare the split-era merge"
             )

@@ -235,6 +235,21 @@ internal object FabricDependencyContributions {
                             descriptor.effectiveProdNamespace(environment)
                         )
                     }
+                    // split-era upstream files carry literal
+                    // `clientOfficial`/`serverOfficial` columns — untagged
+                    // columns pass envView through as-is, so no base
+                    // `official` column ever forms and every remap whose
+                    // source column is `official` no-ops into passthrough.
+                    // Relabel to the env-tagged form (no-op on merged-era
+                    // files, which lack those columns)
+                    if (descriptor.splitMerge != null) {
+                        intermediarySource.mapNamespace(
+                            "clientOfficial", "official:client"
+                        )
+                        intermediarySource.mapNamespace(
+                            "serverOfficial", "official:server"
+                        )
+                    }
                 }
         }
     }

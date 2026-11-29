@@ -85,7 +85,7 @@ class FabricSplitMergeWiringTest {
                 "$loader should mark splitOfficial"
             )
             assertEquals(
-                listOf("clientOfficial", "serverOfficial"),
+                listOf("official:client", "official:server"),
                 env.mappingsSpec.splitOfficialNamespaces,
                 "$loader splitOfficialNamespaces"
             )
