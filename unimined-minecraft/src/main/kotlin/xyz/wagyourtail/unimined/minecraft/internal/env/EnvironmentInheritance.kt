@@ -60,7 +60,8 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
     fun copySections(
         source: EnvironmentReference,
         sections: Set<EnvironmentSection>,
-        requireHandlers: Boolean
+        requireHandlers: Boolean,
+        compile: Boolean = true
     ) {
         checkSelfReference(source)
         // Plain-source-set composition is content-only: config sections
@@ -87,7 +88,8 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
                 source = source,
                 target = EnvironmentReference(project.path, env.environmentId),
                 sections = sections,
-                explicitSections = requireHandlers
+                explicitSections = requireHandlers,
+                compile = compile
             ),
             requireHandlers
         )
@@ -103,7 +105,7 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
         runtime: Boolean = true
     ) {
         checkSelfReference(source)
-        copySections(source, sections, requireHandlers)
+        copySections(source, sections, requireHandlers, compile)
         if (packaging != null) {
             // last explicit declaration wins — the wiring reads the
             // map lazily, so even a post-bind redeclare lands; a
@@ -129,7 +131,7 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
         checks: String? = null
     ) {
         checkSelfReference(source)
-        if (!sections.isNullOrEmpty()) copySections(source, sections, true)
+        if (!sections.isNullOrEmpty()) copySections(source, sections, true, compile)
         recordEdge(source, CompositionEdgeKind.COMPOSE, compile, runtime,
             sections, packaging, checks)
     }
