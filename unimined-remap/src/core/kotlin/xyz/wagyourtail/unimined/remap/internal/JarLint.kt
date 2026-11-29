@@ -112,7 +112,7 @@ object JarLint {
     /** `a.b.C` -> `a/b/C.class`; strips array/inner syntax the check
      *  can't resolve. */
     private fun classEntry(fqcn: String): String =
-        fqcn.removeSuffix("[]").substringBefore('$')
+        fqcn.removeSuffix("[]").substringBefore("::").substringBefore('$')
             .replace('.', '/') + ".class"
 
     private fun lintFabric(
@@ -194,7 +194,7 @@ object JarLint {
             problems += Problem(name, "not valid JSON")
             return
         }
-        for (key in listOf("package", "mixins")) {
+        for (key in listOf("package")) {
             if (cfg[key] == null) problems += Problem(
                 name, "mixin config missing '$key'"
             )

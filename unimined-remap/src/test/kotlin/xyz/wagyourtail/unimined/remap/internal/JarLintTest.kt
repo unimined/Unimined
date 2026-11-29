@@ -137,4 +137,44 @@ class JarLintTest {
         val bad = jar("bad.jar", mapOf("META-INF/mods.toml" to "license=\"MIT\"\n"))
         assertEquals(1, JarLint.lint(bad).size)
     }
+
+    @Test
+    fun `plugin-driven mixin config without mixins key lints clean`() {
+        val j = jar(entries = mapOf(
+            "fabric.mod.json" to """{"id": "m", "version": "1",
+                "mixins": ["plugin.mixins.json"]}""",
+            "plugin.mixins.json" to """{
+                "package": "com.example.mixin",
+                "plugin": "com.example.MixinPlugin",
+                "injectors": {"defaultRequire": 1}
+            }""",
+            "com/example/MixinPlugin.class" to "x",
+        ))
+        val problems = JarLint.lint(j)
+        assertTrue(problems.none { it.message.contains("missing 'mixins'") },
+            "plugin-driven configs must not require the mixins key: $problems")
+    }
+
+    @Test
+    fun `method-reference entrypoint syntax resolves to the class`() {
+        val j = jar(entries = mapOf(
+            "fabric.mod.json" to """{"id": "m", "version": "1",
+                "entrypoints": {"client": ["com.example.Entrypoint::fabric"]}}""",
+            "com/example/Entrypoint.class" to "x",
+        ))
+        val problems = JarLint.lint(j)
+        assertTrue(problems.none { it.message.contains("entrypoint") },
+            "Class::method entrypoints must resolve to the class file: $problems")
+    }
+
+    @Test
+    fun `dangling method-reference entrypoint is still flagged`() {
+        val j = jar(entries = mapOf(
+            "fabric.mod.json" to """{"id": "m", "version": "1",
+                "entrypoints": {"client": ["com.example.Gone::fabric"]}}"""
+        ))
+        val problems = JarLint.lint(j)
+        assertTrue(problems.any { it.message.contains("entrypoint") },
+            "missing classes must still flag through the :: syntax")
+    }
 }
