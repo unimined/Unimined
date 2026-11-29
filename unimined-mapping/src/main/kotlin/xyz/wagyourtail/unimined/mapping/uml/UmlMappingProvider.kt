@@ -21,6 +21,7 @@ import xyz.wagyourtail.unimined.mapping.formats.FormatProvider
 import xyz.wagyourtail.unimined.mapping.formats.FormatReaderSettings
 import xyz.wagyourtail.unimined.mapping.formats.FormatRegistry
 import xyz.wagyourtail.unimined.mapping.formats.umf.UMFB
+import xyz.wagyourtail.unimined.mapping.formats.unpick.UnpickReader
 import xyz.wagyourtail.unimined.mapping.jvms.four.two.one.InternalName
 import xyz.wagyourtail.unimined.mapping.processors.SignatureFixesPostProcessor
 import xyz.wagyourtail.unimined.mapping.sink.emit
@@ -102,6 +103,9 @@ class UmlMappingProvider : MappingProvider {
         Perf.span("mappings.read.sigfix", "env" to ctx.environmentId) {
             applySignatureFixes(tree, source)
         }
+        Perf.span("mappings.read.unpick", "env" to ctx.environmentId) {
+            applyUnpickDefinitions(tree, source, ctx)
+        }
         return UmlMappingData(tree, declarationMetadata(source))
     }
 
@@ -142,6 +146,65 @@ class UmlMappingProvider : MappingProvider {
                 remaining = remaining - hit.keys
             }
             if (remaining.isEmpty()) break
+        }
+    }
+
+    /**
+     * Merge archive-shipped unpick definitions (`extras/definitions.unpick`
+     * + `extras/unpick.json` — yarn, nostalgia, and any source following
+     * the fabric-ecosystem extras convention) into the resolved tree as
+     * constant groups, so the bytecode/source remap emitters unininline
+     * magic numbers without the user wiring an unpick step by hand
+     * (loom's long-standing behavior for yarn).
+     *
+     * The defs key their constants on the namespace `unpick.json`
+     * declares (`intermediary` in practice) — relabeled through the
+     * source's own namespace map, so nostalgia's calamus-carrying
+     * `intermediary` column resolves to `calamus`/`calamusGen<N>`
+     * exactly like the rows do. When no tree namespace matches (e.g.
+     * the hop was renamed away by user composition) the defs are
+     * dropped with a log note rather than mis-keyed.
+     */
+    private fun applyUnpickDefinitions(
+        tree: MutableMappingTree,
+        source: MaterializedMappingSource,
+        ctx: MappingContext
+    ) {
+        val file = source.attachments["extras/definitions.unpick"] ?: return
+        val declaredNs = source.attachments["extras/unpick.json"]?.let {
+            runCatching {
+                Json.parseToJsonElement(it.readText()).jsonObject["namespace"]
+                    ?.jsonPrimitive?.content
+            }.getOrNull()
+        } ?: "intermediary"
+        // the defs' key namespace is whatever unpick.json declares
+        // (or the ecosystem-default `intermediary`), relabeled through
+        // the source's own nsTransform — standalone artifacts whose
+        // keys live elsewhere (paperweight's unobf-era zips key on
+        // mojang names) declare that relabeling on their spec verb,
+        // exactly like mapping rows do
+        val base = Namespace(source.nsMap[declaredNs] ?: declaredNs)
+        // metadata-only sources (standalone unpick archives — no mapping
+        // rows of their own) yield an empty tree with no namespaces to
+        // validate against; the relabeled keys land in composition
+        if (tree.namespaces.any() && tree.namespaces.none { it.name == base.name }) {
+            uniminedLogger(ctx.environmentId, ctx.logger).subLogger("mappings").info(
+                "unpick definitions declare namespace '$declaredNs' (as '$base'), " +
+                    "absent from the composed tree ${tree.namespaces.map { it.name }} — skipping"
+            )
+            return
+        }
+        val defs = runBlocking { UnpickReader.read(file.source().buffer()) }
+        var count = 0
+        for (group in defs.constantGroups) {
+            val merged = tree.constantGroup(group.type, group.name, base)
+            group.metadata.forEach(merged::addMetadata)
+            count++
+        }
+        if (count > 0) {
+            uniminedLogger(ctx.environmentId, ctx.logger).subLogger("mappings").info(
+                "merged $count unpick constant groups from ${file.name} (ns '$base')"
+            )
         }
     }
 
