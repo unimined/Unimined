@@ -90,6 +90,7 @@ internal object EnvironmentClasspathWiring {
         // jarmod family cannot silently remove it from loaderless or
         // non-fabric environments.
         contributeYarnIntermediary(environment)
+        contributeNostalgiaCalamus(environment)
 
         // the loader-declared java floor (cleanroom→21, ornithe→17, …)
         // raises the environment's effective java version — a
@@ -909,6 +910,66 @@ internal object EnvironmentClasspathWiring {
      * wiring owns this hop itself (including its loader-specific upstream
      * channels and namespace relabeling), so it is excluded here.
      */
+    /**
+     * Loader-neutral complement to the fabric-family hop wiring for
+     * ornithe-era nostalgia: a declared `me.alphamode:nostalgia`
+     * source rides the `calamus`/`calamusGen<N>` hop (its
+     * `intermediary` column carries calamus names verbatim), but
+     * loaders whose upstream channel isn't calamus (fabric, quilt,
+     * legacyfabric, babric — and non-fabric families) never
+     * contribute one. Mirror the yarn treatment: when nostalgia is
+     * declared without a calamus hop, contribute `calamus()` as a
+     * default source so composition can stitch the chain. The
+     * ornithe channel's own contribution (or an explicit user
+     * `calamus()`) satisfies the hop, so this is a no-op there;
+     * `customIntermediaries` / unobfuscated opt out as usual.
+     */
+    /** Pre-era nostalgia pin test — parses `<mc>+build.<N>` out of the
+     *  maven notation; only b1.7.3 builds before 49 (the wispforest
+     *  series, keyed on babric-intermediary names) count. Unparseable
+     *  notations fall through as ornithe-era. Must stay consistent
+     *  with the era test in `MappingsSpecImpl.nostalgiaConfig`. */
+    private fun nostalgiaPreEraPin(notation: String): Boolean {
+        val m = Regex(":nostalgia:([^:+]+)\\+build\\.(\\d+)").find(notation)
+            ?: return false
+        return m.groupValues[1] == "b1.7.3" && m.groupValues[2].toInt() < 49
+    }
+
+    private fun contributeNostalgiaCalamus(environment: MinecraftEnvironment) {
+        environment.mappingsSpec.deferredDefaultSources += {
+            val declared = sources
+            val hasNostalgia = declared.any {
+                it is MappingsSpecImpl.Source.Maven && ":nostalgia:" in it.notation
+            }
+            val hasCalamus = declared.any {
+                it is MappingsSpecImpl.Source.Maven &&
+                        it.notation.startsWith("net.ornithemc:calamus")
+            }
+            val channel = environment.loaderSpec.orNull?.name
+                ?.let { LoaderRegistry.resolveBuiltin(it) }
+                ?.upstreamMappingChannel
+            // pre-era pins (b1.7.3, builds before 49 — the wispforest
+            // series) chain onto babricIntermediary directly, exactly
+            // like nostalgiaConfig relabels them; the calamus hop is
+            // not just unneeded there but harmful — its split-era
+            // merge marking would hijack the loader's own
+            // splitMergeNamespace and leave the nostalgia rows
+            // disconnected (different class_NNN universes)
+            val preEra = declared.any {
+                it is MappingsSpecImpl.Source.Maven &&
+                    (":nostalgia:" in it.notation) &&
+                    nostalgiaPreEraPin(it.notation)
+            }
+            if (channel != "calamus" && hasNostalgia && !hasCalamus &&
+                !preEra &&
+                !environment.mappingsSpec.customIntermediaries.get() &&
+                environment.obfuscated.get()
+            ) collectDeclared { calamus() }
+            else emptyList()
+        }
+    }
+
+
     private fun contributeYarnIntermediary(environment: MinecraftEnvironment) {
         environment.mappingsSpec.deferredDefaultSources += {
             val declared = sources

@@ -93,19 +93,31 @@ class MappingsSpecImpl(
      * runs, so they're invoked per [effectiveSources] call. Each lambda
      * typically wraps [collectDeclared].
      */
+    /**
+     * Source edits deferred past DSL eval — applied at every
+     * [effectiveSources] funnel, so decisions depending on late-set
+     * state (the env's mcVersion, which users may assign after
+     * declaring mappings) read the latest value each time; the last
+     * application before materialization wins. Edits must be
+     * idempotent assignments.
+     */
+    internal val deferredSourceEdits = mutableListOf<() -> Unit>()
+
     val deferredDefaultSources =
         mutableListOf<MappingsSpecImpl.() -> List<Source>>()
 
     private var inheritedSources: ((MutableSet<MappingsSpecImpl>) -> List<Source>)? = null
 
     /**
-     * Ornithe mapping generation — `1` uses the original
+     * Ornithe mapping generation — `>=2` selects the `-gen<N>`
+     * generated series on a separate `calamusGen<N>`/`featherGen<N>`
+     * namespace so both gens can be imported at once (per-call `gen`
+     * params override this); `1` uses the legacy original
      * `calamus-intermediary`/`feather` artifacts on the `calamus`
-     * namespace; `>=2` selects the `-gen<N>` generated series on a
-     * separate `calamusGen<N>`/`featherGen<N>` namespace so both gens
-     * can be imported at once (per-call `gen` params override this).
+     * namespace. Defaults to `2` — ornithe's current generation, and
+     * the only one ornithe-era nostalgia content can join.
      */
-    var ornitheGenVersion: Int = 1
+    var ornitheGenVersion: Int = 2
 
     /**
      * Suppress loader-contributed intermediary mapping sources — set
@@ -614,20 +626,71 @@ class MappingsSpecImpl(
     /**
      * Declare Nostalgia mappings — `nostalgia(<build>)` ⇢
      * `me.alphamode:nostalgia:<mcVersion>+build.<N>:v2` on the Wisp
-     * Forest maven; babric-family named layer riding
-     * `babricIntermediary` (requires that hop to be present).
+     * Forest maven. Builds past 48 are ornithe-era: the file's
+     * `intermediary` column carries calamus names verbatim, so the
+     * layer rides the `calamus`/`calamusGen<N>` hop exactly like
+     * [feather] — it cannot chain onto babric/legacyfabric prod
+     * columns (different intermediate names for the same version).
      */
     fun nostalgia(build: Int) = maven(
         requireMcVersion("nostalgia").map { "me.alphamode:nostalgia:$it+build.$build:v2" }
     ) {
-        babricConfig("nostalgia")
+        nostalgiaConfig(build)
     }
 
     /** [String]-build overload of [nostalgia]. */
     fun nostalgia(build: String) = maven(
         requireMcVersion("nostalgia").map { "me.alphamode:nostalgia:$it+build.$build:v2" }
     ) {
-        babricConfig("nostalgia")
+        nostalgiaConfig(build.toIntOrNull())
+    }
+
+    /**
+     * Declare paperweight's standalone unpick definitions —
+     * `paperUnpickDefinitions(<build>)` ⇢
+     * `io.papermc.unpick-definitions:unpick-definitions:<version>+build.<N>@zip`
+     * on the papermc maven. These are the unobfuscated-era (26.x+)
+     * constant-uninlining tables: the zip carries only
+     * `extras/definitions.unpick` keyed on mojang (official) names, no
+     * mapping rows — consumed as a metadata-only source whose constant
+     * groups merge into the composed tree. Since the keys are already
+     * in the runtime namespace, the ecosystem-default `intermediary`
+     * label relabels to `official` so the merge lands where an
+     * unobf chain can read it.
+     */
+    fun paperUnpickDefinitions(version: String) = maven(
+        "io.papermc.unpick-definitions:unpick-definitions:$version@zip"
+    ) {
+        mapNamespace("intermediary" to "official")
+    }
+
+    private fun Source.nostalgiaConfig(build: Int?) {
+        // the era test reads the env's mcVersion — lazy, unresolvable
+        // at declaration time (users may `version.set` after the
+        // mappings block); defer through the effectiveSources funnel —
+        // the last read before materialization wins. Pre-49 b1.7.3
+        // builds carry genuine babric-intermediary names (the hop the
+        // babric loader itself contributes); everything else is
+        // ornithe-era — calamus names mislabeled `intermediary`, same
+        // relabel as feather
+        val src = this
+        deferredSourceEdits += {
+            src.mapNamespace(
+                "intermediary" to
+                    if (mcVersion?.orNull?.substringAfter("empty-") == "b1.7.3" &&
+                        build != null && build < 49)
+                        "babricIntermediary" else "calamusGen2"
+            )
+        }
+        mapNamespace(
+            "named" to "nostalgia"
+        )
+        // the `named`-column convention only catches the literal name —
+        // flag the relabeled target so it wins dev-namespace selection
+        named("nostalgia")
+        // nostalgia names nested classes `Outer__Inner` (feather-style)
+        // — normalize to JVM `$` names at read
+        dollarInnerClasses("nostalgia")
     }
 
     private fun Source.babricConfig(named: String) {
@@ -731,10 +794,21 @@ class MappingsSpecImpl(
                         (s == Side.MERGED || s == Side.COMMON) && isSplitEra() -> {
                             mapNamespace("clientOfficial" to "official:client")
                             mapNamespace("serverOfficial" to "official:server")
-                            splitOfficial = true
-                            splitOfficialNamespaces =
-                                listOf("official:client", "official:server")
-                            splitMergeNamespace = "calamusGen$gen"
+                            // the column relabels above are the source's
+                            // own — always correct. The spec-level merge
+                            // marking is not: a loader descriptor's
+                            // mark (e.g. babric's babricIntermediary)
+                            // is the ecosystem contract and must win —
+                            // overwriting it here would relocate the
+                            // merged prod jar into calamusGen names,
+                            // which user layers keyed on the loader's
+                            // own intermediate can never stitch to
+                            if (!splitOfficial) {
+                                splitOfficial = true
+                                splitOfficialNamespaces =
+                                    listOf("official:client", "official:server")
+                                splitMergeNamespace = "calamusGen$gen"
+                            }
                         }
                         // non-split merged env: one obf space —
                         // official is just the client column
@@ -1004,6 +1078,7 @@ class MappingsSpecImpl(
                 visiting.remove(this)
             }
         }
+        deferredSourceEdits.forEach { it() }
         return defaultSources + deferredDefaultSources.flatMap { it(this) } + own
     }
 

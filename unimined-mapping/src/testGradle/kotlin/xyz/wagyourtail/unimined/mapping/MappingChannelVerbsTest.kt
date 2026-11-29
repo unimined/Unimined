@@ -123,12 +123,12 @@ class MappingChannelVerbsTest {
             Arguments.of(MavenCase(
                 "feather string build",
                 { feather("custom") },
-                listOf("net.ornithemc:feather:1.20.1+build.custom:v2"),
+                listOf("net.ornithemc:feather-gen2:1.20.1+build.custom:v2"),
                 mapOf(
-                    "intermediary" to "calamus",
-                    "named" to "feather"
+                    "intermediary" to "calamusGen2",
+                    "named" to "featherGen2"
                 ),
-                setOf("feather")
+                setOf("featherGen2")
             )),
             Arguments.of(MavenCase(
                 "sparrow enricher",
@@ -173,11 +173,14 @@ class MappingChannelVerbsTest {
                 setOf("barn")
             )),
             Arguments.of(MavenCase(
+                // ornithe-era nostalgia (builds past 48): the file's
+                // `intermediary` column carries calamus names verbatim,
+                // so the hop relabels exactly like feather
                 "nostalgia int build",
                 { nostalgia(3) },
                 listOf("me.alphamode:nostalgia:1.20.1+build.3:v2"),
                 mapOf(
-                    "intermediary" to "babricIntermediary",
+                    "intermediary" to "calamusGen2",
                     "named" to "nostalgia"
                 ),
                 setOf("nostalgia")
@@ -187,7 +190,7 @@ class MappingChannelVerbsTest {
                 { nostalgia("latest") },
                 listOf("me.alphamode:nostalgia:1.20.1+build.latest:v2"),
                 mapOf(
-                    "intermediary" to "babricIntermediary",
+                    "intermediary" to "calamusGen2",
                     "named" to "nostalgia"
                 ),
                 setOf("nostalgia")
@@ -220,6 +223,9 @@ class MappingChannelVerbsTest {
         val spec = spec()
         spec.run(case.declare)
 
+        // the era-conditional namespace relabels are deferred edits —
+        // applied at the materialization funnel, not declaration time
+        spec.effectiveSources()
         assertEquals(case.notations, mavenNotations(spec), case.name)
         for (source in mavenSources(spec)) {
             assertEquals(case.nsMap, source.nsMap, "${case.name} nsMap")
