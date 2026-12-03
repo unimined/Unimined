@@ -951,6 +951,150 @@ class EnvironmentClasspathWiringTest {
         assertTrue(remapJar.archiveFile.get().asFile.name.endsWith("-shadow.jar"))
     }
 
+    @Test
+    fun `validateAccess is absent for a versioned env declaring no access docs`() {
+        // regression: the resource scan contributed empty lists as raw
+        // from-entries, so `accessWideners.from` was non-empty for
+        // every versioned env and `validateAccess` (plus its `check`
+        // dependency — a whole dev-artifact pipeline) registered
+        // spuriously
+        val project = project(listOf("xyz.wagyourtail.unimined.transform"))
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("main") {
+            it.version.set("1.20.1")
+            it.devNamespace.set("named")
+        }
+        (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+
+        assertNull(project.tasks.findByName("validateAccess"),
+            "a decl-free env must not register validateAccess")
+        assertNull(project.tasks.findByName("validateMainAccess"),
+            "the deprecated alias rides the same registration")
+    }
+
+    @Test
+    fun `combine edge alone does not register validateAccess on parent or child`() {
+        // regression: the combine edge's live collection links land in
+        // the child's accessWideners/accessTransformers unconditionally
+        // (and aux inheritance mirrors the parent's collections), so
+        // raw from-emptiness can never gate registration — only
+        // non-machinery entries are declarations
+        val project = project(listOf("xyz.wagyourtail.unimined.transform"))
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("main") {
+            it.version.set("1.20.1")
+            it.devNamespace.set("named")
+        }
+        ext.sourceSet("fabric") {
+            it.version.set("1.20.1")
+            it.devNamespace.set("named")
+        }
+        ext.sourceSet("fabric").combineWith("main")
+        ext.sourceSet("fabric").datagen()
+        (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+
+        assertNull(project.tasks.findByName("validateAccess"))
+        assertNull(project.tasks.findByName("validateFabricAccess"),
+            "combine-edge plumbing is not a declaration")
+        assertNull(project.tasks.findByName("validateFabricDataAccess"),
+            "aux-env parent mirrors are not declarations either")
+    }
+
+    @Test
+    fun `scan-discovered resource access widener registers validateAccess`() {
+        val project = project(listOf("xyz.wagyourtail.unimined.transform"))
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        val resources = dir.resolve("src/main/resources")
+        java.nio.file.Files.createDirectories(resources)
+        resources.resolve("own.accesswidener").toFile().writeText(
+            "accessWidener\tv1\tnamed\naccessible\tclass\ta/B\n"
+        )
+        ext.sourceSet("main") {
+            it.version.set("1.20.1")
+            it.devNamespace.set("named")
+        }
+        (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+
+        assertNotNull(project.tasks.findByName("validateAccess"),
+            "a scan-discovered access doc is an own declaration")
+        // the pre-convention name rides as a deprecated alias
+        assertNotNull(project.tasks.findByName("validateMainAccess"))
+    }
+
+    @Test
+    fun `direct accessWideners from declaration registers validateAccess`() {
+        // `accessWideners.from(...)` is documented 2.0 API — a direct
+        // user entry must count as a declaration even though it shares
+        // the collection with composition plumbing
+        val project = project(listOf("xyz.wagyourtail.unimined.transform"))
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("main") {
+            it.version.set("1.20.1")
+            it.devNamespace.set("named")
+        }
+        ext.main.accessWideners.from("declared/modid.accesswidener")
+        (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+
+        assertNotNull(project.tasks.findByName("validateAccess"))
+    }
+
+    @Test
+    fun `inherited access rules register validateAccess on the combining child`() {
+        // semantic `access { }` rules re-emit in the child's own
+        // generated doc — the child genuinely declares, so it validates
+        val project = project(listOf("xyz.wagyourtail.unimined.transform"))
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("main") {
+            it.version.set("1.20.1")
+            it.devNamespace.set("named")
+        }
+        ext.main.access { it.accessible("a/B") }
+        ext.sourceSet("fabric") {
+            it.version.set("1.20.1")
+            it.devNamespace.set("named")
+        }
+        ext.sourceSet("fabric").combineWith("main")
+        (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+
+        assertNotNull(project.tasks.findByName("validateFabricAccess"),
+            "inherited access rules re-emit as the child's own doc")
+    }
+
+    @Test
+    fun `dev view artifact selection picks the product module over aux siblings`() {
+        // the dev view carries the product stub module plus one
+        // `minecraft-<env>-aux-N` module per obfuscated aux artifact
+        // (e.g. the Realms jar) — the validate target selection must
+        // match `minecraft-<env>` exactly, never the aux siblings
+        val project = project(listOf("xyz.wagyourtail.unimined.transform"))
+        serveMavenModule("unimined.generated:minecraft-main:1.20.1")
+        serveMavenModule("unimined.generated:minecraft-main-aux-0:1.20.1")
+        project.repositories.maven {
+            it.url = dir.resolve("repo").toFile().toURI()
+        }
+        val probe = project.configurations.create("devViewSelectionProbe") {
+            it.isCanBeConsumed = false
+            it.isCanBeResolved = true
+        }
+        project.dependencies.add(
+            probe.name, "unimined.generated:minecraft-main:1.20.1")
+        project.dependencies.add(
+            probe.name, "unimined.generated:minecraft-main-aux-0:1.20.1")
+
+        val selected = probe.incoming.artifacts.resolvedArtifacts.get()
+            .singleOrNull { art ->
+                (art.id.componentIdentifier as?
+                        org.gradle.api.artifacts.component
+                        .ModuleComponentIdentifier)?.let { c ->
+                    c.group == "unimined.generated" &&
+                            c.module == "minecraft-main"
+                } == true
+            }
+        assertNotNull(selected,
+            "exactly one product artifact must sit beside the aux siblings")
+        assertEquals("minecraft-main-1.20.1.jar", selected!!.file.name)
+    }
+
 
 
 private class YarnIntermediaryFakeArtifacts(

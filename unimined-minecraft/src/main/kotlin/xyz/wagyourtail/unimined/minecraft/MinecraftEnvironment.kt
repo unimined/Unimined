@@ -575,6 +575,14 @@ abstract class MinecraftEnvironment @Inject internal constructor(
         discoverEntrypoints.convention(parent.discoverEntrypoints)
         emitLoaderMetadata.convention(parent.emitLoaderMetadata)
         compression.convention(parent.compression)
+        // unconditional live links — the parent's post-DSL scan
+        // populates its collections after this runs, so gating the
+        // propagation on the parent's current declaration state would
+        // drop scan-discovered docs. They are composition plumbing,
+        // not declarations: tracked so `validate<Env>Access`
+        // registration doesn't read them as the aux env's own.
+        compositionAccessEntries.add(parent.accessWideners)
+        compositionAccessEntries.add(parent.accessTransformers)
         accessWideners.from(parent.accessWideners)
         accessTransformers.from(parent.accessTransformers)
         consumedAccessDocs.from(parent.consumedAccessDocs)
@@ -828,6 +836,18 @@ abstract class MinecraftEnvironment @Inject internal constructor(
      * loader's wiring).
      */
     val accessWideners: ConfigurableFileCollection = objects.fileCollection()
+
+    /** Composition-machinery from-objects contributed to
+     *  [accessWideners]/[accessTransformers] purely as plumbing:
+     *  combine-edge live links, aux-env parent mirrors, loader-extracted
+     *  bundled docs (FG1 forge-zip ATs). The entries exist whether or
+     *  not any access document is ever declared, so declaration-state
+     *  consumers (`validate<Env>Access` registration) must tell them
+     *  apart from genuine declarations — tracked here by object
+     *  identity (`getFrom` surfaces the raw objects). Machinery
+     *  contributors add the exact object they pass to `from`; anything
+     *  else in the collections is a user/scan declaration. */
+    val compositionAccessEntries: MutableSet<Any> = mutableSetOf()
 
     /**
      * Whether access wideners declared by compile-classpath mod

@@ -1397,8 +1397,12 @@ internal object EnvironmentClasspathWiring {
                 }
             }
         }
-        environment.accessWideners.from(awFiles)
-        environment.accessTransformers.from(atFiles)
+        // empty scans contribute nothing — `from(emptyList)` still
+        // stores the list as a raw from-entry, which declaration-state
+        // consumers (`validate<Env>Access` registration below) would
+        // read as a declared access doc
+        if (awFiles.isNotEmpty()) environment.accessWideners.from(awFiles)
+        if (atFiles.isNotEmpty()) environment.accessTransformers.from(atFiles)
 
         // `validate<Env>Access` — loom `validateAccessWidener` parity:
         // own docs' declared targets against the dev artifact, no
@@ -1406,13 +1410,23 @@ internal object EnvironmentClasspathWiring {
         // access docs — resolving the dev MC view materializes the
         // whole pipeline, so an unconditional dep would cost every
         // `check` a Minecraft build for nothing. A versionless env
-        // has no dev artifact at all — nothing to validate against
+        // has no dev artifact at all — nothing to validate against.
+        // The collections' raw from-entries are not a declaration
+        // signal on their own: composition plumbing (combine-edge live
+        // links, aux-env parent mirrors, loader-extracted bundled docs)
+        // lands there whether or not anything is ever declared. Only
+        // entries the machinery did not contribute — scan-discovered
+        // files, `access { from(...) }` args (also covered by the spec
+        // terms), direct `accessWideners.from(...)` calls — count as
+        // the env's own declarations.
+        fun declaredEntries(collection: org.gradle.api.file.ConfigurableFileCollection) =
+            collection.from.any { it !in environment.compositionAccessEntries }
         val hasOwnAccessDecls = environment.version.isPresent && (specs.any {
             it.rules.isNotEmpty() || it.namedFiles.isNotEmpty() ||
                     it.files.isNotEmpty()
         } || environment.accessFileOverrides.get().isNotEmpty() ||
-                environment.accessWideners.from.isNotEmpty() ||
-                environment.accessTransformers.from.isNotEmpty())
+                declaredEntries(environment.accessWideners) ||
+                declaredEntries(environment.accessTransformers))
         if (hasOwnAccessDecls) {
             val devView = project.configurations.getByName(
                 environment.minecraftDevViewName)
@@ -1443,8 +1457,32 @@ internal object EnvironmentClasspathWiring {
                 t.mappingFile.set(minecraft.mappingBundleFile(
                     envId, minecraft.devNamespace(envId),
                     minecraft.devNamespace(envId)))
+                // the dev view is not a singleton — obfuscated aux
+                // artifacts (e.g. the Realms jar) ride it as sibling
+                // `minecraft-<env>-aux-N` modules. Select the product
+                // artifact by component identity; resolution stays
+                // execution-time through the artifact provider chain.
+                // The transform captures only the env id — a `project`
+                // capture would serialize DefaultProject into the
+                // configuration cache (ProductionJarWiring carries the
+                // same contract).
                 t.minecraftJar.set(project.layout.file(
-                    devView.elements.map { it.single().asFile }))
+                    devView.incoming.artifacts.resolvedArtifacts.map { arts ->
+                        arts.singleOrNull { art ->
+                            (art.id.componentIdentifier as?
+                                    org.gradle.api.artifacts.component
+                                    .ModuleComponentIdentifier)?.let { c ->
+                                c.group == "unimined.generated" &&
+                                        c.module == "minecraft-$envId"
+                            } == true
+                        }?.file ?: throw org.gradle.api.GradleException(
+                            "unimined: environment '$envId' — the dev " +
+                                    "Minecraft view carries no " +
+                                    "unimined.generated:minecraft-$envId " +
+                                    "product artifact; validate access " +
+                                    "docs against the environment's own " +
+                                    "dev artifact requires it")
+                    }))
             }
             if (envId == "main") {
                 project.registerDeprecatedTaskAlias(

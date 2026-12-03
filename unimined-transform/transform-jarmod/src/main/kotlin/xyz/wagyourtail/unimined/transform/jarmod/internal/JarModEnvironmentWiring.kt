@@ -231,7 +231,10 @@ internal object JarModEnvironmentWiring {
             // bundled dyn-lib dirs)
             envSpec.jarProcessors += xyz.wagyourtail.unimined.transform.jarmod.internal.fg1.FG1FixForgeProcessor()
             val atDir = project.layout.buildDirectory.dir("unimined/fg1-ats/$envId")
-            environment.accessTransformers.from(project.provider {
+            // forge-bundled ATs are loader content, not user
+            // declarations — tracked as composition machinery so they
+            // don't register `validate<Env>Access` on their own
+            val fg1Ats = project.provider {
                 val dir = atDir.get().asFile
                 val out = mutableListOf<java.io.File>()
                 for (zip in sideForge!!.files.filter { it.isFile }) {
@@ -252,7 +255,9 @@ internal object JarModEnvironmentWiring {
                     }
                 }
                 out
-            })
+            }
+            environment.compositionAccessEntries.add(fg1Ats)
+            environment.accessTransformers.from(fg1Ats)
 
             if (isFg1) {
                 // 1.x FG1MinecraftTransformer.beforeMappingsResolve —

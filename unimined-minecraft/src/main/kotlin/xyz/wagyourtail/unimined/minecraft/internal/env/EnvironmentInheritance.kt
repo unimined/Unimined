@@ -289,12 +289,21 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
         // `access { }` rules are re-emitted by each child in its own
         // consumed format (see effectiveAccessSpecs), so forwarding the
         // parent's generated file would duplicate them.
-        env.accessWideners.from(project.provider {
+        // The link providers land unconditionally — they exist for the
+        // edge, not because anything was declared — so they are tracked
+        // as composition machinery: declaration-state consumers
+        // (`validate<Env>Access` registration) must not read the bare
+        // provider entries as the env's own access declarations.
+        val awLink = project.provider {
             envOrNull(source)?.accessWideners ?: project.files()
-        })
-        env.accessTransformers.from(project.provider {
+        }
+        val atLink = project.provider {
             envOrNull(source)?.accessTransformers ?: project.files()
-        })
+        }
+        env.compositionAccessEntries.add(awLink)
+        env.compositionAccessEntries.add(atLink)
+        env.accessWideners.from(awLink)
+        env.accessTransformers.from(atLink)
         env.consumedAccessDocs.from(project.provider {
             envOrNull(source)?.consumedAccessDocs ?: project.files()
         })
