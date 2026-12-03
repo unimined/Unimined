@@ -82,29 +82,88 @@ class GenerateModMetadataTaskTest {
         t.generate()
 
         val out = dir.resolve("gen")
-        val canon = out.resolve("testmod.accesswidener")
-        assertTrue(Files.isRegularFile(canon))
-        val text = canon.readText()
-        assertTrue(text.startsWith("accessWidener"))
-        assertTrue(text.contains("example/Target"))
-        // authored source excluded so only the canonical copy ships
-        assertTrue(dir.resolve("gen.merged.txt").readText()
+        // pass-through: a single loader-native input IS the access doc —
+        // no parallel canonical generates, the original ships untouched
+        assertFalse(Files.isRegularFile(out.resolve("testmod.accesswidener")))
+        assertFalse(dir.resolve("gen.merged.txt").readText()
             .contains(authored.toAbsolutePath().toString()))
-        // declared into generated fmj
+        // declared into generated fmj at the file's own resource path
         val fmj = out.resolve("fabric.mod.json").readText()
         assertTrue(fmj.contains("\"accessWidener\""))
-        assertTrue(fmj.contains("testmod.accesswidener"))
+        assertTrue(fmj.contains("authored.accesswidener"))
+    }
+
+    @Test
+    fun `classtweaker passes through on CT-capable fabric and declares its own path`() {
+        // the project's own CT doc is the access file — dependents read
+        // transitive-* rules through the fmj reference, so it must point
+        // at the original, never a parallel AW-shape canonical
+        val res = dir.resolve("resources")
+        val ct = write("emotes.classtweaker",
+            "classTweaker\tv1\tofficial\naccessible\tclass\texample/Target\n" +
+                    "transitive-inject-interface\texample/Target\texample/Iface\n",
+            res)
+        val t = task("fabric", listOf(ct), res)
+        t.loaderVersion.set("0.19.5")
+        t.generate()
+
+        val out = dir.resolve("gen")
+        assertFalse(Files.isRegularFile(out.resolve("testmod.accesswidener")))
+        // original not consumed — ships from its resource location
+        assertFalse(dir.resolve("gen.merged.txt").readText()
+            .contains(ct.toAbsolutePath().toString()))
+        val fmj = out.resolve("fabric.mod.json").readText()
+        assertTrue(fmj.contains("emotes.classtweaker"),
+            "expected fmj to declare the original classtweaker: $fmj")
+    }
+
+    @Test
+    fun `manual metadata id readback expands canonical path and injects declaration`() {
+        // hand-authored project: no mod { } DSL id — the manual fmj's own
+        // id feeds the {modid} expansion, and the accessWidener reference
+        // merges into the manual document even though emit() never runs
+        val res = dir.resolve("resources")
+        write("fabric.mod.json",
+            "{\"id\":\"manualmod\",\"version\":\"1.0\"}", res)
+        // two inputs force canonical generation (single would pass through)
+        val one = write("one.accesswidener",
+            "accessWidener\tv1\tnamed\naccessible\tclass\texample/Target\n", res)
+        val two = write("two.accesswidener",
+            "accessWidener\tv1\tnamed\naccessible\tclass\texample/Other\n", res)
+        val t = task("fabric", listOf(one, two), res)
+        t.metadata.set(ModMetadata(
+            id = null, name = null, version = null, description = null,
+            authors = emptyList(), license = null, url = null, icon = null,
+            environment = null, depends = emptyMap(), sections = emptyMap()
+        ))
+        t.generate()
+
+        val out = dir.resolve("gen")
+        assertTrue(Files.isRegularFile(out.resolve("manualmod.accesswidener")),
+            "expected canonical at the manual id's expansion")
+        val fmj = out.resolve("fabric.mod.json").readText()
+        assertTrue(fmj.contains("\"accessWidener\""),
+            "expected the declaration merged into manual metadata: $fmj")
+        assertTrue(fmj.contains("manualmod.accesswidener"))
+        // manual identity survives the merge
+        assertTrue(fmj.contains("\"manualmod\""))
     }
 
     @Test
     fun `emitted AW header collapses internal dev ns to named`() {
         // dev column `mojmap` is an internal name — the emitted
-        // loader-facing header must read `named` (canonical role)
+        // loader-facing header must read `named` (canonical role).
+        // Canonical generation requires something to merge — a single
+        // loader-native input passes through instead — so this pin
+        // merges two files.
         val res = dir.resolve("resources")
-        val authored = write("authored.accesswidener",
+        val one = write("one.accesswidener",
             "accessWidener\tv1\tnamed\naccessible\tclass\texample/Target\n",
             res)
-        val t = task("fabric", listOf(authored), res)
+        val two = write("two.accesswidener",
+            "accessWidener\tv1\tnamed\naccessible\tclass\texample/Other\n",
+            res)
+        val t = task("fabric", listOf(one, two), res)
         t.devNamespace.set("mojmap")
         t.namedNamespaces.set(setOf("mojmap"))
         t.generate()
@@ -113,6 +172,7 @@ class GenerateModMetadataTaskTest {
         assertTrue(text.startsWith("accessWidener\tv1\tnamed"),
             "expected canonical named header, got: $text")
         assertTrue(text.contains("example/Target"))
+        assertTrue(text.contains("example/Other"))
     }
 
     @Test

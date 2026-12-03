@@ -91,6 +91,15 @@ interface ModMetadataEmitter {
     val accessPath: String? get() = null
 
     /**
+     * Jar path of the loader's metadata document (`fabric.mod.json`,
+     * `META-INF/mods.toml`) — lets the host read a hand-authored
+     * document's mod id when the `mod { }` DSL declares none, so
+     * machinery-owned references (the access-file declaration) can
+     * still merge into manual metadata. `null` opt-out.
+     */
+    val descriptorFileName: String? get() = null
+
+    /**
      * Whether the canonical access doc emitted at [accessPath] may
      * carry `classTweaker` directives (`inject-interface`,
      * `extend-enum`) at this loader version — i.e. the loader parses

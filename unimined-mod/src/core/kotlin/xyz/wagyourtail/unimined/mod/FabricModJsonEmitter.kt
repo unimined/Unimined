@@ -47,6 +47,8 @@ abstract class FabricModJsonEmitter : ModMetadataEmitter {
      */
     protected open val metadataFileName = "fabric.mod.json"
 
+    override val descriptorFileName: String get() = metadataFileName
+
     /** Entrypoint kind receiving [ModMetadataEmitter.EmitContext.gametestEntrypoints]. */
     protected open val gametestEntrypointKey = "fabric-gametest"
 

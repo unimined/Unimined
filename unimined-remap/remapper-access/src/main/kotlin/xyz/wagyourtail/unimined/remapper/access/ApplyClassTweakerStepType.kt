@@ -226,8 +226,15 @@ class ApplyClassTweakerStepType : RemapStepType<ApplyClassTweakerStepSpec> {
         targetNamespace: String,
         namespaceAliases: Map<String, String> = emptyMap()
     ): Pair<List<ClassTweaker>, List<ClassTweaker>> {
+        // single-namespace (identity) trees — unobfuscated modern versions —
+        // make translation meaningless: every name maps to itself regardless
+        // of which namespace label the file claims, so a successful remap
+        // would be a no-op. Treat the file as already on-target rather than
+        // erroring on the label mismatch (official vs mojmap is the common
+        // case — the ecosystem uses both names for the same unobfuscated game).
+        val identityTree = tree.namespaces.count() == 1
         fun translate(tweaker: ClassTweaker) =
-            if (tweaker.namespace == targetNamespace) tweaker
+            if (tweaker.namespace == targetNamespace || identityTree) tweaker
             else {
                 val src = tree.namespaces.firstOrNull { it.name == tweaker.namespace }
                     ?: namespaceAliases[tweaker.namespace]

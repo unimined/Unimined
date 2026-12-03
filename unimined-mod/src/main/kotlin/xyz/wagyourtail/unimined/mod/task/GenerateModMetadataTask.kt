@@ -2,6 +2,7 @@ package xyz.wagyourtail.unimined.mod.task
 
 import org.gradle.work.DisableCachingByDefault
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -333,6 +334,27 @@ abstract class GenerateModMetadataTask
         if (loader != null) {
             val emitter = ModMetadataEmitterRegistry().select(loader)
 
+            // hand-authored-metadata projects declare no mod { } id, but
+            // machinery-owned references (the canonical access doc's
+            // {modid} expansion, the metadata declaration) still need the
+            // id — read it back out of the manual descriptor when present
+            val manualModId: String? = if (meta.id == null) {
+                emitter.descriptorFileName?.let { desc ->
+                    resourceDirs.files.asSequence().mapNotNull { dir ->
+                        dir.toPath().resolve(desc).takeIf(Files::isRegularFile)
+                    }.firstNotNullOfOrNull { f ->
+                        runCatching {
+                            kotlinx.serialization.json.Json.parseToJsonElement(
+                                Files.readAllBytes(f).toString(Charsets.UTF_8)
+                            ).jsonObject["id"]?.let {
+                                (it as? kotlinx.serialization.json.JsonPrimitive)?.content
+                            }
+                        }.getOrNull()
+                    }
+                }
+            } else null
+            val effectiveModId = meta.id ?: manualModId
+
             // hand-written mixin configs ship as resources but nothing
             // references them — surface them to the emitter (feeds
             // `MixinConfigs` manifest attr even without mod {} DSL)
@@ -426,7 +448,7 @@ abstract class GenerateModMetadataTask
             // can parse them — declared rules already ride their own
             // generated doc through declaredAccessFiles
             accessOutputs = convertDeclaredAccess(
-                emitter, meta.id, mergedSources,
+                emitter, effectiveModId, mergedSources,
                 extraCtRows = scanInjections.flatMap { (target, ifaces) ->
                     ifaces.map { "transitive-inject-interface\t$target\t$it" }
                 }
@@ -462,8 +484,25 @@ abstract class GenerateModMetadataTask
             emitter.emitManifest(ctx)?.let {
                 emitted[ModMetadataEmitter.MANIFEST_PATH] = it
             }
-            if (meta.id != null && emitLoaderMetadata.get()) {
+            val loaderDocsEmitted = meta.id != null && emitLoaderMetadata.get()
+            if (loaderDocsEmitted) {
                 emitted += emitter.emit(ctx)
+            } else if (accessFile != null &&
+                    emitter.descriptorFileName != null) {
+                // hand-authored metadata stays authoritative over mod
+                // identity, but the access-file declaration is
+                // machinery-owned: the canonical doc's path didn't exist
+                // when the manual file was written, so the reference
+                // merges in regardless (a manual accessWidener key still
+                // wins — merge order keeps manual scalars authoritative
+                // only where the generated doc doesn't carry them, and
+                // here the generated doc carries nothing else)
+                val desc = emitter.descriptorFileName!!
+                if (desc.endsWith(".json")) {
+                    emitted[desc] = (
+                            "{\"accessWidener\":\"$accessFile\"}"
+                                .toByteArray(Charsets.UTF_8))
+                }
             }
         }
 
@@ -577,6 +616,7 @@ abstract class GenerateModMetadataTask
         // recorded in mergedSources, and access files aren't
         // JSON-mergeable
         for (o in accessOutputs) {
+            if (o.bytes == null) continue
             val target = out.resolve(o.path)
             Files.createDirectories(target.parent)
             Files.write(target, o.bytes)
@@ -605,7 +645,9 @@ abstract class GenerateModMetadataTask
      *  loader-metadata reference (custom `accessFile(declare=false)`). */
     private data class AccessOutput(
         val path: String,
-        val bytes: ByteArray,
+        /** null = declare-only pass-through — the file already ships
+         *  from the project's own resource roots, nothing to write. */
+        val bytes: ByteArray?,
         val declare: Boolean
     )
 
@@ -688,7 +730,46 @@ abstract class GenerateModMetadataTask
                 overrides.filter { it.output == null }
                     .map { Paths.get(it.path) }
         val outputs = mutableListOf<AccessOutput>()
-        if (canonicalInputs.isNotEmpty() || extraCtRows.isNotEmpty()) {
+
+        // pass-through: exactly one input already in a format the loader
+        // consumes, shipping from a resource root, with nothing else to
+        // merge — the project's own file IS the access doc. Dependent
+        // mods resolve transitive rules through the declaring fmj/
+        // metadata reference, so it must point at the original doc —
+        // the self-describing classTweaker form that carries
+        // transitive-* directives — never at a parallel-generated
+        // AW-shape canonical that additionally duplicates the file in
+        // the jar. remap-access still owns namespace translation on
+        // remapping envs, rebasing the shipped file in place.
+        run {
+            if (extraCtRows.isNotEmpty()) return@run
+            val single = canonicalInputs.singleOrNull() ?: return@run
+            if (!manual.isEmpty()) return@run
+            val bytes = Files.readAllBytes(single)
+            val srcIsCt = isClassTweakerDoc(bytes)
+            val srcFmt = specSourceFormats[single.toAbsolutePath().normalize()]
+                ?: AccessFormatConvert.detect(single, bytes)
+            val loaderConsumes = when {
+                srcIsCt -> ctCapable
+                srcFmt != null && srcFmt == format -> true
+                else -> false
+            }
+            if (!loaderConsumes) return@run
+            val rel = resourceDirs.files.asSequence()
+                .mapNotNull { dir ->
+                    runCatching {
+                        dir.toPath().toAbsolutePath().normalize()
+                            .relativize(single.toAbsolutePath().normalize())
+                    }.getOrNull()
+                }
+                .firstOrNull { !it.startsWith("..") }
+                ?.joinToString("/")
+                ?: return@run
+            outputs += AccessOutput(rel, null, declare = true)
+        }
+
+        if (outputs.isEmpty() &&
+            (canonicalInputs.isNotEmpty() || extraCtRows.isNotEmpty())) {
             val bytes = convertMerge(
                 canonicalInputs, format, mergedSources,
                 ctCapable, extraCtRows
@@ -800,26 +881,43 @@ abstract class GenerateModMetadataTask
             }
         }
 
+        // absent or single-namespace (identity) trees — unobfuscated
+        // versions — can't translate any name, so relabeling is never
+        // correct
+        // either: the runtime validates the header against the runtime
+        // namespace, which for unobfuscated fabric-family versions is
+        // the source file's own (`official` — what real 26.x mods
+        // ship). Preserve the first input's declared namespace.
+        val identityHeaderNs: Namespace? =
+            if (run {
+                val t = tree
+                t == null || t.namespaces.count() == 1
+            }) {
+                files.asSequence().mapNotNull { f ->
+                    Regex("(?m)^(?:accessWidener|classTweaker)\\s+v1\\s+(\\S+)")
+                        .find(Files.readAllBytes(f).toString(Charsets.UTF_8))
+                        ?.groupValues?.get(1)
+                }.firstOrNull()?.let { Namespace(it) }
+            } else null
+        val headerNs = identityHeaderNs?.name ?: FabricNamespaces.canonical(
+            devNs.name, namedNamespaces.get()
+        )
+
         val bytes = when (format) {
             // header carries the loader-facing canonical label
             // (`named` for named-role dev columns like `mojmap`);
-            // members were already resolved to the dev column above
+            // members were already resolved to the dev column above —
+            // identity envs instead carry the source file's own label
             AccessFormatConvert.Format.AW -> {
                 val merged = AccessFormatConvert.mergeAws(
                     converted,
-                    Namespace(
-                        FabricNamespaces.canonical(
-                            devNs.name, namedNamespaces.get()
-                        )
-                    )
+                    Namespace(headerNs)
                 )
                 when {
                     ctRows.isEmpty() -> merged
                     ctCapable -> upgradeToCtDoc(
                         merged, ctRows,
-                        FabricNamespaces.canonical(
-                            devNs.name, namedNamespaces.get()
-                        )
+                        headerNs
                     )
                     else -> {
                         ctRows.distinct().forEach {
