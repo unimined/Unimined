@@ -62,7 +62,11 @@ class ForgeEnvironmentWiringTest {
     /** Serve a probe-valid userdev jar for [coords] (`g:a:v`) from a
      *  local maven repo — `config.json` + `binpatches.pack.lzma` is the
      *  minimum `ForgeInstallerProbe` needs for `Userdev`. */
-    private fun serveUserdev(coords: String, configJson: String? = null) {
+    private fun serveUserdev(
+        coords: String,
+        configJson: String? = null,
+        entries: Map<String, String> = emptyMap()
+    ) {
         val repo = dir.resolve("repo").toFile()
         val (g, a, v) = coords.split(":")
         val jarDir = repo.resolve("${g.replace('.', '/')}/$a/$v")
@@ -84,6 +88,11 @@ class ForgeEnvironmentWiringTest {
             out.putNextEntry(JarEntry("binpatches.pack.lzma"))
             out.write("x".toByteArray())
             out.closeEntry()
+            for ((path, text) in entries) {
+                out.putNextEntry(JarEntry(path))
+                out.write(text.toByteArray())
+                out.closeEntry()
+            }
         }
         // exclusiveContent keeps resolution local — the plugin-
         // contributed forge maven precedes this repo otherwise and
@@ -1399,6 +1408,47 @@ class ForgeEnvironmentWiringTest {
         assertNotNull(
             project.tasks.findByName("writeForgeRunClasspathSyntheticDev"),
             "dev runs keep cross-env writer composition")
+    }
+
+    @Test
+    fun `userdev enrichers contribute UML source access step without jst`() {
+        project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.main.version.set("1.20.1")
+        ext.main.provider.set("fake")
+        val coords = "net.minecraftforge:forge:1.20.1-47.3.0"
+        serveUserdev(
+            coords,
+            """{"mcp": "de.oceanlabs.mcp:mcp_config:1.20.1@zip", "data": {
+                "access": "data/accesstransformer.cfg",
+                "interfaces": "data/injected_interfaces.cfg"
+            }}""",
+            mapOf(
+                "data/accesstransformer.cfg" to "public a/B\n",
+                "data/injected_interfaces.cfg" to "a/B c/I\n"
+            )
+        )
+        forgeEnv(ext, "forge", "1.20.1", "47.3.0")
+        (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+
+        val steps = project.extensions.getByType(
+            xyz.wagyourtail.unimined.remap.RemapExtension::class.java)
+            .sourceSet("forge")
+            .contributedSteps(
+                xyz.wagyourtail.unimined.remap.spi.RemapSurface.SOURCES,
+                xyz.wagyourtail.unimined.remap.spi.StepScope.ENVIRONMENT_ARTIFACT
+            )
+        assertTrue(steps.none {
+            it is xyz.wagyourtail.unimined.remapper.jst.JstStepSpec
+        }, "userdev enrichers must not shell out to jst")
+        val spec = steps.filterIsInstance<
+                xyz.wagyourtail.unimined.remapper.access
+                        .ApplyClassTweakerStepSpec>().single()
+        assertEquals("searge", spec.headerlessNamespace.get())
+        assertEquals(
+            setOf("access-accesstransformer.cfg", "userdev_injected_interfaces.cfg"),
+            spec.classTweakerFiles.files.map { it.name }.toSet()
+        )
     }
 
 }

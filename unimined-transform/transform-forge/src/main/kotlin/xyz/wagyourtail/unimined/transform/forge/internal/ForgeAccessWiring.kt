@@ -25,7 +25,6 @@ import xyz.wagyourtail.unimined.remap.spi.RemapSurface
 import xyz.wagyourtail.unimined.remap.spi.StepScope
 import xyz.wagyourtail.unimined.remapper.access.ApplyClassTweakerStepSpec
 import xyz.wagyourtail.unimined.remapper.access.ClassTweaker
-import xyz.wagyourtail.unimined.remapper.jst.JstStepSpec
 import xyz.wagyourtail.unimined.transform.JarProcessorsStepSpec
 
 import xyz.wagyourtail.unimined.transform.forge.internal.mcpconfig.McpConfigRunner
@@ -42,7 +41,6 @@ import xyz.wagyourtail.unimined.transform.forge.internal.userdev.UserdevEnricher
 import xyz.wagyourtail.unimined.transform.forge.internal.userdev.UserdevExtract
 import xyz.wagyourtail.unimined.transform.forge.internal.userdev.UserdevRunConfigs
 import xyz.wagyourtail.unimined.api.util.UniminedCache
-import xyz.wagyourtail.unimined.api.util.uniminedTools
 
 /**
  * Access-transform wiring — the largest contribution. Reads the
@@ -331,63 +329,41 @@ internal fun contributeAccessSteps(
         }
     )
 
-    // the same enrichers on the SOURCES surface via `jst` —
-    // ForgeGradle 6 parity (1.x never did this): generated sources
-    // show ATs and injected interfaces as source
-    val jstSpec = objects.newInstance(JstStepSpec::class.java)
-    jstSpec.toolClasspath.from(project.provider {
-        val r = resolved.orNull ?: return@provider emptyList<Any>()
-        if (r.profile !is ForgeProfile.Userdev) return@provider emptyList<Any>()
-        val conf = project.configurations.detachedConfiguration(
-            // transitive — picocli/problems-api/IntelliJ-platform are
-            // real runtime deps of jst-cli; the `-jb` artifacts resolve
-            // from the content-filtered JetBrains repos in GradlePlugin
-            project.dependencies.create(project.uniminedTools().jst.get())
-        )
-        conf.files.toList()
-    })
-    jstSpec.enable.set(project.provider {
-        val r = resolved.orNull ?: return@provider emptyList()
+    // The same enrichers on the SOURCES surface through the UML access
+    // step — ForgeGradle 6 parity without the external jst toolchain.
+    // `enricherCts` is already the bytecode side's parsed-input form:
+    // raw AT content passes through and `interfaces` data is converted
+    // to CT `inject-interface` rows, so one ClassTweaker parse feeds
+    // both bytecode and source transforms. Enum-extension rows ride
+    // the same files for bytecode; like jst's enabled stages, the
+    // source step applies only access + interface injection.
+    val sourceEnricherSpec = objects.newInstance(ApplyClassTweakerStepSpec::class.java)
+    sourceEnricherSpec.classTweakerFiles.from(enricherCts)
+    sourceEnricherSpec.headerlessNamespace.set(extractedObfNs)
+    val sourceEnrichersEnabled = project.provider {
+        val r = resolved.orNull ?: return@provider false
         val profile = r.profile as? ForgeProfile.Userdev
-            ?: return@provider emptyList()
-        buildList {
-            if (UserdevEnrichers.dataPath(profile.config, "access", "client") != null)
-                add("accesstransformers")
-            if (UserdevEnrichers.dataPath(profile.config, "interfaces", "client") != null)
-                add("interface-injection")
-        }
-    })
-    jstSpec.extraArgs.set(project.provider {
-        val r = resolved.orNull ?: return@provider emptyList()
-        val profile = r.profile as? ForgeProfile.Userdev
-            ?: return@provider emptyList()
+            ?: return@provider false
         val side = when (environment.side.get()) {
             Side.CLIENT -> "client"
             Side.SERVER -> "server"
             Side.MERGED, Side.COMMON -> "joined"
         }
-        buildList {
-            UserdevEnrichers.dataPath(profile.config, "access", side)?.let {
-                add(
-                    "--access-transformer=" +
-                            enricherDir(r.jar).resolve("access-" + it.substringAfterLast('/'))
-                )
-            }
-            UserdevEnrichers.dataPath(profile.config, "interfaces", side)?.let {
-                add(
-                    "--interface-injection-data=" +
-                            enricherDir(r.jar).resolve("interfaces-" + it.substringAfterLast('/'))
-                )
-            }
-        }
-    })
-    // deferred: this wiring runs on every bound env — `enable` only
-    // resolves non-empty when a Userdev profile ships enricher data,
-    // so non-forge envs (and enricher-less profiles) contribute no
-    // step at all rather than landing an empty toolClasspath
-    environmentSpec.contributeDeferredSteps(jstSpec.enable.map { enabled ->
-        if (enabled.isEmpty()) emptyList()
-        else listOf(DeferredStepContribution(RemapSurface.SOURCES, jstSpec))
+        UserdevEnrichers.dataPath(profile.config, "access", side) != null ||
+                UserdevEnrichers.dataPath(profile.config, "interfaces", side) != null
+    }
+    // deferred: this wiring runs on every bound env — the gate only
+    // resolves true when a Userdev profile ships enricher data, so
+    // non-forge envs (and enricher-less profiles) contribute no step
+    environmentSpec.contributeDeferredSteps(sourceEnrichersEnabled.map { enabled ->
+        if (!enabled) emptyList()
+        else listOf(
+            DeferredStepContribution(
+                RemapSurface.SOURCES,
+                sourceEnricherSpec,
+                scope = StepScope.ENVIRONMENT_ARTIFACT
+            )
+        )
     })
 
     // Userdev `inject`: prefix-stripped installer entries merged

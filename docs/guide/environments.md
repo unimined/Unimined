@@ -414,9 +414,13 @@ no AT analog; narrowing `at()` access has no AW form).
   matching loom's dependents-visible semantics.
 - `interfaceInjection(target, signature)` on the env is shorthand for
   `access { transitiveInjectInterface(...) }`.
-- **Dev artifact** — generated declarations and discovered files apply
-  to the dev Minecraft artifact before your sources compile, so
-  widened members and injected interfaces resolve in `compileJava`.
+- **Dev artifact and generated sources** — generated declarations and
+  discovered files apply to the dev Minecraft artifact before your
+  sources compile, so widened members and injected interfaces resolve
+  in `compileJava`; `gen<Env>Sources` applies the same access metadata
+  to the decompiled source text, making the source view match the
+  bytecode view. Enum-extension data remains bytecode-only because UML
+  currently has no source-level enum-extension engine.
 - **Shipping** — the same declarations ride the declared-file channel:
   they convert into the loader's consumed format at the canonical jar
   path (`{modid}.accesswidener`, `META-INF/accesstransformer.cfg`) and

@@ -117,6 +117,15 @@ class ClassTweaker private constructor(
         return named + wildcardChanges(owner, desc, false, transitiveOnly)
     }
 
+    /**
+     * Access elements declared directly for [target] — unlike the member-specific
+     * lookup helpers, this does not fold in matching wildcard rules. Pipeline
+     * consumers that iterate [accessTargets] use this to apply every rule exactly
+     * once.
+     */
+    fun changes(target: Target, transitiveOnly: Boolean = false): List<AccessElement> =
+        lookup(target, transitiveOnly)
+
     /** Wildcard rules whose descriptor constraint (if any) matches [desc]. */
     private fun wildcardChanges(
         owner: String, desc: String, method: Boolean, transitiveOnly: Boolean

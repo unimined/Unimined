@@ -548,6 +548,55 @@ class EnvironmentClasspathWiringTest {
             .contains("unimined/access/main/jar/"))
     }
 
+    @Test
+    fun `loaderless env contributes source access step for declared docs`() {
+        val project = project(listOf("xyz.wagyourtail.unimined.transform"))
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        val env = ext.main
+        env.version.set("1.20.1")
+        env.devNamespace.set("named")
+        env.access { it.accessible("a/B") }
+        (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+
+        val steps = project.extensions.getByType(
+            xyz.wagyourtail.unimined.remap.RemapExtension::class.java)
+            .sourceSet("main")
+            .contributedSteps(
+                xyz.wagyourtail.unimined.remap.spi.RemapSurface.SOURCES,
+                xyz.wagyourtail.unimined.remap.spi.StepScope.ENVIRONMENT_ARTIFACT
+            )
+        val sourceSpec = steps.filterIsInstance<
+                xyz.wagyourtail.unimined.remapper.access
+                        .ApplyClassTweakerStepSpec>().single()
+        assertEquals("named", sourceSpec.headerlessNamespace.get())
+        assertTrue(
+            sourceSpec.classTweakerFiles.files.any {
+                it.name == "main-access.classtweaker"
+            },
+            "generated user access doc feeds the SOURCES step"
+        )
+    }
+
+    @Test
+    fun `env without access docs contributes no source access step`() {
+        val project = project(listOf("xyz.wagyourtail.unimined.transform"))
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.main.version.set("1.20.1")
+        ext.main.devNamespace.set("named")
+        (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+
+        val steps = project.extensions.getByType(
+            xyz.wagyourtail.unimined.remap.RemapExtension::class.java)
+            .sourceSet("main")
+            .contributedSteps(
+                xyz.wagyourtail.unimined.remap.spi.RemapSurface.SOURCES,
+                xyz.wagyourtail.unimined.remap.spi.StepScope.ENVIRONMENT_ARTIFACT
+            )
+        assertTrue(steps.none {
+            it is xyz.wagyourtail.unimined.remapper.access.ApplyClassTweakerStepSpec
+        })
+    }
+
 
     @Test
     fun `combine propagates auto-discovered resource access docs into child apply spec`() {

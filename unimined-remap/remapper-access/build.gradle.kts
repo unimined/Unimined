@@ -9,6 +9,8 @@ dependencies {
     api(project(":unimined-remap"))
     // AW/CT/AT directive parsing (AccessElement-bearing trees)
     api(libs.unimined.mapping.library)
+    // PSI source engine + source metadata extensions for the SOURCES surface
+    api(libs.unimined.mapping.remapper)
     implementation(libs.asm)
     implementation(libs.kotlinx.serialization.json)
 

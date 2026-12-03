@@ -18,9 +18,9 @@ import xyz.wagyourtail.unimined.transform.forge.internal.UserdevConfig
  * FG6-era source/binary enrichers carried in userdev `data`:
  * `access` (AT file, JST format), `interfaces` (injected-interface
  * file, `target iface...` lines) and `enum` (`target field` lines).
- * 1.x never consumed these — applying them to the dev jar via
- * `apply-class-tweaker` and to generated sources via the `jst` step
- * matches ForgeGradle 6's pipeline.
+ * 1.x never consumed these — applying them to the dev jar and to
+ * generated sources through `apply-class-tweaker` matches ForgeGradle
+ * 6's pipeline without the external jst source transformer.
  */
 internal object UserdevEnrichers {
 

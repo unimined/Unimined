@@ -26,8 +26,10 @@ import xyz.wagyourtail.unimined.remap.RemapExtension
 import xyz.wagyourtail.unimined.transform.internal.DepAccessScan
 import xyz.wagyourtail.unimined.transform.internal.authoredResourceDirs
 import xyz.wagyourtail.unimined.remap.RemapStepSpec
+import xyz.wagyourtail.unimined.remap.spi.DeferredStepContribution
 import xyz.wagyourtail.unimined.remap.spi.ModArtifactOnlyStepSpec
 import xyz.wagyourtail.unimined.remap.spi.RemapSurface
+import xyz.wagyourtail.unimined.remap.spi.StepScope
 import xyz.wagyourtail.unimined.remap.AccessRemapStepSpec
 import xyz.wagyourtail.unimined.remapper.access.ApplyClassTweakerStepSpec
 import xyz.wagyourtail.unimined.remapper.access.task.ValidateAccessDocsTask
@@ -1403,6 +1405,44 @@ internal object EnvironmentClasspathWiring {
         // read as a declared access doc
         if (awFiles.isNotEmpty()) environment.accessWideners.from(awFiles)
         if (atFiles.isNotEmpty()) environment.accessTransformers.from(atFiles)
+
+        // Generated Minecraft sources must show the same widened access the
+        // dev bytecode artifact received. This is loader-neutral: every family
+        // normalizes user-authored AW/AT/CT declarations into these env
+        // collections. FG1's installer-extracted legacy ATs also ride
+        // `accessTransformers` for composition/packaging, but they are obf-
+        // named loader data rather than user declarations and are filtered out
+        // exactly as the jarmod bytecode apply does.
+        val fg1AtsDir = project.layout.buildDirectory.dir("unimined/fg1-ats/$envId")
+        val userAccessTransformers = project.provider {
+            val fg1Root = fg1AtsDir.get().asFile.toPath()
+            environment.accessTransformers.files.filter {
+                !it.toPath().startsWith(fg1Root)
+            }
+        }
+        val sourceAccessSpec = project.objects.newInstance(
+            ApplyClassTweakerStepSpec::class.java)
+        sourceAccessSpec.classTweakerFiles.from(
+            environment.accessWideners,
+            environment.generatedAccessFiles,
+            userAccessTransformers,
+        )
+        sourceAccessSpec.headerlessNamespace.set(minecraft.devNamespace(envId))
+        val envSpec = remap.sourceSet(envId)
+        envSpec.contributeDeferredSteps(project.provider {
+            if (!environment.version.isPresent) return@provider emptyList()
+            val files = environment.accessWideners.files +
+                    environment.generatedAccessFiles.files +
+                    userAccessTransformers.get()
+            if (files.none { it.isFile }) emptyList()
+            else listOf(
+                DeferredStepContribution(
+                    RemapSurface.SOURCES,
+                    sourceAccessSpec,
+                    scope = StepScope.ENVIRONMENT_ARTIFACT
+                )
+            )
+        })
 
         // `validate<Env>Access` — loom `validateAccessWidener` parity:
         // own docs' declared targets against the dev artifact, no
