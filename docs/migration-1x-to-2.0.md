@@ -3,124 +3,12 @@
 Unimined 2.0 splits the monolithic `unimined { }` extension into
 per-domain plugins with their own extensions. Groovy scripts that
 call removed 1.x verbs now get a migration note naming the new
-form; Kotlin DSL scripts fail at compile time — this table maps
-old calls to their 2.0 equivalents.
-
-## What's new in 2.0
-
-Not just moves — the rewrite lands a wave of loader-parity
-features you'll hit while porting (each links to its guide page):
-
-**Environments & products**
-
-- **Compile-time client split** — `splitEnvironmentSourceSets()`
-  turns `main` into a common (client∩server) compile env and binds
-  an aux `client` env; client runs redirect automatically
-  ([Environments](guide/environments.md#split-environment-source-sets)).
-- **Merged multi-loader envs** — repeat `loader(name, version)` in
-  one env: the first is the primary (prod/remap/runs), the rest are
-  compile-classpath secondaries — the 1.x `merged { }` analog
-  ([Multi-project](guide/multi-project.md#merged-several-loaders-on-one-environment)).
-- **Declared-source dists** — `legacydist { file/maven/url/producer }`
-  for jars with no manifest provider; `bta`/`reindev`/`nsss`/`custom`
-  dist presets on `unimined { }` or any env
-  ([Products](guide/products.md#declared-source-dists-legacydist)).
-- **Dev bundles** — `devbundle { file(...) }` consumes paperweight
-  zips; `devBundleExport { }` + `export<Env>DevBundle` *produces*
-  a self-contained bundle of the env's prod artifact
-  ([Products](guide/products.md#exporting-a-dev-bundle)).
-
-**Aux envs & mod groups**
-
-- **`datagen()` / `gametest()`** — auxiliary source-set envs that
-  inherit the parent's sections; datagen materializes a `run<Data>`
-  config, gametest wires the loader's JUnit artifact + `test` task
-  ([Datagen](guide/datagen.md), [Gametests](guide/gametest.md)).
-- **`mods { }` classpath groups** — name which source-set outputs
-  make up each mod on a dev launch; serializes onto
-  `fabric.classPathGroups` / `MOD_CLASSES`, subset via
-  `run.loadedMods` ([Environments](guide/environments.md#mod-classpath-groups)).
-
-**Runs**
-
-- **`runProdClient`/`runProdServer`** — launch the prod-namespace
-  artifact + remapped jar (1.x `runObf*` parity)
-  ([Run configs](guide/run-configs.md)).
-- **Launch scripts** — `genLaunchScript<Name>`/`genLaunchScripts`
-  write runnable `run<Name>.sh`/`.cmd` into the run dir
-  ([Run configs](guide/run-configs.md#launch-scripts)).
-- **`uniminedRuns` report** — one line per declared run (task,
-  env, side, type, main class)
-  ([Run configs](guide/run-configs.md#listing-runs)); plus
-  `-Punimined.run.dryRun=true` to print an assembled launch without
-  exec'ing.
-- **Run surface fill-out** — `systemProperties`, `logLevel`/
-  `loggingConfigFile`, `additionalRuntimeClasspath` + the
-  `run<Name>Dependencies` bucket, `type` (bind a run to a loader's
-  `data`/`junit`/`gameTestServer` launch shape), `unitTest` +
-  `test<Name>` JUnit twins, `from()` run inheritance, `ideName`/
-  `ideFolderName`/`ideConfigGenerated`, `singleInstance` (IDEA
-  singleton configs) ([Run configs](guide/run-configs.md#runconfig-fields)).
-
-**Mappings, remap & access**
-
-- **UML-backed mapping pipeline** — one `mappings { }` chain per
-  env; channels span `yarn`/`yarnv1`, `quilt`, `mcp`, `retroMCP`,
-  `searge`, `mojmap`, `feather`/`calamus`/`legacyIntermediary`/
-  `babricIntermediary`, `legacyYarn`/`barn`/`biny`/`nostalgia`,
-  `unknownThingy`, and Ornithe enrichers
-  (`nests`/`sparrow`/`raven`, auto-contributed on Ornithe envs),
-  `parchment`, `spigot`, `forgeBuiltinMCP`, inline `stubs`, and the
-  `builtin(name)` escape hatch ([Mappings](guide/mappings.md)).
-- **`hierarchyNameFill`** — tri-state bytecode hierarchy fill that
-  propagates mapped member names to unmapped overrides (auto-on
-  with Ornithe enrichers); `customIntermediaries` suppresses
-  loader-contributed intermediary hops — both live on `mappings { }`
-  as `Property<Boolean>`s: `.set(true)` in Kotlin, `= true` still
-  works in Groovy
-  ([Mappings](guide/mappings.md#bytecode-hierarchy-fill)).
-- **`remap { }` step pipeline** — typed step specs per surface
-  (`remap`, `remapAccess`, `modArtifacts`, plus engine verbs
-  `unpick`/`nester`/`raven`/`sparrow`/`condor`/`preen`, `jst`,
-  `sourceRemap`, `applyClassTweaker`, `downgrade`,
-  `expectPlatform`); `remappedViews` remaps arbitrary dependency
-  buckets ([Remap pipeline](guide/remap-pipeline.md)).
-- **Unified `access { }` DSL** — semantic AW/AT/CT declarations
-  (`accessible`/`extendable`/`mutable` + `transitive-*` twins,
-  `injectInterface`, `extendEnum`, `at`, file `from(...)`,
-  `fileName`/`format`/`validate`) emitted in the loader's consumed
-  format; `validate<Env>Access` checks declared targets without a
-  remap ([Environments](guide/environments.md#access-declarations)).
-
-**Packaging & tooling**
-
-- **`mod { }` metadata** — era-correct emitters per loader
-  (`fabric.mod.json`, `quilt.mod.json`, `mods.toml`, `mcmod.info`,
-  manifest attrs); `include` nested jars in `fabric` or `jarjar`
-  layout with `fmlModType` marking and deterministic recompress
-  ([Mod Metadata](guide/metadata.md),
-  [Dependencies](guide/dependencies.md#jar-in-jar-include)).
-- **`uniminedTools { }`** — override the build-time tool
-  coordinates (JST, unprotect, mcpcleanup, DiffPatch, jvmdg,
-  classpath-plugin-loader, stitch)
-  ([Dependencies](guide/dependencies.md#tool-coordinates)).
-- **Repo management** — loader mavens auto-register per env;
-  `uniminedRepos.<name>.ensure()` adds a known repo by name, and a
-  post-DSL diagnostic warns on missing/misordered repos
-  ([Dependencies](guide/dependencies.md#repositories)).
-- **Sources & IDE** — `gen<Env>Sources`/`gen<Env>ModSources`
-  (external engines via `source { generator(dep) }`), opt-in
-  `cleanup<Env>Sources` decompile-cleanup fixups,
-  `genIdeRuns`/`gen<Env>IdeaRuns`/`gen<Env>EclipseRuns` with stable
-  argfile indirection, and `pruneUniminedCache` for the shared
-  cache ([Sources](guide/sources.md),
-  [Run configs](guide/run-configs.md#cache-maintenance)).
-- **`enabled` convention** — toggles are `Property<Boolean>`s with
-  an env > inherited > global > default precedence;
-  `runs { enabled.set(false) }` disables every run task, per-run
-  `enabled` gates one — new opt-outs follow this pattern (the
-  legacy `disableLvtPatch()`/`disablePreen()`/`disableNests()`
-  verbs stay for compat).
+form; Kotlin DSL scripts fail at compile time — the tables below map
+old calls to their 2.0 equivalents. Read
+[Porting in practice](#porting-in-practice-notes-from-real-ports)
+for the surprises that actually bite, and the
+[feature tour](#whats-new-in-20-the-feature-tour) at the end for
+what the rewrite adds beyond parity.
 
 ## Environment configuration
 
@@ -452,6 +340,122 @@ eras ride nested with machinery-generated descriptors and linkage.
 Expect a *different but correct* topology, not a byte match. Era
 jars also shrink substantially from the compression cascade with
 identical uncompressed content.
+
+## What's new in 2.0 — the feature tour
+
+Not just moves — the rewrite lands a wave of loader-parity
+features you'll hit while porting (each links to its guide page):
+
+**Environments & products**
+
+- **Compile-time client split** — `splitEnvironmentSourceSets()`
+  turns `main` into a common (client∩server) compile env and binds
+  an aux `client` env; client runs redirect automatically
+  ([Environments](guide/environments.md#split-environment-source-sets)).
+- **Merged multi-loader envs** — repeat `loader(name, version)` in
+  one env: the first is the primary (prod/remap/runs), the rest are
+  compile-classpath secondaries — the 1.x `merged { }` analog
+  ([Multi-project](guide/multi-project.md#merged-several-loaders-on-one-environment)).
+- **Declared-source dists** — `legacydist { file/maven/url/producer }`
+  for jars with no manifest provider; `bta`/`reindev`/`nsss`/`custom`
+  dist presets on `unimined { }` or any env
+  ([Products](guide/products.md#declared-source-dists-legacydist)).
+- **Dev bundles** — `devbundle { file(...) }` consumes paperweight
+  zips; `devBundleExport { }` + `export<Env>DevBundle` *produces*
+  a self-contained bundle of the env's prod artifact
+  ([Products](guide/products.md#exporting-a-dev-bundle)).
+
+**Aux envs & mod groups**
+
+- **`datagen()` / `gametest()`** — auxiliary source-set envs that
+  inherit the parent's sections; datagen materializes a `run<Data>`
+  config, gametest wires the loader's JUnit artifact + `test` task
+  ([Datagen](guide/datagen.md), [Gametests](guide/gametest.md)).
+- **`mods { }` classpath groups** — name which source-set outputs
+  make up each mod on a dev launch; serializes onto
+  `fabric.classPathGroups` / `MOD_CLASSES`, subset via
+  `run.loadedMods` ([Environments](guide/environments.md#mod-classpath-groups)).
+
+**Runs**
+
+- **`runProdClient`/`runProdServer`** — launch the prod-namespace
+  artifact + remapped jar (1.x `runObf*` parity)
+  ([Run configs](guide/run-configs.md)).
+- **Launch scripts** — `genLaunchScript<Name>`/`genLaunchScripts`
+  write runnable `run<Name>.sh`/`.cmd` into the run dir
+  ([Run configs](guide/run-configs.md#launch-scripts)).
+- **`uniminedRuns` report** — one line per declared run (task,
+  env, side, type, main class)
+  ([Run configs](guide/run-configs.md#listing-runs)); plus
+  `-Punimined.run.dryRun=true` to print an assembled launch without
+  exec'ing.
+- **Run surface fill-out** — `systemProperties`, `logLevel`/
+  `loggingConfigFile`, `additionalRuntimeClasspath` + the
+  `run<Name>Dependencies` bucket, `type` (bind a run to a loader's
+  `data`/`junit`/`gameTestServer` launch shape), `unitTest` +
+  `test<Name>` JUnit twins, `from()` run inheritance, `ideName`/
+  `ideFolderName`/`ideConfigGenerated`, `singleInstance` (IDEA
+  singleton configs) ([Run configs](guide/run-configs.md#runconfig-fields)).
+
+**Mappings, remap & access**
+
+- **UML-backed mapping pipeline** — one `mappings { }` chain per
+  env; channels span `yarn`/`yarnv1`, `quilt`, `mcp`, `retroMCP`,
+  `searge`, `mojmap`, `feather`/`calamus`/`legacyIntermediary`/
+  `babricIntermediary`, `legacyYarn`/`barn`/`biny`/`nostalgia`,
+  `unknownThingy`, and Ornithe enrichers
+  (`nests`/`sparrow`/`raven`, auto-contributed on Ornithe envs),
+  `parchment`, `spigot`, `forgeBuiltinMCP`, inline `stubs`, and the
+  `builtin(name)` escape hatch ([Mappings](guide/mappings.md)).
+- **`hierarchyNameFill`** — tri-state bytecode hierarchy fill that
+  propagates mapped member names to unmapped overrides (auto-on
+  with Ornithe enrichers); `customIntermediaries` suppresses
+  loader-contributed intermediary hops — both live on `mappings { }`
+  as `Property<Boolean>`s: `.set(true)` in Kotlin, `= true` still
+  works in Groovy
+  ([Mappings](guide/mappings.md#bytecode-hierarchy-fill)).
+- **`remap { }` step pipeline** — typed step specs per surface
+  (`remap`, `remapAccess`, `modArtifacts`, plus engine verbs
+  `unpick`/`nester`/`raven`/`sparrow`/`condor`/`preen`, `jst`,
+  `sourceRemap`, `applyClassTweaker`, `downgrade`,
+  `expectPlatform`); `remappedViews` remaps arbitrary dependency
+  buckets ([Remap pipeline](guide/remap-pipeline.md)).
+- **Unified `access { }` DSL** — semantic AW/AT/CT declarations
+  (`accessible`/`extendable`/`mutable` + `transitive-*` twins,
+  `injectInterface`, `extendEnum`, `at`, file `from(...)`,
+  `fileName`/`format`/`validate`) emitted in the loader's consumed
+  format; `validate<Env>Access` checks declared targets without a
+  remap ([Environments](guide/environments.md#access-declarations)).
+
+**Packaging & tooling**
+
+- **`mod { }` metadata** — era-correct emitters per loader
+  (`fabric.mod.json`, `quilt.mod.json`, `mods.toml`, `mcmod.info`,
+  manifest attrs); `include` nested jars in `fabric` or `jarjar`
+  layout with `fmlModType` marking and deterministic recompress
+  ([Mod Metadata](guide/metadata.md),
+  [Dependencies](guide/dependencies.md#jar-in-jar-include)).
+- **`uniminedTools { }`** — override the build-time tool
+  coordinates (JST, unprotect, mcpcleanup, DiffPatch, jvmdg,
+  classpath-plugin-loader, stitch)
+  ([Dependencies](guide/dependencies.md#tool-coordinates)).
+- **Repo management** — loader mavens auto-register per env;
+  `uniminedRepos.<name>.ensure()` adds a known repo by name, and a
+  post-DSL diagnostic warns on missing/misordered repos
+  ([Dependencies](guide/dependencies.md#repositories)).
+- **Sources & IDE** — `gen<Env>Sources`/`gen<Env>ModSources`
+  (external engines via `source { generator(dep) }`), opt-in
+  `cleanup<Env>Sources` decompile-cleanup fixups,
+  `genIdeRuns`/`gen<Env>IdeaRuns`/`gen<Env>EclipseRuns` with stable
+  argfile indirection, and `pruneUniminedCache` for the shared
+  cache ([Sources](guide/sources.md),
+  [Run configs](guide/run-configs.md#cache-maintenance)).
+- **`enabled` convention** — toggles are `Property<Boolean>`s with
+  an env > inherited > global > default precedence;
+  `runs { enabled.set(false) }` disables every run task, per-run
+  `enabled` gates one — new opt-outs follow this pattern (the
+  legacy `disableLvtPatch()`/`disablePreen()`/`disableNests()`
+  verbs stay for compat).
 
 ## Removed extension points (SPI breaking changes)
 

@@ -2,7 +2,8 @@
 
 An *environment* is a Minecraft instance bound to a source set — the
 unit that owns a product, loaders, mappings, run configs, and `mod*`
-dependency configurations.
+dependency configurations. ([Concepts](../getting-started/concepts.md)
+defines this and the seven other terms the guides use constantly.)
 
 === "Kotlin `build.gradle.kts`"
     ```kotlin
@@ -500,10 +501,12 @@ minecraft {
         // the 1.16 slice, unioned at runtime — compiled in its own
         // environment, no config inheritance, no validation noise
         compose("lexforge16") {
-            compile = false   // default: sibling slices compile independently
-            runtime = true    // default: joins dev runtime + mod unit
-            checks = "off"    // curated cross-era edges opt out of
-                              // version/namespace mismatch diagnostics
+            compile = false    // default: sibling slices compile independently
+            runtime = true     // default: joins dev runtime + mod unit
+            transitive = true  // default: runtime composition recurses
+                               // into what lexforge16 composes
+            checks = "off"     // curated cross-era edges opt out of
+                               // version/namespace mismatch diagnostics
         }
     }
 }
@@ -518,6 +521,14 @@ semantics, for shared-library shapes.
 and mod-unit inclusion — a compile-only edge
 (`compile = true; runtime = false`) shares API surface without
 packaging anything.
+
+`transitive` (default true) controls whether runtime/jar composition
+recurses through the edge into the source's *own* composed content —
+a `compose` chain unions the whole chain for runtime and packaging.
+Set it false to compose the source's output only, nothing it composes.
+Compile access is never transitive regardless: compile classpaths are
+per-edge, so chained slices that compile against each other declare
+their own edges.
 
 ### `common` — declared mod units
 

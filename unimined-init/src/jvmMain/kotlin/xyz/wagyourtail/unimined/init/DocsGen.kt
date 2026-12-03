@@ -23,7 +23,7 @@ fun main(args: Array<String>) {
         put("$name.gradle", render(spec.copy(dsl = InitSpec.Dsl.GROOVY)))
     }
 
-    putBoth("flat-fabric", base, Templates::build)
+    putBoth("flat-fabric", base.copy(metadataFromDsl = true), Templates::build)
     putBoth("settings", base, Templates::settings)
     // DSL-agnostic — shown alongside the build scripts it feeds
     put("gradle.properties", Templates.gradleProperties(base))

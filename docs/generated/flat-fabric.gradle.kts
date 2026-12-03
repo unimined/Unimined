@@ -19,6 +19,13 @@ unimined {
         }
     }
 
+    mod {
+        id.set(providers.gradleProperty("modid"))
+        name = "examplemod"
+        version.set(providers.gradleProperty("version"))
+        loader("fabric") {}
+
+    }
 }
 
 dependencies {

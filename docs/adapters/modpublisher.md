@@ -15,8 +15,7 @@ for what can't be inferred, and anything you set there always wins.
 my-mod/
 ├── build.gradle.kts
 └── src/
-    ├── main/         # common env → common prod jar
-    ├── fabric/       # fabric env → remapFabricJar
+    ├── main/         # fabric env (and shared code) → remapJar
     └── forge/        # forge env → remapForgeJar
 ```
 

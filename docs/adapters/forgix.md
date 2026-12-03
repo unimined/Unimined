@@ -12,8 +12,7 @@ Adapter plugin `xyz.wagyourtail.unimined.adapter-forgix`
 my-mod/
 ├── build.gradle.kts
 └── src/
-    ├── main/         # common env
-    ├── fabric/       # fabric env → remapFabricJar
+    ├── main/         # fabric env (and shared code) → remapJar
     └── forge/        # forge env → remapForgeJar
 ```
 

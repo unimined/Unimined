@@ -2,7 +2,8 @@
 
 `unimined` generates complete modding environments — the single entry
 point for new projects. Binaries ship per-platform (native `.kexe`,
-fat jar, Node build).
+fat jar, Node build) named `unimined-cli` — the examples here use the
+shorter `unimined`, so alias or rename the binary as you prefer.
 
 ```bash
 unimined new mymod --group com.example --version 1.20.1 --loader fabric=0.16.0

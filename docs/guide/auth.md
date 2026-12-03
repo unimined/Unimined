@@ -1,9 +1,11 @@
 # Auth
 
 Run configurations carry a typed `auth { }` spec — each run decides
-how its session is produced. 2.0 has no project-global `runs.auth`:
-per-run, provider-backed, and nothing token-shaped ever lands on the
-configuration model or in the config cache.
+how its session is produced. Unlike 1.x there is no shared global
+*session*: auth is per-run and provider-backed, so nothing
+token-shaped ever lands on the configuration model or in the config
+cache. You can still declare a shared *default spec* once —
+`runs { auth { } }` below — but it only seeds each run's own spec.
 
 === "Kotlin `build.gradle.kts`"
     ```kotlin

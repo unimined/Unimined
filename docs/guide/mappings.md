@@ -1,7 +1,10 @@
 # Mappings
 
 Each env declares a `mappings { }` chain — the sequence of mapping
-namespaces the env's MC jar and mod deps get remapped through.
+namespaces the env's MC jar and mod deps get remapped through. New to
+the dev/production namespace distinction? Read
+[Concepts](../getting-started/concepts.md#namespaces-dev-vs-production) first —
+everything on this page assumes it.
 
 === "Kotlin `build.gradle.kts`"
     ```kotlin

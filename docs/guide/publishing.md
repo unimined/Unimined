@@ -29,8 +29,6 @@ they never produce components or publications.
 === "Kotlin `build.gradle.kts`"
     ```kotlin
     uniminedPublish {
-        javaPublication()                 // opt-in ordinary `java` component
-        mavenPublications.set(false)      // opt out of all Maven publications
         environment("main") {
             groupId = "com.example"
             artifactId = "examplemod"
@@ -42,8 +40,6 @@ they never produce components or publications.
 === "Groovy `build.gradle`"
     ```groovy
     uniminedPublish {
-        javaPublication()                 // opt-in ordinary `java` component
-        mavenPublications.set(false)      // opt out of all Maven publications
         environment("main") {
             groupId.set("com.example")
             artifactId.set("examplemod")
@@ -52,14 +48,20 @@ they never produce components or publications.
     }
     ```
 
-`mavenPublications` is on by default: the host applies `maven-publish`
-and creates one `MavenPublication` per `unimined<Env>` component.
-Set it to `false` for component-only or ModPublisher-only builds —
-no publications are created at all (the `publishing { }` extension
-still exists for your own use). `javaPublication()` opts the ordinary
-`components.java` into a `java` publication — it only takes effect
-while `mavenPublications` is enabled, and defaults its artifactId to
-`<project>-java` since `uniminedMain` already claims `<project>`.
+That is the whole default flow: `mavenPublications` is on by
+default — the host applies `maven-publish` and creates one
+`MavenPublication` per `unimined<Env>` component — so `./gradlew
+publish` ships the remapped production artifact with those
+coordinates. The opt-outs, when you need them:
+
+- `mavenPublications.set(false)` — component-only or
+  ModPublisher-only builds: no publications are created at all (the
+  `publishing { }` extension still exists for your own use).
+- `javaPublication()` — additionally publish the ordinary
+  `components.java` artifact as a `java` publication. Only takes
+  effect while `mavenPublications` is enabled, and defaults its
+  artifactId to `<project>-java` since `uniminedMain` already claims
+  `<project>`.
 
 ## Maven
 

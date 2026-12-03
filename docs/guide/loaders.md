@@ -140,8 +140,11 @@ The manual equivalent of `unimined-cli new --loader <name>=<ver>`:
 2. **Mappings** — the env's `mappings { }` chain (quilt:
    `quilt(build)` named layer — `intermediary` is contributed
    automatically; forge: `official()`/`mcp(...)`/`searge()`; see
-   [Mappings](mappings.md)). Nested envs inherit the `main` env's
-   declarations — override per env as needed.
+   [Mappings](mappings.md)). Envs nested *inside* another env's
+   block (and the `datagen()`/`gametest()` aux verbs) inherit the
+   parent's declarations automatically — sibling envs do not;
+   `combineWith("main")` is the explicit opt-in there. See
+   [Multiple Source Sets & Projects](multi-project.md).
 
 3. **Metadata** — the env's `mod { }` block emits the loader's
    descriptor (`fabric.mod.json`, `META-INF/mods.toml`,
@@ -149,9 +152,9 @@ The manual equivalent of `unimined-cli new --loader <name>=<ver>`:
    [Mod Metadata](metadata.md).
 
 4. **Sources** — env code lives in `src/<env>/` (created with the
-   source set); shared code stays in `main` — aux/sibling envs
-   inherit the parent's classpath via `combineWith` or implicit
-   parent inheritance.
+   source set); shared code stays in `main` — a sibling env sees it
+   only through an explicit `combineWith("main")` (or, for
+   lexically-nested/aux envs, implicit parent inheritance).
 
 5. **Runs** — `<env>Client`/`<env>Server` register automatically;
    aux flows use `datagen()`/`gametest()` (see

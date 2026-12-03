@@ -64,6 +64,7 @@ nav:
   - Getting Started:
     - Installation: getting-started/installation.md
     - First Project: getting-started/first-project.md
+    - Concepts: getting-started/concepts.md
     - unimined-cli: getting-started/cli.md
   - Guide:
     - Environments: guide/environments.md
