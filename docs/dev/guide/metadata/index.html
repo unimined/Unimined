@@ -1790,6 +1790,10 @@ compiled classes at execution time, gated by three env flags:</p>
   the <code>fabric-gametest</code> entrypoint; <code>FabricClientGameTest</code>
   implementors land under <code>fabric-client-gametest</code> —
   <code>discoverGametestEntrypoints</code>, default <code>true</code>.</li>
+<li>Entrypoint shapes (loader-specific superclass or sided interfaces) scanned
+  from compiled classes, surfaced to the emitter as scan-derived entrypoints —
+  <code>discoverEntrypoints</code>, default <code>true</code>. Disable for fully hand-authored
+  metadata.</li>
 <li>Mixin classes are scanned for <code>@Mixin</code> targets × implemented
   interfaces — <code>interfaceInjectionScan</code>, default <code>false</code> (opt-in).
   Requires a declared <code>mod.id</code>: the scan's output channels (the
@@ -1921,14 +1925,28 @@ still reach the jar and the dev classpath.</p>
 </table>
 <p>On LaunchWrapper-era forge-family loaders (≤1.12.2), <code>MixinConfigs</code> is
 paired with the <code>TweakClass</code> manifest attribute — LaunchWrapper only
-registers mixin containers whose manifest names the mixin tweaker.</p>
+registers mixin containers whose manifest names the mixin tweaker.
+Tweaker-carrying jars on this era also emit <code>ForceLoadAsMod</code>: the
+tweaker load pulls the jar onto the launch classpath, where FML's
+mods-folder scan would otherwise skip it as a "known library" and the
+mod would never construct. The FG2-era jar-level identity attributes
+(<code>ModId</code>, <code>ModName</code>, <code>ModVersion</code>, <code>ModDesc</code>) emit alongside from the
+<code>mod {}</code> model — the era's coremod-mod hybrid convention.</p>
 <p>FoxLoader is likewise manifest-based, but its attribute family changed
 with ReIndev 2.9's loader rewrite. For FoxLoader 1.x (ReIndev &lt; 2.9),
 the loader-neutral <code>main</code> entrypoint kind emits <code>CommonMod</code>, while
 <code>client</code>/<code>server</code> kinds emit <code>ClientMod</code>/<code>ServerMod</code>; the first mixin
-config emits <code>CommonMixin</code>. For FoxLoader 2.x, <code>main</code> emits <code>ModMain</code>
-and the mixin config emits <code>ModMixin</code>. <code>ModId</code> and the descriptive
-attributes are common to both eras. Dev runs stage the built env jar in
+config emits the sided attribute matching the environment side
+(<code>ClientMixin</code>/<code>ServerMixin</code>, <code>CommonMixin</code> for merged — the loader
+reads all three). For FoxLoader 2.x, <code>main</code> emits <code>ModMain</code> and the
+mixin config emits <code>ModMixin</code>. <code>ModId</code> and the descriptive attributes
+are common to both eras. Entrypoints also derive from the compiled-class
+scan when the <code>mod { }</code> model declares none: classes extending
+FoxLoader's <code>com.fox2code.foxloader.loader.Mod</code> base are entrypoints,
+and implementing the loader's <code>ClientMod</code>/<code>ServerMod</code> marker interfaces
+assigns the sided attribute — declared entrypoints always win over
+scanned ones. Hand-written <code>*.mixins.json</code> configs discovered in
+resources are referenced alongside generated ones. Dev runs stage the built env jar in
 <code>mods/</code>, so no <code>foxloader.inject-mod</code> argument is needed (passing both
 would double-register the same mod); FoxLoader 1.x dev runs do receive
 <code>-Dfoxloader.dev-mode=true</code> because the conversion pipeline pre-patches

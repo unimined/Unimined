@@ -653,6 +653,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#structure-common-blocks-and-compose-edges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Structure: common blocks and compose edges
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Structure: common blocks and compose edges">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#compose-explicit-content-composition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        compose — explicit content composition
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#common-declared-mod-units" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        common — declared mod units
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#structure-derived-mod-groups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Structure-derived mod groups
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#mod-classpath-groups" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1641,6 +1691,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#structure-common-blocks-and-compose-edges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Structure: common blocks and compose edges
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Structure: common blocks and compose edges">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#compose-explicit-content-composition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        compose — explicit content composition
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#common-declared-mod-units" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        common — declared mod units
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#structure-derived-mod-groups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Structure-derived mod groups
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#mod-classpath-groups" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2171,6 +2271,11 @@ catches stale targets, the task form without needing a remap run.</p>
 <td>compiled-class scan for loader gametest interfaces/annotations</td>
 </tr>
 <tr>
+<td><code>discoverEntrypoints</code></td>
+<td><code>true</code></td>
+<td>compiled-class scan for loader entrypoint shapes (superclass/sided interfaces) surfaced as scan-derived entrypoints</td>
+</tr>
+<tr>
 <td><code>emitLoaderMetadata</code></td>
 <td><code>true</code></td>
 <td>generated loader descriptors (<code>fabric.mod.json</code>, <code>mods.toml</code>, <code>mcmod.info</code>, …); <code>false</code> keeps hand-written descriptors authoritative while manifest attributes still emit</td>
@@ -2182,24 +2287,110 @@ catches stale targets, the task form without needing a remap run.</p>
 </tr>
 </tbody>
 </table>
+<h2 id="structure-common-blocks-and-compose-edges">Structure: <code>common</code> blocks and <code>compose</code> edges<a class="headerlink" href="#structure-common-blocks-and-compose-edges" title="Permanent link">&para;</a></h2>
+<p>Simple projects need nothing here — <code>minecraft { }</code> behaves as an
+implicit mod unit around <code>main</code>, and member envs stitch the root
+automatically. The structural verbs exist for projects whose
+composition is deliberate: union mods spanning eras, multi-mod
+projects, shared non-Minecraft libraries.</p>
+<h3 id="compose-explicit-content-composition"><code>compose</code> — explicit content composition<a class="headerlink" href="#compose-explicit-content-composition" title="Permanent link">&para;</a></h3>
+<p><code>compose</code> unions content across environments <strong>structurally</strong> — unlike
+<code>combineWith</code> it copies no configuration sections and carries no
+packaging mode (artifact assembly is the packaging layer's concern):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">minecraft</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">    </span><span class="n">sourceSet</span><span class="p">(</span><span class="s">"lexforge13"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">        </span><span class="n">forge</span><span class="p">(</span><span class="s">"..."</span><span class="p">)</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">        </span><span class="c1">// the 1.16 slice, unioned at runtime — compiled in its own</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">        </span><span class="c1">// environment, no config inheritance, no validation noise</span>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">        </span><span class="n">compose</span><span class="p">(</span><span class="s">"lexforge16"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="w">            </span><span class="n">compile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">   </span><span class="c1">// default: sibling slices compile independently</span>
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="w">            </span><span class="n">runtime</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">    </span><span class="c1">// default: joins dev runtime + mod unit</span>
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="w">            </span><span class="n">checks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"off"</span><span class="w">    </span><span class="c1">// curated cross-era edges opt out of</span>
+<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="w">                              </span><span class="c1">// version/namespace mismatch diagnostics</span>
+<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a><span class="p">}</span>
+</code></pre></div>
+<p>Cross-project composition uses the <code>":project:env"</code> path form or the
+<code>compose(project, sourceSet)</code> overloads. Plain java source sets are
+first-class targets — content composition without any Minecraft
+semantics, for shared-library shapes.</p>
+<p><code>compile</code> gates the compile classpath, <code>runtime</code> the runtime classpath
+and mod-unit inclusion — a compile-only edge
+(<code>compile = true; runtime = false</code>) shares API surface without
+packaging anything.</p>
+<h3 id="common-declared-mod-units"><code>common</code> — declared mod units<a class="headerlink" href="#common-declared-mod-units" title="Permanent link">&para;</a></h3>
+<p><code>common</code> declares a mod unit: member environments stitched around a
+shared root source set. The block is purely structural — it carries no
+version, mappings, or loader of its own:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">unimined</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">    </span><span class="n">common</span><span class="p">(</span><span class="n">sourceSet</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"main"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">        </span><span class="n">minecraft</span><span class="p">(</span><span class="s">"fabric"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">version</span><span class="p">(</span><span class="s">"1.21.1"</span><span class="p">);</span><span class="w"> </span><span class="n">fabric</span><span class="p">(</span><span class="s">"..."</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">        </span><span class="n">minecraft</span><span class="p">(</span><span class="s">"legacyfabric"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">version</span><span class="p">(</span><span class="s">"1.8.9"</span><span class="p">);</span><span class="w"> </span><span class="cm">/* ... */</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="p">}</span>
+</code></pre></div>
+<p>Members compose the root through membership edges — compile classpath,
+dev-runtime mod unit, access-spec sharing — with configuration
+inheritance by convention (the member's explicit values always win).
+Compile sharing is the membership default because the standard
+multiloader pattern needs it (loader entrypoints reference shared
+classes); union-style projects opt out per member — the edge becomes
+runtime-only composition, exactly like reflective-dispatch slices:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">minecraft</span><span class="p">(</span><span class="s">"babric"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">    </span><span class="n">membership</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">compile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="p">}</span>
+</code></pre></div>
+<p>Composition flags control output <em>visibility</em> only — source sets always
+compile their own sources; <code>compile</code> governs whether the root's
+compiled output is on the member's compile classpath.
+<strong>Multi-version membership is valid by construction</strong>: members pinning
+their own era versions is the union-mod shape, not a mistake, so the
+combination mismatch checks apply only to ad-hoc <code>compose</code> edges. The
+root may be a plain java source set — non-Minecraft shared libraries
+participate without manufacturing environments.</p>
+<p>The unit is also the mod's metadata home — <code>mods { }</code> inside <code>common</code>
+declares the unit's mod groups once instead of per member env:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">unimined</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">    </span><span class="n">common</span><span class="p">(</span><span class="n">sourceSet</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"main"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">        </span><span class="n">mods</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w">            </span><span class="n">maybeCreate</span><span class="p">(</span><span class="s">"omnilook"</span><span class="p">).</span><span class="na">sourceSet</span><span class="p">(</span><span class="s">"main"</span><span class="p">)</span>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="w">        </span><span class="n">minecraft</span><span class="p">(</span><span class="s">"fabric"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">version</span><span class="p">(</span><span class="s">"1.21.1"</span><span class="p">);</span><span class="w"> </span><span class="n">fabric</span><span class="p">(</span><span class="s">"..."</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a><span class="p">}</span>
+</code></pre></div>
+<p>Members inherit unit groups with the same shadowing semantics as
+parent-env inheritance (a member re-declaring the group name shadows
+it). A unit declaration is authoritative for its members — structural
+derivation (below) only fills units that declare nothing, so declared
+and derived content never double-attribute.</p>
+<h3 id="structure-derived-mod-groups">Structure-derived mod groups<a class="headerlink" href="#structure-derived-mod-groups" title="Permanent link">&para;</a></h3>
+<p>Runtime-composed content joins the env's mod group automatically:
+every <code>runtime = true</code> edge contributes its source set, replacing the
+manual <code>mods { register("mymod") { sourceSet("main") } }</code> wiring union
+projects duplicated per env. The derived group is named after the
+project and merges with manual declarations — declare your own group
+for content structure can't know about (external mod files,
+non-sourceset content).</p>
 <h2 id="mod-classpath-groups">Mod classpath groups<a class="headerlink" href="#mod-classpath-groups" title="Permanent link">&para;</a></h2>
 <p>Multi-mod projects tell the dev launch which classpath entries belong
 to which mod via the env-scoped <code>mods { }</code> container — the group name
 should match the mod id:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">minecraft</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">    </span><span class="n">sourceSet</span><span class="p">(</span><span class="s">"fabric"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">        </span><span class="n">fabric</span><span class="p">(</span><span class="s">"..."</span><span class="p">)</span>
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">        </span><span class="n">mods</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">            </span><span class="n">register</span><span class="p">(</span><span class="s">"mymod"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">                </span><span class="n">sourceSet</span><span class="p">(</span><span class="s">"main"</span><span class="p">)</span>
-<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="w">                </span><span class="n">modFiles</span><span class="p">(</span><span class="s">"libs/extra-mod-lib.jar"</span><span class="p">)</span>
-<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="w">            </span><span class="p">}</span>
-<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="w">            </span><span class="n">register</span><span class="p">(</span><span class="s">"integration"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="w">                </span><span class="n">sourceSet</span><span class="p">(</span><span class="s">"integration"</span><span class="p">)</span>
-<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a><span class="w">            </span><span class="p">}</span>
-<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a><span class="w">        </span><span class="p">}</span>
-<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">minecraft</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="w">    </span><span class="n">sourceSet</span><span class="p">(</span><span class="s">"fabric"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="w">        </span><span class="n">fabric</span><span class="p">(</span><span class="s">"..."</span><span class="p">)</span>
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="w">        </span><span class="n">mods</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="w">            </span><span class="n">register</span><span class="p">(</span><span class="s">"mymod"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="w">                </span><span class="n">sourceSet</span><span class="p">(</span><span class="s">"main"</span><span class="p">)</span>
+<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a><span class="w">                </span><span class="n">modFiles</span><span class="p">(</span><span class="s">"libs/extra-mod-lib.jar"</span><span class="p">)</span>
+<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a><span class="w">            </span><span class="p">}</span>
+<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a><span class="w">            </span><span class="n">register</span><span class="p">(</span><span class="s">"integration"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a><span class="w">                </span><span class="n">sourceSet</span><span class="p">(</span><span class="s">"integration"</span><span class="p">)</span>
+<a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a><span class="w">            </span><span class="p">}</span>
+<a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a><span class="p">}</span>
 </code></pre></div>
 <p>Each group joins the launch classpath and serializes into the loader's
 mod-grouping channel:</p>

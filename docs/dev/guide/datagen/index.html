@@ -904,6 +904,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#multi-loader-union-projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-loader / union projects
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Multi-loader / union projects">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Notes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1562,6 +1590,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#multi-loader-union-projects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-loader / union projects
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Multi-loader / union projects">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Notes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1639,6 +1695,97 @@ excluded from publication and loader-jar merging.</p>
 still registers but launches the plain game — a warning is logged.
 Forge supplies <code>datagenArgs</code> through its userdev capabilities;
 older loaders need a manual <code>runs.named("data") { mainClass = … }</code>.</p>
+<h2 id="multi-loader-union-projects">Multi-loader / union projects<a class="headerlink" href="#multi-loader-union-projects" title="Permanent link">&para;</a></h2>
+<p>Generated data (tags, recipes, blockstates) is vanilla-format and
+loader-neutral — generate it <strong>once</strong> on one loader and ship it in
+every loader's artifact, rather than running per-loader datagen.</p>
+<p>The composition model makes this a three-piece recipe:</p>
+<ol>
+<li>
+<p><strong>Pick the host era</strong> — the loader with the strongest datagen
+   support (fabric-api's datagen is the most ergonomic) — and declare
+   datagen on that era env as usual. The aux env compiles against the
+   era's classpath, and compose-edge transitivity means it sees the
+   shared root's content automatically.</p>
+</li>
+<li>
+<p><strong>Redirect the generated output into the shared root's resources.</strong>
+   <code>datagen()</code> adds <code>src/&lt;hostEra&gt;/generated</code> to the <em>host era's</em>
+   resources — which would ship the data only in that era's jar. Add
+   the same directory to the shared root's resources instead, so
+   composition carries it into <strong>every</strong> member's artifact:</p>
+</li>
+</ol>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Kotlin <code>build.gradle.kts</code></label><label for="__tabbed_2_2">Groovy <code>build.gradle</code></label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">unimined</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="n">minecraft</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">        </span><span class="n">sourceSet</span><span class="p">(</span><span class="s">"main"</span><span class="p">)</span><span class="w">            </span><span class="c1">// shared root — no loader</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">        </span><span class="n">sourceSet</span><span class="p">(</span><span class="s">"fabric1201"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">            </span><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"1.20.1"</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">            </span><span class="n">fabric</span><span class="p">(</span><span class="s">"0.16.0"</span><span class="p">)</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">            </span><span class="n">compose</span><span class="p">(</span><span class="s">"main"</span><span class="p">)</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">            </span><span class="n">datagen</span><span class="p">()</span><span class="w">                </span><span class="c1">// env fabric1201Data, aux of fabric1201</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">        </span><span class="n">sourceSet</span><span class="p">(</span><span class="s">"neoforge1211"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">            </span><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"1.21.1"</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">            </span><span class="n">loader</span><span class="p">(</span><span class="s">"neoforge"</span><span class="p">,</span><span class="w"> </span><span class="s">"21.1.0"</span><span class="p">)</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">            </span><span class="n">compose</span><span class="p">(</span><span class="s">"main"</span><span class="p">)</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="p">}</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="c1">// generated data ships in every era jar, not just fabric's —</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="c1">// composition carries main's resources to all members</span>
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="n">sourceSets</span><span class="o">[</span><span class="s">"main"</span><span class="o">]</span><span class="p">.</span><span class="na">resources</span><span class="p">.</span><span class="na">srcDir</span><span class="p">(</span><span class="s">"src/fabric1201/generated"</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">unimined</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="n">minecraft</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">        </span><span class="n">sourceSet</span><span class="o">(</span><span class="s2">"main"</span><span class="o">)</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">        </span><span class="n">sourceSet</span><span class="o">(</span><span class="s2">"fabric1201"</span><span class="o">)</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">            </span><span class="n">version</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="s2">"1.20.1"</span><span class="o">)</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">            </span><span class="n">fabric</span><span class="o">(</span><span class="s2">"0.16.0"</span><span class="o">)</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">            </span><span class="n">compose</span><span class="o">(</span><span class="s2">"main"</span><span class="o">)</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">            </span><span class="n">datagen</span><span class="o">()</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">        </span><span class="o">}</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">        </span><span class="n">sourceSet</span><span class="o">(</span><span class="s2">"neoforge1211"</span><span class="o">)</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">            </span><span class="n">version</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="s2">"1.21.1"</span><span class="o">)</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">            </span><span class="n">loader</span><span class="o">(</span><span class="s2">"neoforge"</span><span class="o">,</span><span class="w"> </span><span class="s2">"21.1.0"</span><span class="o">)</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">            </span><span class="n">compose</span><span class="o">(</span><span class="s2">"main"</span><span class="o">)</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">        </span><span class="o">}</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">    </span><span class="o">}</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="o">}</span>
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="n">sourceSets</span><span class="o">[</span><span class="s2">"main"</span><span class="o">].</span><span class="na">resources</span><span class="o">.</span><span class="na">srcDir</span><span class="o">(</span><span class="s2">"src/fabric1201/generated"</span><span class="o">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<ol>
+<li><strong>Regenerate explicitly</strong> — <code>./gradlew runFabric1201Data</code> writes
+   into <code>src/fabric1201/generated</code> (the loom src-tree convention:
+   generated output is meant to be committed and iterated, so ordinary
+   builds need no task dependency on the datagen run).</li>
+</ol>
+<h3 id="notes">Notes<a class="headerlink" href="#notes" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Don't declare datagen on more than one era</strong> — two datagen envs
+  writing the same logical data produce diverging or duplicated
+  output. One host, one truth.</li>
+<li>The mod's datagen entrypoint lives in the host era's datagen
+  sourceSet (<code>src/fabric1201Data/</code>) — declare the loader entrypoint
+  key (e.g. <code>fabric-datagen</code> in the era's <code>fabric.mod.json</code>) as usual.</li>
+<li>Loader-specific data is the exception to share-everything: if a
+  loader needs its own variant files (e.g. forge-only tag types),
+  keep those in that era's own resources, not the shared root.</li>
+<li>There is deliberately no direct compose edge from the datagen env
+  into the shared root: generated data is runtime-written files, not
+  compiled output — the resources channel, not composition, is what
+  distributes it.</li>
+</ul>
 
 
 

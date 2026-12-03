@@ -956,6 +956,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#compression" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compression
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#merge-layout" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1530,6 +1541,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#compression" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compression
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#merge-layout" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1597,7 +1619,7 @@ exactly and preserves the supplied merge order.</p>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><span class="filename">build.gradle.kts</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">unimined</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="n">mod</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="n">packaging</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">        </span><span class="n">chimeraJar</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">            </span><span class="c1">// Optional; omit to use automatic output-environment selection.</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">            </span><span class="n">eras</span><span class="p">(</span><span class="s">"fabric112"</span><span class="p">,</span><span class="w"> </span><span class="s">"fabric471"</span><span class="p">,</span><span class="w"> </span><span class="s">"bta"</span><span class="p">,</span><span class="w"> </span><span class="s">"forge147"</span><span class="p">)</span>
@@ -1626,7 +1648,7 @@ exactly and preserves the supplied merge order.</p>
 </div>
 <div class="tabbed-block">
 <div class="highlight"><span class="filename">build.gradle</span><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">unimined</span><span class="w"> </span><span class="o">{</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="n">mod</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="n">packaging</span><span class="w"> </span><span class="o">{</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">        </span><span class="n">chimeraJar</span><span class="w"> </span><span class="o">{</span>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">            </span><span class="n">eras</span><span class="o">(</span><span class="s1">'fabric112'</span><span class="o">,</span><span class="w"> </span><span class="s1">'fabric471'</span><span class="o">,</span><span class="w"> </span><span class="s1">'bta'</span><span class="o">,</span><span class="w"> </span><span class="s1">'forge147'</span><span class="o">)</span>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
@@ -1657,6 +1679,64 @@ exactly and preserves the supplied merge order.</p>
 <p><code>mergedEraJar</code> uses the same settings and produces the <code>-merged</code> classifier;
 <code>chimeraJar</code> produces <code>-chimera</code>. Configuring either verb attaches that task
 to <code>assemble</code>.</p>
+<p>Assemblies live in the packaging layer: declaring a verb inside
+<code>packaging { }</code> registers its task, and production runs read that
+declaration — a composed environment runs the chimera only when it was
+declared (see <a href="../run-configs/#production-mod-artifacts">run configs</a>).
+The legacy <code>mod { }</code> verbs are deprecated delegates to the same model.</p>
+<h2 id="compression">Compression<a class="headerlink" href="#compression" title="Permanent link">&para;</a></h2>
+<p>Packaging compression covers pure size operations — entry storage
+methods and JSON whitespace minification. Class-file rewriting
+(annotation/metadata stripping) is deliberately out of scope: it is a
+semantic bytecode transformation, not compression.</p>
+<p>Options cascade from the <code>packaging { }</code> level to everything the layer
+produces — merge assemblies inherit and refine rather than replace (opt
+out with <code>inheritCompression = false</code>), and per-environment production
+jars (<code>remap&lt;Env&gt;Jar</code>) rewrite with the project-wide resolution in a
+post-pipeline pass. A single environment refines its own artifacts with
+<code>environment.compression.set(...)</code>; plain deflate is the default and
+skips the rewrite pass entirely. Era-jar rewriting applies the outer
+scope to every entry — embedded nested jars are opaque entries, not
+recursed into. <code>nestedEntries</code> is a recursive
+scope applying the same DSL inside nested jars — the size-optimal
+arrangement stores nested internals uncompressed so the outer pass
+compresses them exactly once:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Kotlin</label><label for="__tabbed_2_2">Groovy</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><span class="filename">build.gradle.kts</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">unimined</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="n">packaging</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">        </span><span class="n">compression</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">            </span><span class="n">jsonMinify</span><span class="p">()</span><span class="w">          </span><span class="c1">// strict-json entries, whitespace-only</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">            </span><span class="n">nestedEntries</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">                </span><span class="n">deflate</span><span class="p">(</span><span class="s">"store"</span><span class="p">)</span><span class="w">  </span><span class="c1">// nested internals STORED</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">            </span><span class="p">}</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><span class="filename">build.gradle</span><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">unimined</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="n">packaging</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">        </span><span class="n">compression</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">            </span><span class="n">jsonMinify</span><span class="o">()</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">            </span><span class="n">nestedEntries</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">                </span><span class="n">deflate</span><span class="o">(</span><span class="s1">'store'</span><span class="o">)</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">            </span><span class="o">}</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">        </span><span class="o">}</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">    </span><span class="o">}</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="o">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>The storage vocabulary is <code>"deflate"</code> (default), <code>"insane"</code> (maximum
+standard deflate, level 9 — pure size, same zip format; zopfli-grade
+recompression is deliberately external taste), and <code>"store"</code>. JSON
+entries that do not parse as strict JSON (json5 dialects, comments)
+always copy verbatim. <code>nestedEntries</code> is a no-op on artifacts without
+nested jars.</p>
 <h2 id="merge-layout">Merge layout<a class="headerlink" href="#merge-layout" title="Permanent link">&para;</a></h2>
 <p>When <code>mainFirst</code> is enabled (the default), output inherited through
 <code>combineWith</code> is written first as raw source-set output. Era production
@@ -1668,16 +1748,16 @@ packaging.</p>
 <p>Fabric-family eras are nested by default because their loader metadata
 declares FMJ-style nested-jar discovery. Other loaders flatten into the outer
 jar. Override a single era explicitly:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Kotlin</label><label for="__tabbed_2_2">Groovy</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Kotlin</label><label for="__tabbed_3_2">Groovy</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">era</span><span class="p">(</span><span class="s">"quilt112"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">partition</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"flatten"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">era</span><span class="p">(</span><span class="s">"forge147"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">partition</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"nest"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">era</span><span class="p">(</span><span class="s">"quilt112"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">partition</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"flatten"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">era</span><span class="p">(</span><span class="s">"forge147"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">partition</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"nest"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">era</span><span class="o">(</span><span class="s1">'quilt112'</span><span class="o">)</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="n">partition</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="s1">'flatten'</span><span class="o">)</span><span class="w"> </span><span class="o">}</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">era</span><span class="o">(</span><span class="s1">'forge147'</span><span class="o">)</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="n">partition</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="s1">'nest'</span><span class="o">)</span><span class="w"> </span><span class="o">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">era</span><span class="o">(</span><span class="s1">'quilt112'</span><span class="o">)</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="n">partition</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="s1">'flatten'</span><span class="o">)</span><span class="w"> </span><span class="o">}</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">era</span><span class="o">(</span><span class="s1">'forge147'</span><span class="o">)</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="n">partition</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="s1">'nest'</span><span class="o">)</span><span class="w"> </span><span class="o">}</span>
 </code></pre></div>
 </div>
 </div>
@@ -1692,10 +1772,23 @@ inner jar unless <code>nested.emitDescriptor</code> is false:</p>
 <li><code>id</code>, <code>version</code>, and ModMenu parent metadata</li>
 <li><code>jars[]</code> object entries for every <code>nestedEntry(...)</code>/<code>nestedJar(...)</code> path</li>
 </ul>
+<p>When no flatten/shared input carries an outer <code>fabric.mod.json</code> at all
+— the all-nested partition, e.g. a fabric-only chimera — the merge
+emits a minimal shell descriptor itself: identity from the nested
+parent linkage (or the nested id minus any <code>-inner</code> suffix) plus the
+<code>jars[]</code> reference to the nested jar. Entrypoints deliberately stay in
+the nested per-era descriptors — they are era-specific, and a union
+would dispatch wrong-era classes.</p>
 <p><code>nestedEntry(path)</code> only records a metadata entry. <code>nestedJar(path, source)</code>
 records the entry and physically embeds <code>source</code> at that path. <code>source</code> uses
 normal Gradle file semantics, so it may be a file, configuration, or task
 output provider.</p>
+<p>When nested content is present, the outer <code>fabric.mod.json</code> is patched in
+passing so fabric-loader can discover the inner jar: the merge appends
+<code>{file: &lt;nested path&gt;}</code> to its <code>jars[]</code> unless an entry already references
+it, preserving hand-authored entries. The patch requires strictly parseable
+JSON — a descriptor carrying comments or json5 syntax copies verbatim and
+the linkage is the author's responsibility.</p>
 <h2 id="overlap-validation">Overlap validation<a class="headerlink" href="#overlap-validation" title="Permanent link">&para;</a></h2>
 <p><code>overlapValidation</code> is stringly typed:</p>
 <ul>
@@ -1707,16 +1800,16 @@ output provider.</p>
 authoritative and therefore do not count as accidental overlap. Duplicate
 manifest attributes are also first-wins. User-specified manifest attributes
 are written last and always override input attributes.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Kotlin</label><label for="__tabbed_3_2">Groovy</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">Kotlin</label><label for="__tabbed_4_2">Groovy</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">overlapValidation</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"strict"</span><span class="p">)</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">mainFirst</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="kc">false</span><span class="p">)</span><span class="w"> </span><span class="c1">// opt out of prepending combineWith output</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">overlapValidation</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"strict"</span><span class="p">)</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">mainFirst</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="kc">false</span><span class="p">)</span><span class="w"> </span><span class="c1">// opt out of prepending combineWith output</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">overlapValidation</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="s1">'strict'</span><span class="o">)</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">mainFirst</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="kc">false</span><span class="o">)</span><span class="w"> </span><span class="c1">// opt out of prepending combineWith output</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">overlapValidation</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="s1">'strict'</span><span class="o">)</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">mainFirst</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="kc">false</span><span class="o">)</span><span class="w"> </span><span class="c1">// opt out of prepending combineWith output</span>
 </code></pre></div>
 </div>
 </div>
@@ -1725,22 +1818,22 @@ are written last and always override input attributes.</p>
 <p>The default artifact for an environment is <code>remap&lt;Env&gt;Jar</code>, or the plain env
 jar for identity-remap environments. A manual artifact can replace that, and
 a jar-backed name can even participate without a bound environment:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">Kotlin</label><label for="__tabbed_4_2">Groovy</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked="checked" id="__tabbed_5_1" name="__tabbed_5" type="radio" /><input id="__tabbed_5_2" name="__tabbed_5" type="radio" /><div class="tabbed-labels"><label for="__tabbed_5_1">Kotlin</label><label for="__tabbed_5_2">Groovy</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">eras</span><span class="p">(</span><span class="s">"special"</span><span class="p">)</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">era</span><span class="p">(</span><span class="s">"special"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="n">jar</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="n">layout</span><span class="p">.</span><span class="na">buildDirectory</span><span class="p">.</span><span class="na">file</span><span class="p">(</span><span class="s">"custom/special.jar"</span><span class="p">))</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="n">loader</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"fabric"</span><span class="p">)</span><span class="w"> </span><span class="c1">// used for the default nest/flatten decision</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">eras</span><span class="p">(</span><span class="s">"special"</span><span class="p">)</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">era</span><span class="p">(</span><span class="s">"special"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="n">jar</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="n">layout</span><span class="p">.</span><span class="na">buildDirectory</span><span class="p">.</span><span class="na">file</span><span class="p">(</span><span class="s">"custom/special.jar"</span><span class="p">))</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">    </span><span class="n">loader</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"fabric"</span><span class="p">)</span><span class="w"> </span><span class="c1">// used for the default nest/flatten decision</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="p">}</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">eras</span><span class="o">(</span><span class="s1">'special'</span><span class="o">)</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">era</span><span class="o">(</span><span class="s1">'special'</span><span class="o">)</span><span class="w"> </span><span class="o">{</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="n">jar</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="n">layout</span><span class="o">.</span><span class="na">buildDirectory</span><span class="o">.</span><span class="na">file</span><span class="o">(</span><span class="s1">'custom/special.jar'</span><span class="o">))</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="n">loader</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="s1">'fabric'</span><span class="o">)</span><span class="w"> </span><span class="c1">// used for the default nest/flatten decision</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="o">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">eras</span><span class="o">(</span><span class="s1">'special'</span><span class="o">)</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">era</span><span class="o">(</span><span class="s1">'special'</span><span class="o">)</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="n">jar</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="n">layout</span><span class="o">.</span><span class="na">buildDirectory</span><span class="o">.</span><span class="na">file</span><span class="o">(</span><span class="s1">'custom/special.jar'</span><span class="o">))</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="n">loader</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="s1">'fabric'</span><span class="o">)</span><span class="w"> </span><span class="c1">// used for the default nest/flatten decision</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="o">}</span>
 </code></pre></div>
 </div>
 </div>

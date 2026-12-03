@@ -827,6 +827,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#production-mod-artifacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Production mod artifacts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reaching-runs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1657,6 +1668,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#production-mod-artifacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Production mod artifacts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reaching-runs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1864,45 +1886,75 @@ FG2-era forge is the exception: real production launches the shipped
 obf jar and lets <code>FMLDeobfTweaker</code> remap obf→searge at runtime, so
 <code>prodClient</code>/<code>prodServer</code> there resolve <code>minecraftRaw</code> plus the
 runtime-deobf flags instead of the pre-deobfed artifact.</p>
+<h2 id="production-mod-artifacts">Production mod artifacts<a class="headerlink" href="#production-mod-artifacts" title="Permanent link">&para;</a></h2>
+<p>Which jar a prod run launches with is resolved in order:</p>
+<ol>
+<li><strong>Explicit override</strong> — <code>run.modArtifact.from(...)</code> non-empty wins
+   unconditionally.</li>
+<li><strong>Chimera</strong> — when the environment carries runtime <code>compose</code> edges,
+   the era supports merged production artifacts, and the project
+   defines a <code>chimeraJar</code> assembly, prod runs the merged multi-era
+   artifact.</li>
+<li><strong>Era jar</strong> — otherwise the env's own <code>remap&lt;Env&gt;Jar</code> output.</li>
+</ol>
+<p>Compose content unions into the era jar either way, so the era jar is
+complete in itself; the chimera only adds <em>cross-era</em> merging, and only
+where the production runtime can consume it. FG2-era forge
+(≤ 1.12.2) is the structurally-merged-incapable case: there is no
+nested-jar mechanism and the runtime translation namespace is fixed to
+the shipped input jar, so a merged artifact can never carry correct
+content for more than one era — the wiring clears
+<code>supportsMergedProductionArtifacts</code> there automatically and compose
+edges do not imply the chimera.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">runs</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="n">named</span><span class="p">(</span><span class="s">"prodClient"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">        </span><span class="c1">// override: run the chimera explicitly, or any other assembly</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">        </span><span class="n">modArtifact</span><span class="p">.</span><span class="na">from</span><span class="p">(</span><span class="n">tasks</span><span class="p">.</span><span class="na">named</span><span class="p">(</span><span class="s">"chimeraJar"</span><span class="p">))</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">}</span>
+</code></pre></div>
+<p>Wire task outputs rather than plain files so task dependencies infer.
+Dev runs ignore <code>modArtifact</code> — dev always runs the compiled sourceSet
+output.</p>
 <h2 id="reaching-runs">Reaching runs<a class="headerlink" href="#reaching-runs" title="Permanent link">&para;</a></h2>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Kotlin <code>build.gradle.kts</code></label><label for="__tabbed_1_2">Groovy <code>build.gradle</code></label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">unimined</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="n">runs</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">        </span><span class="n">named</span><span class="p">(</span><span class="s">"client"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">           </span><span class="c1">// creates if absent</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">            </span><span class="n">jvmArgs</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="s">"-Xmx4G"</span><span class="p">)</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">        </span><span class="p">}</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">        </span><span class="n">create</span><span class="p">(</span><span class="s">"ciClient"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">        </span><span class="c1">// a custom variant</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">            </span><span class="n">prod</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="kc">false</span><span class="p">)</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">        </span><span class="p">}</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">        </span><span class="n">runs</span><span class="p">.</span><span class="na">configureEach</span><span class="w"> </span><span class="p">{</span><span class="w">        </span><span class="c1">// every run</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">            </span><span class="n">environmentVariables</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"MC_DEBUG"</span><span class="p">,</span><span class="w"> </span><span class="s">"1"</span><span class="p">)</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">        </span><span class="p">}</span>
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">        </span><span class="n">configFirst</span><span class="p">(</span><span class="s">"client"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">     </span><span class="c1">// applies before other config</span>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">            </span><span class="n">jvmArgs</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="s">"-Xms1G"</span><span class="p">)</span><span class="w">   </span><span class="c1">// (declare it first)</span>
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">        </span><span class="p">}</span>
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">unimined</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="n">runs</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">        </span><span class="n">named</span><span class="p">(</span><span class="s">"client"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">           </span><span class="c1">// creates if absent</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">            </span><span class="n">jvmArgs</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="s">"-Xmx4G"</span><span class="p">)</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">        </span><span class="n">create</span><span class="p">(</span><span class="s">"ciClient"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">        </span><span class="c1">// a custom variant</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">            </span><span class="n">prod</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="kc">false</span><span class="p">)</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">        </span><span class="n">runs</span><span class="p">.</span><span class="na">configureEach</span><span class="w"> </span><span class="p">{</span><span class="w">        </span><span class="c1">// every run</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">            </span><span class="n">environmentVariables</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"MC_DEBUG"</span><span class="p">,</span><span class="w"> </span><span class="s">"1"</span><span class="p">)</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">        </span><span class="n">configFirst</span><span class="p">(</span><span class="s">"client"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">     </span><span class="c1">// applies before other config</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">            </span><span class="n">jvmArgs</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="s">"-Xms1G"</span><span class="p">)</span><span class="w">   </span><span class="c1">// (declare it first)</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="p">}</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">unimined</span><span class="w"> </span><span class="o">{</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="n">runs</span><span class="w"> </span><span class="o">{</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">        </span><span class="n">named</span><span class="o">(</span><span class="s2">"client"</span><span class="o">)</span><span class="w"> </span><span class="o">{</span><span class="w">           </span><span class="c1">// creates if absent</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">            </span><span class="n">jvmArgs</span><span class="o">.</span><span class="na">add</span><span class="o">(</span><span class="s2">"-Xmx4G"</span><span class="o">)</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">        </span><span class="o">}</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">        </span><span class="n">create</span><span class="o">(</span><span class="s2">"ciClient"</span><span class="o">)</span><span class="w"> </span><span class="o">{</span><span class="w">        </span><span class="c1">// a custom variant</span>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">            </span><span class="n">prod</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="kc">false</span><span class="o">)</span>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">        </span><span class="o">}</span>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">        </span><span class="n">runs</span><span class="o">.</span><span class="na">configureEach</span><span class="w"> </span><span class="o">{</span><span class="w">        </span><span class="c1">// every run</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">            </span><span class="n">environmentVariables</span><span class="o">.</span><span class="na">put</span><span class="o">(</span><span class="s2">"MC_DEBUG"</span><span class="o">,</span><span class="w"> </span><span class="s2">"1"</span><span class="o">)</span>
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">        </span><span class="o">}</span>
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">        </span><span class="n">configFirst</span><span class="o">(</span><span class="s2">"client"</span><span class="o">)</span><span class="w"> </span><span class="o">{</span><span class="w">     </span><span class="c1">// applies before other config</span>
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">            </span><span class="n">jvmArgs</span><span class="o">.</span><span class="na">add</span><span class="o">(</span><span class="s2">"-Xms1G"</span><span class="o">)</span><span class="w">   </span><span class="c1">// (declare it first)</span>
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">        </span><span class="o">}</span>
-<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">    </span><span class="o">}</span>
-<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="o">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">unimined</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="n">runs</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">        </span><span class="n">named</span><span class="o">(</span><span class="s2">"client"</span><span class="o">)</span><span class="w"> </span><span class="o">{</span><span class="w">           </span><span class="c1">// creates if absent</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">            </span><span class="n">jvmArgs</span><span class="o">.</span><span class="na">add</span><span class="o">(</span><span class="s2">"-Xmx4G"</span><span class="o">)</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">        </span><span class="o">}</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">        </span><span class="n">create</span><span class="o">(</span><span class="s2">"ciClient"</span><span class="o">)</span><span class="w"> </span><span class="o">{</span><span class="w">        </span><span class="c1">// a custom variant</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">            </span><span class="n">prod</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="kc">false</span><span class="o">)</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">        </span><span class="o">}</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">        </span><span class="n">runs</span><span class="o">.</span><span class="na">configureEach</span><span class="w"> </span><span class="o">{</span><span class="w">        </span><span class="c1">// every run</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">            </span><span class="n">environmentVariables</span><span class="o">.</span><span class="na">put</span><span class="o">(</span><span class="s2">"MC_DEBUG"</span><span class="o">,</span><span class="w"> </span><span class="s2">"1"</span><span class="o">)</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">        </span><span class="o">}</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">        </span><span class="n">configFirst</span><span class="o">(</span><span class="s2">"client"</span><span class="o">)</span><span class="w"> </span><span class="o">{</span><span class="w">     </span><span class="c1">// applies before other config</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">            </span><span class="n">jvmArgs</span><span class="o">.</span><span class="na">add</span><span class="o">(</span><span class="s2">"-Xms1G"</span><span class="o">)</span><span class="w">   </span><span class="c1">// (declare it first)</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">        </span><span class="o">}</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">    </span><span class="o">}</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="o">}</span>
 </code></pre></div>
 </div>
 </div>
@@ -2063,13 +2115,13 @@ else is ordinary <code>jvmArgs</code>/<code>environmentVariables</code>.</p>
 <p><code>-Punimined.run.dryRun=true</code> prints the assembled launch (main class,
 args, classpath) instead of exec'ing — the quickest way to inspect
 what a run would do:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>./gradlew<span class="w"> </span>runClient<span class="w"> </span>-Punimined.run.dryRun<span class="o">=</span><span class="nb">true</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>./gradlew<span class="w"> </span>runClient<span class="w"> </span>-Punimined.run.dryRun<span class="o">=</span><span class="nb">true</span>
 </code></pre></div>
 <h2 id="verifying-a-launch">Verifying a launch<a class="headerlink" href="#verifying-a-launch" title="Permanent link">&para;</a></h2>
 <p><code>-Punimined.run.verify=true</code> audits the assembled launch plan without
 starting a JVM and fails the task on violations a real launch would
 hit at class-load:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>./gradlew<span class="w"> </span>runFabricProdClient<span class="w"> </span>-Punimined.run.verify<span class="o">=</span><span class="nb">true</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>./gradlew<span class="w"> </span>runFabricProdClient<span class="w"> </span>-Punimined.run.verify<span class="o">=</span><span class="nb">true</span>
 </code></pre></div>
 <p>Checks: every classpath entry exists on disk, the resolved main class
 is present on the classpath, loader-required resources are present
@@ -2084,7 +2136,7 @@ the run task prompts on the controlling terminal for <code>pass</code>, <code>fa
 <code>skip</code> (the default is <code>pass</code> after a clean exit, <code>fail</code> after a nonzero
 one). Each run appends a row to <code>verification-results.md</code> in the project
 directory; a failure verdict can carry a one-line note.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>./gradlew<span class="w"> </span>runClient<span class="w"> </span>-Punimined.verify<span class="o">=</span><span class="nb">true</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>./gradlew<span class="w"> </span>runClient<span class="w"> </span>-Punimined.verify<span class="o">=</span><span class="nb">true</span>
 </code></pre></div>
 <p>The verdict is the task outcome: <code>fail</code> fails the task even when the
 game exited cleanly, while <code>pass</code> forgives a nonzero exit (useful for
@@ -2097,10 +2149,10 @@ writes runnable <code>run&lt;Name&gt;.sh</code> / <code>run&lt;Name&gt;.cmd</cod
 working directory (<code>run/&lt;env&gt;-&lt;name&gt;/</code>) instead of exec'ing — for
 launching outside Gradle, e.g. under a debugger or another terminal.
 <code>genLaunchScripts</code> (plural) emits them for every declared run:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>./gradlew<span class="w"> </span>genLaunchScriptClient
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="c1"># or everything:</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>./gradlew<span class="w"> </span>genLaunchScripts
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>./run/main-client/runClient.sh
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>./gradlew<span class="w"> </span>genLaunchScriptClient
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="c1"># or everything:</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>./gradlew<span class="w"> </span>genLaunchScripts
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>./run/main-client/runClient.sh
 </code></pre></div>
 <p>The scripts <code>cd</code> into their own directory, export the launch
 environment, and exec <code>java</code> with the fully resolved args/classpath —
@@ -2109,7 +2161,7 @@ the same values <code>run&lt;Name&gt;</code> would use.</p>
 <p><code>uniminedRuns</code> prints one line per declared run config (task, env,
 side, type, prod flag, enabled, main class) — a quick check of what
 <code>runs { }</code> materialized:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>./gradlew<span class="w"> </span>uniminedRuns
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>./gradlew<span class="w"> </span>uniminedRuns
 </code></pre></div>
 <h2 id="cache-maintenance">Cache maintenance<a class="headerlink" href="#cache-maintenance" title="Permanent link">&para;</a></h2>
 <p><code>pruneUniminedCache</code> prunes the global unimined cache

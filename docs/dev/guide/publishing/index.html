@@ -1056,6 +1056,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#assembly-opt-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Assembly opt-in
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1630,6 +1641,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#assembly-opt-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Assembly opt-in
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1875,6 +1897,39 @@ not re-shipped inside your own jar. A producer that declares no access
 documents publishes no variant; when a producer ships several
 environments' docs, disambiguate with
 <code>attribute(unimined.environment, "&lt;env&gt;")</code> on the dependency.</p>
+<h3 id="assembly-opt-in">Assembly opt-in<a class="headerlink" href="#assembly-opt-in" title="Permanent link">&para;</a></h3>
+<p>The per-env default stands — packaging assemblies (chimera/mergedEra/
+forgix merges) never reach maven unless individually opted in. An
+opted-in assembly publishes as its own module, artifactId defaulting
+to <code>&lt;project&gt;-&lt;kind&gt;</code> so it never collides with the env modules:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:2"><input checked="checked" id="__tabbed_6_1" name="__tabbed_6" type="radio" /><input id="__tabbed_6_2" name="__tabbed_6" type="radio" /><div class="tabbed-labels"><label for="__tabbed_6_1">Kotlin <code>build.gradle.kts</code></label><label for="__tabbed_6_2">Groovy <code>build.gradle</code></label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">uniminedPublish</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">    </span><span class="n">maven</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">        </span><span class="n">assembly</span><span class="p">(</span><span class="s">"chimeraJar"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">            </span><span class="n">artifactId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"example-chimera"</span><span class="w">  </span><span class="c1">// optional override</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">uniminedPublish</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">    </span><span class="n">maven</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">        </span><span class="n">assembly</span><span class="o">(</span><span class="s1">'chimeraJar'</span><span class="o">)</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">            </span><span class="n">artifactId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'example-chimera'</span><span class="w">  </span><span class="c1">// optional override</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">        </span><span class="o">}</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">    </span><span class="o">}</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="o">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>The assembly is the module's main artifact (no classifier), with no
+dependencies on the POM — it is self-contained by construction. Naming
+an output that no declared packaging assembly provides fails the build
+with the known-output list.</p>
 <h2 id="modpublisher">ModPublisher<a class="headerlink" href="#modpublisher" title="Permanent link">&para;</a></h2>
 <p><code>xyz.wagyourtail.unimined.publish-modpublisher</code> feeds artifacts and
 release metadata into
@@ -1883,44 +1938,69 @@ release metadata into
 stays <code>compileOnly</code> — no ModPublisher classes load unless you apply
 it). There is no adapter DSL — <code>publisher { }</code> is the single surface
 for what can't be inferred, and anything you set there wins:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="6:2"><input checked="checked" id="__tabbed_6_1" name="__tabbed_6" type="radio" /><input id="__tabbed_6_2" name="__tabbed_6" type="radio" /><div class="tabbed-labels"><label for="__tabbed_6_1">Kotlin <code>build.gradle.kts</code></label><label for="__tabbed_6_2">Groovy <code>build.gradle</code></label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="7:2"><input checked="checked" id="__tabbed_7_1" name="__tabbed_7" type="radio" /><input id="__tabbed_7_2" name="__tabbed_7" type="radio" /><div class="tabbed-labels"><label for="__tabbed_7_1">Kotlin <code>build.gradle.kts</code></label><label for="__tabbed_7_2">Groovy <code>build.gradle</code></label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">publisher</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">    </span><span class="n">apiKeys</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">        </span><span class="n">curseforge</span><span class="p">(</span><span class="n">providers</span><span class="p">.</span><span class="na">environmentVariable</span><span class="p">(</span><span class="s">"CURSE_TOKEN"</span><span class="p">).</span><span class="na">get</span><span class="p">())</span>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">        </span><span class="n">modrinth</span><span class="p">(</span><span class="n">providers</span><span class="p">.</span><span class="na">environmentVariable</span><span class="p">(</span><span class="s">"MODRINTH_TOKEN"</span><span class="p">).</span><span class="na">get</span><span class="p">())</span>
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">    </span><span class="n">curseID</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"1234"</span><span class="p">)</span>
-<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">    </span><span class="n">modrinthID</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"abc"</span><span class="p">)</span>
-<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="w">    </span><span class="n">versionType</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"release"</span><span class="p">)</span>
-<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="w">    </span><span class="n">debug</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="kc">true</span><span class="p">)</span><span class="w">   </span><span class="c1">// dry-run: builds the upload plan, uploads nothing</span>
-<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">publisher</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">    </span><span class="n">apiKeys</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">        </span><span class="n">curseforge</span><span class="p">(</span><span class="n">providers</span><span class="p">.</span><span class="na">environmentVariable</span><span class="p">(</span><span class="s">"CURSE_TOKEN"</span><span class="p">).</span><span class="na">get</span><span class="p">())</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">        </span><span class="n">modrinth</span><span class="p">(</span><span class="n">providers</span><span class="p">.</span><span class="na">environmentVariable</span><span class="p">(</span><span class="s">"MODRINTH_TOKEN"</span><span class="p">).</span><span class="na">get</span><span class="p">())</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">    </span><span class="n">curseID</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"1234"</span><span class="p">)</span>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="w">    </span><span class="n">modrinthID</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"abc"</span><span class="p">)</span>
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="w">    </span><span class="n">versionType</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"release"</span><span class="p">)</span>
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="w">    </span><span class="n">debug</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="kc">true</span><span class="p">)</span><span class="w">   </span><span class="c1">// dry-run: builds the upload plan, uploads nothing</span>
+<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="p">}</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">publisher</span><span class="w"> </span><span class="o">{</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">    </span><span class="n">apiKeys</span><span class="w"> </span><span class="o">{</span>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">        </span><span class="n">curseforge</span><span class="o">(</span><span class="n">providers</span><span class="o">.</span><span class="na">environmentVariable</span><span class="o">(</span><span class="s2">"CURSE_TOKEN"</span><span class="o">).</span><span class="na">get</span><span class="o">())</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">        </span><span class="n">modrinth</span><span class="o">(</span><span class="n">providers</span><span class="o">.</span><span class="na">environmentVariable</span><span class="o">(</span><span class="s2">"MODRINTH_TOKEN"</span><span class="o">).</span><span class="na">get</span><span class="o">())</span>
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">    </span><span class="o">}</span>
-<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">    </span><span class="n">curseID</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="s2">"1234"</span><span class="o">)</span>
-<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="w">    </span><span class="n">modrinthID</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="s2">"abc"</span><span class="o">)</span>
-<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="w">    </span><span class="n">versionType</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="s2">"release"</span><span class="o">)</span>
-<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="w">    </span><span class="n">debug</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="kc">true</span><span class="o">)</span><span class="w">   </span><span class="c1">// dry-run: builds the upload plan, uploads nothing</span>
-<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="o">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">publisher</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">    </span><span class="n">apiKeys</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">        </span><span class="n">curseforge</span><span class="o">(</span><span class="n">providers</span><span class="o">.</span><span class="na">environmentVariable</span><span class="o">(</span><span class="s2">"CURSE_TOKEN"</span><span class="o">).</span><span class="na">get</span><span class="o">())</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">        </span><span class="n">modrinth</span><span class="o">(</span><span class="n">providers</span><span class="o">.</span><span class="na">environmentVariable</span><span class="o">(</span><span class="s2">"MODRINTH_TOKEN"</span><span class="o">).</span><span class="na">get</span><span class="o">())</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="w">    </span><span class="o">}</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="w">    </span><span class="n">curseID</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="s2">"1234"</span><span class="o">)</span>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="w">    </span><span class="n">modrinthID</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="s2">"abc"</span><span class="o">)</span>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="w">    </span><span class="n">versionType</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="s2">"release"</span><span class="o">)</span>
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="w">    </span><span class="n">debug</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="kc">true</span><span class="o">)</span><span class="w">   </span><span class="c1">// dry-run: builds the upload plan, uploads nothing</span>
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="o">}</span>
 </code></pre></div>
 </div>
 </div>
 </div>
-<p>Conventions supplied automatically: <code>artifact</code> (the forgix
-<code>mergedElements</code> jar when <code>adapter-forgix</code> is applied, else the first
-bound env's production jar — <code>remap&lt;Env&gt;Jar</code> when it remaps, else
-<code>jar</code>), <code>additionalFiles</code> (remaining per-loader prod jars), <code>loaders</code>
-(bound envs' loader names), <code>gameVersions</code> (env versions), and
-<code>version</code> (<code>project.version</code>). The merged artifact suppresses the
-per-loader jars; aux envs are excluded; dev artifacts are never
-uploadable.</p>
+<p>Conventions supplied automatically: <code>artifact</code> (the first declared
+merge assembly when one exists — a <code>chimeraJar</code>/<code>mergedEraJar</code> from
+<code>packaging { }</code> or the forgix <code>mergeLoaderJars</code> output, enumerated
+from the packaging inventory — else the first bound env's production
+jar: <code>remap&lt;Env&gt;Jar</code> when it remaps, else <code>jar</code>), <code>additionalFiles</code>
+(remaining per-loader prod jars), <code>loaders</code> (bound envs' loader
+names), <code>gameVersions</code> (env versions), and <code>version</code>
+(<code>project.version</code>). A merge assembly suppresses the per-loader jars;
+aux envs are excluded; dev artifacts are never uploadable.</p>
+<p>The assembly-wins default is overridable — force the per-env upload
+selection even when an assembly is declared:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="8:2"><input checked="checked" id="__tabbed_8_1" name="__tabbed_8" type="radio" /><input id="__tabbed_8_2" name="__tabbed_8" type="radio" /><div class="tabbed-labels"><label for="__tabbed_8_1">Kotlin <code>build.gradle.kts</code></label><label for="__tabbed_8_2">Groovy <code>build.gradle</code></label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">uniminedPublish</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">    </span><span class="n">uploads</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="w">        </span><span class="n">useAssemblies</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="kc">false</span><span class="p">)</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">uniminedPublish</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">    </span><span class="n">uploads</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">        </span><span class="n">useAssemblies</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="kc">false</span><span class="o">)</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w">    </span><span class="o">}</span>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="o">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>Maven publications are unaffected by this selection either way —
+they always ride per-environment components.</p>
 <h3 id="manual-verification-live-upload">Manual verification (live upload)<a class="headerlink" href="#manual-verification-live-upload" title="Permanent link">&para;</a></h3>
 <p>Automated coverage (ProjectBuilder dry-run tests) asserts the config
 lands on <code>publisher { }</code> — it does not upload. Verifying a real
@@ -1938,18 +2018,18 @@ release still needs a human pass:</p>
 <p>The <code>adapter-forgix</code> adapter (plugin id
 <code>xyz.wagyourtail.unimined.adapter-forgix</code>) merges per-loader
 production jars with Forgix's engine:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="7:2"><input checked="checked" id="__tabbed_7_1" name="__tabbed_7" type="radio" /><input id="__tabbed_7_2" name="__tabbed_7" type="radio" /><div class="tabbed-labels"><label for="__tabbed_7_1">Kotlin <code>build.gradle.kts</code></label><label for="__tabbed_7_2">Groovy <code>build.gradle</code></label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="9:2"><input checked="checked" id="__tabbed_9_1" name="__tabbed_9" type="radio" /><input id="__tabbed_9_2" name="__tabbed_9" type="radio" /><div class="tabbed-labels"><label for="__tabbed_9_1">Kotlin <code>build.gradle.kts</code></label><label for="__tabbed_9_2">Groovy <code>build.gradle</code></label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">plugins</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">    </span><span class="n">id</span><span class="p">(</span><span class="s">"xyz.wagyourtail.unimined.adapter-forgix"</span><span class="p">)</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="s">"..."</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">plugins</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="w">    </span><span class="n">id</span><span class="p">(</span><span class="s">"xyz.wagyourtail.unimined.adapter-forgix"</span><span class="p">)</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="s">"..."</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="p">}</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">plugins</span><span class="w"> </span><span class="o">{</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="s1">'xyz.wagyourtail.unimined.adapter-forgix'</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="s1">'...'</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="o">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="n">plugins</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="s1">'xyz.wagyourtail.unimined.adapter-forgix'</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="s1">'...'</span>
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="o">}</span>
 </code></pre></div>
 </div>
 </div>

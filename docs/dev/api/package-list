@@ -19,6 +19,7 @@ xyz.wagyourtail.unimined.adapter.stonecutter
 module:unimined-api
 xyz.wagyourtail.unimined.api.environment
 xyz.wagyourtail.unimined.api.mapping
+xyz.wagyourtail.unimined.api.spi
 xyz.wagyourtail.unimined.api.task
 xyz.wagyourtail.unimined.api.util
 module:unimined-frontend
@@ -107,10 +108,12 @@ xyz.wagyourtail.unimined.transform.forge.internal.binpatch
 xyz.wagyourtail.unimined.transform.forge.internal.fg2
 xyz.wagyourtail.unimined.transform.forge.internal.fg2.coremods
 xyz.wagyourtail.unimined.transform.forge.internal.fg2.deobf
+xyz.wagyourtail.unimined.transform.forge.internal.fg2.discovery
 xyz.wagyourtail.unimined.transform.forge.internal.fg2.launch
 xyz.wagyourtail.unimined.transform.forge.internal.fg2.registry
 xyz.wagyourtail.unimined.transform.forge.internal.fg2.resources
 xyz.wagyourtail.unimined.transform.forge.internal.fg2.rt
+xyz.wagyourtail.unimined.transform.forge.internal.installer
 xyz.wagyourtail.unimined.transform.forge.internal.mcpconfig
 xyz.wagyourtail.unimined.transform.forge.internal.userdev
 xyz.wagyourtail.unimined.transform.forge.task

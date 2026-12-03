@@ -299,6 +299,21 @@
               </div>
             </div>
           </div>
+<a data-name="-2063526362%2FProperties%2F-2080664318" anchor-label="javaVersion" id="-2063526362%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="java-version.html"><span>java</span><wbr><span><span>Version</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2063526362%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="java-version.html">javaVersion</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Exact JVM version this run launches on — overrides the environment's <code class="lang-kotlin">requiredJavaVersion</code> floor for this run only. Production runs use it to pin the era-correct runtime: an exact toolchain pick, not a floor — <code class="lang-kotlin">javaVersion.set(8)</code> runs Java 8 even where the build JVM is newer. Unset = the env's derived floor (max of version-json javaVersion and the loader/user floor).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
 <a data-name="-596052514%2FProperties%2F-2080664318" anchor-label="jvmArgs" id="-596052514%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
           <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
             <div class="main-subrow keyValue ">
@@ -385,6 +400,21 @@
               <div>
                 <div class="title">
                   <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="main-class.html">mainClass</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Main-class override — defaults from launch metadata + mutators.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1324545352%2FProperties%2F-2080664318" anchor-label="modArtifact" id="1324545352%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="mod-artifact.html"><span>mod</span><wbr><span><span>Artifact</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1324545352%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">val </span><a href="mod-artifact.html">modArtifact</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.file/ConfigurableFileCollection///PointingToDeclaration/">ConfigurableFileCollection</span></div><div class="brief "><p class="paragraph">Replacement production mod artifact(s) for this run — when non-empty, these files substitute the default prod mod artifact as the mod content prod runs stage (or classpath, on folder-less loaders). The use: union/chimera artifacts — <code class="lang-kotlin">run.modArtifact.from(chimeraJar)</code> runs the merged multi-era artifact in production instead of the era-local jar.</p></div></div></div>
                 </div>
               </div>
             </div>
