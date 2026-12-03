@@ -340,6 +340,118 @@ class ApplyClassTweakerStepType : RemapStepType<ApplyClassTweakerStepSpec> {
         val writer = ClassWriter(reader, 0)
         var className = ""
         var classIsInterface = false
+
+        fun adjust(
+            access: Int,
+            type: ElementType,
+            changes: (ClassTweaker, Boolean) -> List<AccessElement>
+        ): Int {
+            val original = AccessFlag.of(type, access)
+            val flags = original.toMutableSet()
+            // interface methods can never carry ACC_FINAL — upstream's
+            // makeFinalIfPrivate exempts them entirely, and any other
+            // final-add would be illegal bytecode here regardless
+            fun List<AccessElement>.applicable() =
+                if (type == ElementType.METHOD && classIsInterface) {
+                    filter { !(it.type == AddRemove.ADD && it.value == AccessFlag.FINAL) }
+                } else this
+
+            /**
+             * UML's access-condition contract (see
+             * `InheritanceTree.applyAccessChanges`) is original-vs-evolving:
+             * predicates such as `+PRIVATE-STATIC` test the bytecode flags
+             * as scanned, while the mutations themselves accumulate in
+             * [flags]. Re-checking a condition inside [AccessElement.apply]
+             * after the public/protected widening has already removed
+             * PRIVATE would suppress the conditional FINAL marker.
+             */
+            fun apply(element: AccessElement) {
+                if (!element.condition.check(original)) return
+                AccessElement(element.type, element.value, AccessConditions.ALL).apply(flags)
+            }
+
+            for (tweaker in tweakers) {
+                for (element in changes(tweaker, false).applicable()) apply(element)
+            }
+            // dependency tweakers contribute only their transitive-*
+            // directives to the shared artifact (TransitiveOnlyFilter)
+            for (tweaker in depTweakers) {
+                for (element in changes(tweaker, true).applicable()) apply(element)
+            }
+            return AccessFlag.toInt(flags)
+        }
+
+        // NeoForge accesstransformers `privateChanged` parity (issue
+        // #220): when the tweaker widens a private method to
+        // non-private, same-class INVOKESPECIAL call sites must be
+        // virtualized — otherwise calls from inside the original class
+        // bypass subclass overrides. Streaming two-pass: scan once
+        // without code to find which private methods the tweakers
+        // actually widen (a directive can name an already-public
+        // method — no widening, no rewrite; constructors and statics
+        // never virtualize), then rewrite the call sites during the
+        // main pass. `adjust` is a pure function of the scanned flags,
+        // so the scan's result is exactly what the main pass emits.
+        val widenedPrivateMethods = mutableSetOf<String>()
+        reader.accept(object : ClassVisitor(Opcodes.ASM9) {
+            override fun visit(
+                version: Int, access: Int, name: String,
+                signature: String?, superName: String?, interfaces: Array<out String>?
+            ) {
+                className = name
+                classIsInterface = access and Opcodes.ACC_INTERFACE != 0
+            }
+
+            override fun visitMethod(
+                access: Int, name: String, descriptor: String,
+                signature: String?, exceptions: Array<out String>?
+            ): MethodVisitor? {
+                if (name != "<init>" &&
+                    access and Opcodes.ACC_PRIVATE != 0 &&
+                    access and Opcodes.ACC_STATIC == 0
+                ) {
+                    val adjusted = adjust(access, ElementType.METHOD) { t, d ->
+                        t.methodChanges(className, name, descriptor, d)
+                    }
+                    if (adjusted and Opcodes.ACC_PRIVATE == 0) {
+                        widenedPrivateMethods.add("$name\u0000$descriptor")
+                    }
+                }
+                return null
+            }
+        }, ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
+
+        /** rewrite-eligible same-class non-virtual target — the owner
+         *  must be this class itself (super-calls are deliberate
+         *  non-virtual dispatch) and the target a method this pass
+         *  widened from private. */
+        fun retarget(owner: String, name: String, desc: String): Boolean =
+            owner == className && "$name\u0000$desc" in widenedPrivateMethods
+
+        fun rewriteHandle(h: Handle): Handle {
+            if (h.tag != Opcodes.H_INVOKESPECIAL) return h
+            if (!retarget(h.owner, h.name, h.desc)) return h
+            return Handle(
+                if (classIsInterface) Opcodes.H_INVOKEINTERFACE else Opcodes.H_INVOKEVIRTUAL,
+                h.owner, h.name, h.desc, classIsInterface
+            )
+        }
+
+        fun rewriteConstant(cst: Any?): Any? = when (cst) {
+            is Handle -> rewriteHandle(cst)
+            is ConstantDynamic -> {
+                // condy state nests like indy state — handles inside its
+                // bootstrap args are the same method refs
+                val args = Array(cst.bootstrapMethodArgumentCount) {
+                    rewriteConstant(cst.getBootstrapMethodArgument(it))
+                }
+                ConstantDynamic(
+                    cst.name, cst.descriptor, rewriteHandle(cst.bootstrapMethod), *args
+                )
+            }
+            else -> cst
+        }
+
         reader.accept(object : ClassVisitor(Opcodes.ASM9, writer) {
 
             override fun visit(
@@ -417,10 +529,52 @@ class ApplyClassTweakerStepType : RemapStepType<ApplyClassTweakerStepSpec> {
                     methodsByName.add("$className\u0000$name")
                     methodsByDesc.add("$className\u0000$name\u0000$descriptor")
                 }
-                return super.visitMethod(
+                val mv = super.visitMethod(
                     adjust(access, ElementType.METHOD) { t, d -> t.methodChanges(className, name, descriptor, d) },
                     name, descriptor, signature, exceptions
                 )
+                if (widenedPrivateMethods.isEmpty()) return mv
+                // virtualize same-class call sites of widened-from-private
+                // methods — instruction opcode plus H_INVOKESPECIAL method
+                // handles in indy bootstrap state and ldc constants.
+                // invokespecial/invokevirtual share their stack shape, so
+                // frames survive the rewrite untouched
+                return object : MethodVisitor(Opcodes.ASM9, mv) {
+                    override fun visitMethodInsn(
+                        opcode: Int, owner: String, name: String,
+                        descriptor: String, isInterface: Boolean
+                    ) {
+                        if (opcode == Opcodes.INVOKESPECIAL && retarget(owner, name, descriptor)) {
+                            super.visitMethodInsn(
+                                if (classIsInterface) Opcodes.INVOKEINTERFACE else Opcodes.INVOKEVIRTUAL,
+                                owner, name, descriptor, classIsInterface
+                            )
+                        } else {
+                            super.visitMethodInsn(opcode, owner, name, descriptor, isInterface)
+                        }
+                    }
+
+                    override fun visitInvokeDynamicInsn(
+                        name: String, descriptor: String,
+                        bootstrapMethodHandle: Handle,
+                        vararg bootstrapMethodArguments: Any
+                    ) {
+                        super.visitInvokeDynamicInsn(
+                            name, descriptor, rewriteHandle(bootstrapMethodHandle),
+                            *Array(bootstrapMethodArguments.size) {
+                                rewriteConstant(bootstrapMethodArguments[it])!!
+                            }
+                        )
+                    }
+
+                    override fun visitLdcInsn(value: Any?) {
+                        super.visitLdcInsn(
+                            if (value is Handle || value is ConstantDynamic)
+                                rewriteConstant(value)!!
+                            else value
+                        )
+                    }
+                }
             }
 
             override fun visitField(
@@ -435,46 +589,6 @@ class ApplyClassTweakerStepType : RemapStepType<ApplyClassTweakerStepSpec> {
                     adjust(access, ElementType.FIELD) { t, d -> t.fieldChanges(className, name, descriptor, d) },
                     name, descriptor, signature, value
                 )
-            }
-
-            private fun adjust(
-                access: Int,
-                type: ElementType,
-                changes: (ClassTweaker, Boolean) -> List<AccessElement>
-            ): Int {
-                val original = AccessFlag.of(type, access)
-                val flags = original.toMutableSet()
-                // interface methods can never carry ACC_FINAL — upstream's
-                // makeFinalIfPrivate exempts them entirely, and any other
-                // final-add would be illegal bytecode here regardless
-                fun List<AccessElement>.applicable() =
-                    if (type == ElementType.METHOD && classIsInterface) {
-                        filter { !(it.type == AddRemove.ADD && it.value == AccessFlag.FINAL) }
-                    } else this
-
-                /**
-                 * UML's access-condition contract (see
-                 * `InheritanceTree.applyAccessChanges`) is original-vs-evolving:
-                 * predicates such as `+PRIVATE-STATIC` test the bytecode flags
-                 * as scanned, while the mutations themselves accumulate in
-                 * [flags]. Re-checking a condition inside [AccessElement.apply]
-                 * after the public/protected widening has already removed
-                 * PRIVATE would suppress the conditional FINAL marker.
-                 */
-                fun apply(element: AccessElement) {
-                    if (!element.condition.check(original)) return
-                    AccessElement(element.type, element.value, AccessConditions.ALL).apply(flags)
-                }
-
-                for (tweaker in tweakers) {
-                    for (element in changes(tweaker, false).applicable()) apply(element)
-                }
-                // dependency tweakers contribute only their transitive-*
-                // directives to the shared artifact (TransitiveOnlyFilter)
-                for (tweaker in depTweakers) {
-                    for (element in changes(tweaker, true).applicable()) apply(element)
-                }
-                return AccessFlag.toInt(flags)
             }
 
         }, 0)

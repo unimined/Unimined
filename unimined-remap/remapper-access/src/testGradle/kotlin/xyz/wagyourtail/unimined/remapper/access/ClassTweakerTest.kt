@@ -785,6 +785,302 @@ class ClassTweakerTest {
     @Test
     fun `apply is a no-op without tweaker files`() = Unit
 
+    // --- invokespecial virtualization (issue #220) ----------------------
+
+    private data class InvokeSite(
+        val opcode: Int, val owner: String, val name: String,
+        val desc: String, val itf: Boolean
+    )
+
+    /** Every method-invoke instruction inside [method] of the class. */
+    private fun invokeSites(bytes: ByteArray, method: String): List<InvokeSite> {
+        val sites = mutableListOf<InvokeSite>()
+        ClassReader(bytes).accept(object : org.objectweb.asm.ClassVisitor(Opcodes.ASM9) {
+            override fun visitMethod(
+                access: Int, name: String, descriptor: String,
+                signature: String?, exceptions: Array<out String>?
+            ): org.objectweb.asm.MethodVisitor? {
+                if (name != method) return null
+                return object : org.objectweb.asm.MethodVisitor(Opcodes.ASM9) {
+                    override fun visitMethodInsn(
+                        opcode: Int, owner: String, name2: String,
+                        descriptor2: String, isInterface: Boolean
+                    ) {
+                        sites.add(InvokeSite(opcode, owner, name2, descriptor2, isInterface))
+                    }
+                }
+            }
+        }, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
+        return sites
+    }
+
+    /** Every ldc constant inside [method] of the class. */
+    private fun ldcConstants(bytes: ByteArray, method: String): List<Any?> {
+        val constants = mutableListOf<Any?>()
+        ClassReader(bytes).accept(object : org.objectweb.asm.ClassVisitor(Opcodes.ASM9) {
+            override fun visitMethod(
+                access: Int, name: String, descriptor: String,
+                signature: String?, exceptions: Array<out String>?
+            ): org.objectweb.asm.MethodVisitor? {
+                if (name != method) return null
+                return object : org.objectweb.asm.MethodVisitor(Opcodes.ASM9) {
+                    override fun visitLdcInsn(value: Any?) {
+                        constants.add(value)
+                    }
+                }
+            }
+        }, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
+        return constants
+    }
+
+    /** Every invokedynamic (name, bsm, args) inside [method] of the class. */
+    private fun indySites(
+        bytes: ByteArray, method: String
+    ): List<Triple<String, org.objectweb.asm.Handle, List<Any?>>> {
+        val sites = mutableListOf<Triple<String, org.objectweb.asm.Handle, List<Any?>>>()
+        ClassReader(bytes).accept(object : org.objectweb.asm.ClassVisitor(Opcodes.ASM9) {
+            override fun visitMethod(
+                access: Int, name: String, descriptor: String,
+                signature: String?, exceptions: Array<out String>?
+            ): org.objectweb.asm.MethodVisitor? {
+                if (name != method) return null
+                return object : org.objectweb.asm.MethodVisitor(Opcodes.ASM9) {
+                    override fun visitInvokeDynamicInsn(
+                        name2: String, descriptor2: String,
+                        bootstrapMethodHandle: org.objectweb.asm.Handle,
+                        vararg bootstrapMethodArguments: Any
+                    ) {
+                        sites.add(Triple(name2, bootstrapMethodHandle, bootstrapMethodArguments.toList()))
+                    }
+                }
+            }
+        }, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
+        return sites
+    }
+
+    /**
+     * A class with a `hidden ()V` method at [hiddenAccess] plus a
+     * public `caller ()V` whose body is [callerBody] — pre-nestmate
+     * javac shape, where private self-calls compile to invokespecial.
+     */
+    private fun writeInvokerClass(
+        className: String = "a/b/C",
+        classAccess: Int = Opcodes.ACC_SUPER,
+        superName: String = "java/lang/Object",
+        hiddenAccess: Int = Opcodes.ACC_PRIVATE,
+        callerBody: org.objectweb.asm.MethodVisitor.(owner: String) -> Unit = { owner ->
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, owner, "hidden", "()V", false)
+            visitInsn(Opcodes.RETURN)
+        }
+    ): ByteArray {
+        val writer = ClassWriter(0)
+        writer.visit(Opcodes.V17, classAccess, className, null, superName, null)
+        val hidden = writer.visitMethod(hiddenAccess, "hidden", "()V", null, null)
+        hidden.visitCode()
+        hidden.visitInsn(Opcodes.RETURN)
+        hidden.visitMaxs(0, 1)
+        hidden.visitEnd()
+        val caller = writer.visitMethod(Opcodes.ACC_PUBLIC, "caller", "()V", null, null)
+        caller.visitCode()
+        caller.callerBody(className)
+        caller.visitMaxs(8, 2)
+        caller.visitEnd()
+        writer.visitEnd()
+        return writer.toByteArray()
+    }
+
+    private fun atTargeting(text: String) = ClassTweaker.parse(
+        "accesstransformer.cfg", text, mapOf("source" to "named")
+    )
+
+    @Test
+    fun `at widening a private method virtualizes same-class invokespecial`() {
+        // NeoForge accesstransformers `privateChanged` parity — without
+        // the rewrite, calls from inside the original class bypass
+        // subclass overrides of the widened method
+        val out = apply(writeInvokerClass(), own = listOf(atTargeting("public a/b/C hidden()V\n")))
+        val site = invokeSites(out, "caller").single { it.name == "hidden" }
+        assertEquals(Opcodes.INVOKEVIRTUAL, site.opcode,
+            "same-class invokespecial to a widened private method must virtualize")
+        assertEquals("a/b/C", site.owner)
+        assertFalse(site.itf)
+    }
+
+    @Test
+    fun `aw widening a private method also virtualizes invokespecial`() {
+        // AWs additionally mark the widened method final — invokevirtual
+        // to a final method is the javac-consistent form regardless
+        val aw = ClassTweaker.parse(
+            "mod.accesswidener",
+            "accessWidener\tv2\tnamed\n" +
+                    "accessible\tmethod\ta/b/C\thidden\t()V"
+        )
+        val out = apply(writeInvokerClass(), own = listOf(aw))
+        val site = invokeSites(out, "caller").single { it.name == "hidden" }
+        assertEquals(Opcodes.INVOKEVIRTUAL, site.opcode)
+    }
+
+    @Test
+    fun `invokespecial to a still-private method is not rewritten`() {
+        val out = apply(writeInvokerClass(), own = listOf(atTargeting("public a/b/C other()V\n")))
+        val site = invokeSites(out, "caller").single { it.name == "hidden" }
+        assertEquals(Opcodes.INVOKESPECIAL, site.opcode,
+            "methods the tweaker does not widen must keep direct dispatch")
+    }
+
+    @Test
+    fun `invokespecial to an already-public method is not rewritten`() {
+        // only methods the tweaker itself widened from private
+        // virtualize — non-javac input can carry deliberately non-virtual
+        // same-class invokespecial to a non-private method, and the
+        // tweaker never changed that method's dispatch semantics
+        val out = apply(
+            writeInvokerClass(hiddenAccess = Opcodes.ACC_PUBLIC),
+            own = listOf(atTargeting("public a/b/C hidden()V\n"))
+        )
+        val site = invokeSites(out, "caller").single { it.name == "hidden" }
+        assertEquals(Opcodes.INVOKESPECIAL, site.opcode)
+    }
+
+    @Test
+    fun `super-call invokespecial is never rewritten`() {
+        val out = apply(
+            writeInvokerClass(
+                superName = "a/b/S",
+                callerBody = {
+                    visitVarInsn(Opcodes.ALOAD, 0)
+                    visitMethodInsn(Opcodes.INVOKESPECIAL, "a/b/S", "hidden", "()V", false)
+                    visitInsn(Opcodes.RETURN)
+                }
+            ),
+            own = listOf(atTargeting("public a/b/C hidden()V\n"))
+        )
+        val site = invokeSites(out, "caller").single { it.name == "hidden" }
+        assertEquals(Opcodes.INVOKESPECIAL, site.opcode,
+            "super-calls are deliberate non-virtual dispatch even when" +
+                    " the same-named own method widened")
+    }
+
+    @Test
+    fun `constructor invokespecial is never rewritten`() {
+        val writer = ClassWriter(0)
+        writer.visit(Opcodes.V17, Opcodes.ACC_SUPER, "a/b/C", null, "java/lang/Object", null)
+        val ctor = writer.visitMethod(Opcodes.ACC_PRIVATE, "<init>", "()V", null, null)
+        ctor.visitCode()
+        ctor.visitVarInsn(Opcodes.ALOAD, 0)
+        ctor.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        ctor.visitInsn(Opcodes.RETURN)
+        ctor.visitMaxs(1, 1)
+        ctor.visitEnd()
+        // chaining ctor — this() calls must stay invokespecial even when
+        // the target ctor is widened (ctors never virtualize)
+        val chain = writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null)
+        chain.visitCode()
+        chain.visitVarInsn(Opcodes.ALOAD, 0)
+        chain.visitMethodInsn(Opcodes.INVOKESPECIAL, "a/b/C", "<init>", "()V", false)
+        chain.visitInsn(Opcodes.RETURN)
+        chain.visitMaxs(1, 2)
+        chain.visitEnd()
+        writer.visitEnd()
+
+        val out = apply(writer.toByteArray(), own = listOf(atTargeting("public a/b/C <init>()V\n")))
+        val sites = invokeSites(out, "<init>").filter { it.owner == "a/b/C" }
+        assertTrue(sites.isNotEmpty())
+        assertTrue(sites.all { it.opcode == Opcodes.INVOKESPECIAL },
+            "constructor calls must stay invokespecial")
+    }
+
+    @Test
+    fun `interface hosts rewrite to invokeinterface`() {
+        val out = apply(
+            writeInvokerClass(
+                className = "a/b/I",
+                classAccess = Opcodes.ACC_INTERFACE or Opcodes.ACC_ABSTRACT,
+                callerBody = { owner ->
+                    visitVarInsn(Opcodes.ALOAD, 0)
+                    visitMethodInsn(Opcodes.INVOKESPECIAL, owner, "hidden", "()V", true)
+                    visitInsn(Opcodes.RETURN)
+                }
+            ),
+            own = listOf(atTargeting("public a/b/I hidden()V\n"))
+        )
+        val site = invokeSites(out, "caller").single { it.name == "hidden" }
+        assertEquals(Opcodes.INVOKEINTERFACE, site.opcode,
+            "interface hosts must use the interface call form")
+        assertTrue(site.itf)
+    }
+
+    @Test
+    fun `invokespecial method handles in ldc constants are virtualized`() {
+        val out = apply(
+            writeInvokerClass(
+                callerBody = { owner ->
+                    visitLdcInsn(org.objectweb.asm.Handle(
+                        Opcodes.H_INVOKESPECIAL, owner, "hidden", "()V", false))
+                    visitInsn(Opcodes.POP)
+                    visitInsn(Opcodes.RETURN)
+                }
+            ),
+            own = listOf(atTargeting("public a/b/C hidden()V\n"))
+        )
+        val handle = ldcConstants(out, "caller")
+            .filterIsInstance<org.objectweb.asm.Handle>().single()
+        assertEquals(Opcodes.H_INVOKEVIRTUAL, handle.tag)
+        assertEquals("a/b/C", handle.owner)
+        assertEquals("hidden", handle.name)
+    }
+
+    @Test
+    fun `invokespecial handles in indy bootstrap args are virtualized`() {
+        // lambda-metafactory shape: static bootstrap, the impl handle in
+        // the args — only the arg may rewrite, the bootstrap stays
+        val bsm = org.objectweb.asm.Handle(
+            Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+            "(Ljava/lang/invoke/MethodHandles\$Lookup;Ljava/lang/String;" +
+                    "Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;" +
+                    "Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)" +
+                    "Ljava/lang/invoke/CallSite;", false
+        )
+        val out = apply(
+            writeInvokerClass(
+                callerBody = { owner ->
+                    visitInvokeDynamicInsn(
+                        "run", "()V", bsm,
+                        org.objectweb.asm.Handle(
+                            Opcodes.H_INVOKESPECIAL, owner, "hidden", "()V", false)
+                    )
+                    visitInsn(Opcodes.RETURN)
+                }
+            ),
+            own = listOf(atTargeting("public a/b/C hidden()V\n"))
+        )
+        val (_, outBsm, args) = indySites(out, "caller").single()
+        assertEquals(Opcodes.H_INVOKESTATIC, outBsm.tag,
+            "the bootstrap handle itself does not target a widened method")
+        val impl = args.filterIsInstance<org.objectweb.asm.Handle>().single()
+        assertEquals(Opcodes.H_INVOKEVIRTUAL, impl.tag)
+    }
+
+    @Test
+    fun `indy bootstrap method handle itself is virtualized when widened`() {
+        val out = apply(
+            writeInvokerClass(
+                callerBody = { owner ->
+                    visitInvokeDynamicInsn(
+                        "call", "()V",
+                        org.objectweb.asm.Handle(
+                            Opcodes.H_INVOKESPECIAL, owner, "hidden", "()V", false)
+                    )
+                    visitInsn(Opcodes.RETURN)
+                }
+            ),
+            own = listOf(atTargeting("public a/b/C hidden()V\n"))
+        )
+        val (_, outBsm) = indySites(out, "caller").single()
+        assertEquals(Opcodes.H_INVOKEVIRTUAL, outBsm.tag)
+    }
+
     // --- `access { validate = true }` (spec `validate`) -----------------
 
     private val validateSpec = object : RemapSpec {
