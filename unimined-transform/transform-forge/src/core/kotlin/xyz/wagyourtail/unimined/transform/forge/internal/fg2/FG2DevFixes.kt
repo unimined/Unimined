@@ -54,6 +54,10 @@ object FG2DevFixes {
             "net/minecraftforge/fml/common/launcher/FMLTweaker.class",
             "cpw/mods/fml/common/launcher/FMLTweaker.class",
         ),
+        "xyz.wagyourtail.unimined.transform.forge.internal.fg2.deobf.DeobfTransformerTx" to listOf(
+            "cpw/mods/fml/common/asm/transformers/DeobfuscationTransformer.class",
+            "net/minecraftforge/fml/common/asm/transformers/DeobfuscationTransformer.class",
+        ),
         "xyz.wagyourtail.unimined.transform.forge.internal.fg2.deobf.DeobfRemapperTx" to listOf(
             "cpw/mods/fml/common/asm/transformers/deobf/FMLDeobfuscatingRemapper.class",
             "net/minecraftforge/fml/common/asm/transformers/deobf/FMLDeobfuscatingRemapper.class",
