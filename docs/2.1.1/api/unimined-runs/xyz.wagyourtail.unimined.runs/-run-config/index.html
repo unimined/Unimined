@@ -1,0 +1,749 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>RunConfig</title>
+<link href="../../../images/logo-icon.svg" rel="icon" type="image/svg"><script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async></script>
+<link href="../../../styles/style.css" rel="Stylesheet">
+<link href="../../../styles/main.css" rel="Stylesheet">
+<link href="../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../scripts/navigation-loader.js" async></script>
+<script type="text/javascript" src="../../../scripts/platform-content-handler.js" async></script>
+<script type="text/javascript" src="../../../scripts/main.js" defer></script>
+<script type="text/javascript" src="../../../scripts/prism.js" async></script>
+<script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer></script></head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+<a class="library-name--link" href="../../../index.html" tabindex="1">
+                    unimined
+            </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">2.1.1
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true" data-filter=":unimined-runs/main">jvm</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox" data-role="dropdown-toggle" aria-controls="platform-tags-listbox" aria-haspopup="listbox" aria-expanded="false" aria-label="Toggle source sets"></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":unimined-runs/main" data-filter=":unimined-runs/main">
+                                <span class="checkbox--icon"></span>
+                                jvm
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button" type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config="{&quot;defaultSize&quot;: 280, &quot;minSize&quot;: 200, &quot;maxSize&quot;: 400}">
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list" data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    unimined
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageids="unimined-runs::xyz.wagyourtail.unimined.runs/RunConfig///PointingToDeclaration//-2080664318">
+  <div class="breadcrumbs"><a href="../../index.html">unimined-runs</a><span class="delimiter">/</span><a href="../index.html">xyz.wagyourtail.unimined.runs</a><span class="delimiter">/</span><span class="current">RunConfig</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span>Run</span><wbr><span><span>Config</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">class </span><a href="index.html">RunConfig</a>&nbsp;<span><span class="token annotation builtin">@</span><span data-unresolved-link="javax.inject/Inject///PointingToDeclaration/"><span class="token annotation builtin">Inject</span></span>&nbsp;</span><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">name<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">objects<span class="token operator">: </span><span data-unresolved-link="org.gradle.api.model/ObjectFactory///PointingToDeclaration/">ObjectFactory</span><span class="token punctuation">, </span></span><span class="parameter ">providers<span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/ProviderFactory///PointingToDeclaration/">ProviderFactory</span></span></span><span class="token punctuation">)</span> : <span data-unresolved-link="org.gradle.api/Named///PointingToDeclaration/">Named</span></div><p class="paragraph">One named run configuration — materialized into a <code class="lang-kotlin">run&lt;Name&gt;</code> task. Un-set fields (main class, args, classpath, natives) default from the environment's launch plan at execution time.</p></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="CONSTRUCTOR">
+        <h2 class="tableheader">Constructors</h2>
+        <div class="table"><a data-name="565668075%2FConstructors%2F-2080664318" anchor-label="RunConfig" id="565668075%2FConstructors%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-togglable="CONSTRUCTOR" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-run-config.html"><span>Run</span><wbr><span><span>Config</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="565668075%2FConstructors%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="javax.inject/Inject///PointingToDeclaration/"><span class="token annotation builtin">Inject</span></span></div></div><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">name<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">objects<span class="token operator">: </span><span data-unresolved-link="org.gradle.api.model/ObjectFactory///PointingToDeclaration/">ObjectFactory</span><span class="token punctuation">, </span></span><span class="parameter ">providers<span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/ProviderFactory///PointingToDeclaration/">ProviderFactory</span></span></span><span class="token punctuation">)</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="1872256626%2FProperties%2F-2080664318" anchor-label="additionalRuntimeClasspath" id="1872256626%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="additional-runtime-classpath.html"><span>additional</span><wbr><span>Runtime</span><wbr><span><span>Classpath</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1872256626%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">val </span><a href="additional-runtime-classpath.html">additionalRuntimeClasspath</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.file/ConfigurableFileCollection///PointingToDeclaration/">ConfigurableFileCollection</span></div><div class="brief "><p class="paragraph">Extra classpath entries appended to this run's launch classpath — per-run libs/tools (loom/MDG run-dependency parity). For maven coordinates declare them on the <code class="lang-kotlin">run&lt;Name&gt;Dependencies</code> configuration instead.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1514676746%2FProperties%2F-2080664318" anchor-label="auth" id="-1514676746%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="auth.html"><span><span>auth</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1514676746%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">val </span><a href="auth.html">auth</a><span class="token operator">: </span><a href="../-auth-spec/index.html">AuthSpec</a></div><div class="brief "><p class="paragraph">Per-run auth — <code class="lang-kotlin">auth { microsoft() }</code> / <code class="lang-kotlin">offline(name)</code> / <code class="lang-kotlin">custom(provider)</code>. See <a href="../-auth-spec/index.html">AuthSpec</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="232439187%2FProperties%2F-2080664318" anchor-label="downloadAssets" id="232439187%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="download-assets.html"><span>download</span><wbr><span><span>Assets</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="232439187%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="download-assets.html">downloadAssets</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Download asset objects for the launch's asset index (default on).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1540247269%2FProperties%2F-2080664318" anchor-label="enabled" id="-1540247269%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="enabled.html"><span><span>enabled</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1540247269%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="enabled.html">enabled</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Opt this run out — the materialized <code class="lang-kotlin">run&lt;Name&gt;</code>/<code class="lang-kotlin">prepare*</code> tasks skip when false. Conventions to <code class="lang-kotlin">runs.enabled</code> (1.x task-level <code class="lang-kotlin">enabled</code> parity).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="835986185%2FProperties%2F-2080664318" anchor-label="environment" id="835986185%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="environment.html"><span><span>environment</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="835986185%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="environment.html">environment</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">The environment (<code class="lang-kotlin">SourceSet</code> name) this run launches.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1316347002%2FProperties%2F-2080664318" anchor-label="environmentVariables" id="1316347002%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="environment-variables.html"><span>environment</span><wbr><span><span>Variables</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1316347002%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="environment-variables.html">environmentVariables</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/MapProperty///PointingToDeclaration/">MapProperty</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Extra environment variables for the launched process.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-412704639%2FProperties%2F-2080664318" anchor-label="features" id="-412704639%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="features.html"><span><span>features</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-412704639%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="features.html">features</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/SetProperty///PointingToDeclaration/">SetProperty</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Rule features to enable (<code class="lang-kotlin">is_demo_user</code>, <code class="lang-kotlin">has_custom_resolution</code>).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="508400407%2FProperties%2F-2080664318" anchor-label="height" id="508400407%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="height.html"><span><span>height</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="508400407%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="height.html">height</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Optional window resolution forwarded as <code class="lang-kotlin">--height</code>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1855054373%2FProperties%2F-2080664318" anchor-label="ideConfigGenerated" id="-1855054373%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="ide-config-generated.html"><span>ide</span><wbr><span>Config</span><wbr><span><span>Generated</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1855054373%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="ide-config-generated.html">ideConfigGenerated</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph"><code class="lang-kotlin">false</code> suppresses this run's IDE run-configuration emission entirely — <code class="lang-kotlin">genIdeRuns</code>/<code class="lang-kotlin">genIdeaRuns</code>/<code class="lang-kotlin">genVsCodeRuns</code> skip it (loom <code class="lang-kotlin">ideConfigGenerated</code> parity).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="353370361%2FProperties%2F-2080664318" anchor-label="ideFolderName" id="353370361%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="ide-folder-name.html"><span>ide</span><wbr><span>Folder</span><wbr><span><span>Name</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="353370361%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="ide-folder-name.html">ideFolderName</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">IDE-side folder/group label for this run's configuration — honored by emitters that support grouping.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="800471687%2FProperties%2F-2080664318" anchor-label="ideName" id="800471687%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="ide-name.html"><span>ide</span><wbr><span><span>Name</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="800471687%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="ide-name.html">ideName</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">IDE run-configuration display/file name — defaults to the run name (loom/MDG <code class="lang-kotlin">ideName</code> parity).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="222814510%2FProperties%2F-2080664318" anchor-label="javaagents" id="222814510%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="javaagents.html"><span><span>javaagents</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="222814510%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="javaagents.html">javaagents</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.file/ConfigurableFileCollection///PointingToDeclaration/">ConfigurableFileCollection</span></div><div class="brief "><p class="paragraph">Java agent jars attached to the launch — each renders as <code class="lang-kotlin">-javaagent:&lt;path&gt;</code> ahead of <a href="jvm-args.html">jvmArgs</a>. File-collection typed so task-produced agents can be wired with dependencies.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-2063526362%2FProperties%2F-2080664318" anchor-label="javaVersion" id="-2063526362%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="java-version.html"><span>java</span><wbr><span><span>Version</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2063526362%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="java-version.html">javaVersion</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Exact JVM version this run launches on — overrides the environment's <code class="lang-kotlin">requiredJavaVersion</code> floor for this run only. Production runs use it to pin the era-correct runtime: an exact toolchain pick, not a floor — <code class="lang-kotlin">javaVersion.set(8)</code> runs Java 8 even where the build JVM is newer. Unset = the env's derived floor (max of version-json javaVersion and the loader/user floor).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-596052514%2FProperties%2F-2080664318" anchor-label="jvmArgs" id="-596052514%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="jvm-args.html"><span>jvm</span><wbr><span><span>Args</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-596052514%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="jvm-args.html">jvmArgs</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/ListProperty///PointingToDeclaration/">ListProperty</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Extra JVM args appended after the version document's.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1086499176%2FProperties%2F-2080664318" anchor-label="launchProperties" id="-1086499176%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="launch-properties.html"><span>launch</span><wbr><span><span>Properties</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1086499176%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="launch-properties.html">launchProperties</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/MapProperty///PointingToDeclaration/">MapProperty</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph"><code class="lang-kotlin">${key}</code> substitution values applied to <code class="lang-kotlin">jvmArgs</code>/<code class="lang-kotlin">programArgs</code>/ <code class="lang-kotlin">systemProperties</code>/<code class="lang-kotlin">environmentVariables</code> at launch — 1.x <code class="lang-kotlin">RunConfig.setProperty</code> parity. Entries merge over the environment-level defaults (<code class="lang-kotlin">game_directory</code>, <code class="lang-kotlin">natives_directory</code>, <code class="lang-kotlin">assets_root</code>, <code class="lang-kotlin">version_type</code>, ...) and over transform-mutator keys (forge's <code class="lang-kotlin">modules</code>, <code class="lang-kotlin">minecraft_classpath_file</code>, ...), so an explicit user entry wins. Unknown <code class="lang-kotlin">${key}</code> placeholders warn and substitute <code class="lang-kotlin">""</code>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1182014280%2FProperties%2F-2080664318" anchor-label="loadedMods" id="1182014280%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="loaded-mods.html"><span>loaded</span><wbr><span><span>Mods</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1182014280%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="loaded-mods.html">loadedMods</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/SetProperty///PointingToDeclaration/">SetProperty</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Names of the environment's <code class="lang-kotlin">mods { "&lt;id&gt;" { } }</code> groups this run loads — their source-set outputs and <code class="lang-kotlin">modFiles</code> join the launch classpath, and the groups serialize for loaders that group classpath entries by mod (<code class="lang-kotlin">fabric.classPathGroups</code> on fabric-family, <code class="lang-kotlin">MOD_CLASSES</code> entries on forge-family — Loom <code class="lang-kotlin">mods {}</code> / NFRT parity). Empty (the convention) loads every declared group.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2070769791%2FProperties%2F-2080664318" anchor-label="loggingConfigFile" id="2070769791%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="logging-config-file.html"><span>logging</span><wbr><span>Config</span><wbr><span><span>File</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2070769791%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="logging-config-file.html">loggingConfigFile</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.file/RegularFileProperty///PointingToDeclaration/">RegularFileProperty</span></div><div class="brief "><p class="paragraph">Explicit log4j2 config file — takes precedence over the <code class="lang-kotlin">logLevel</code>-generated default.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1339689090%2FProperties%2F-2080664318" anchor-label="logLevel" id="-1339689090%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="log-level.html"><span>log</span><wbr><span><span>Level</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1339689090%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="log-level.html">logLevel</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Root log level for a generated log4j2 dev config — <code class="lang-kotlin">logLevel.set("DEBUG")</code> materializes a <code class="lang-kotlin">log4j2.xml</code> under the task's temp dir and passes <code class="lang-kotlin">-Dlog4j.configurationFile</code> (loom dev-log parity). Ignored when <a href="logging-config-file.html">loggingConfigFile</a> is set.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-25668835%2FProperties%2F-2080664318" anchor-label="mainClass" id="-25668835%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="main-class.html"><span>main</span><wbr><span><span>Class</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-25668835%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="main-class.html">mainClass</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Main-class override — defaults from launch metadata + mutators.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1324545352%2FProperties%2F-2080664318" anchor-label="modArtifact" id="1324545352%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="mod-artifact.html"><span>mod</span><wbr><span><span>Artifact</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1324545352%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">val </span><a href="mod-artifact.html">modArtifact</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.file/ConfigurableFileCollection///PointingToDeclaration/">ConfigurableFileCollection</span></div><div class="brief "><p class="paragraph">Replacement production mod artifact(s) for this run — when non-empty, these files substitute the default prod mod artifact as the mod content prod runs stage (or classpath, on folder-less loaders). The use: union/chimera artifacts — <code class="lang-kotlin">run.modArtifact.from(chimeraJar)</code> runs the merged multi-era artifact in production instead of the era-local jar.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2105329911%2FProperties%2F-2080664318" anchor-label="modFolderFiles" id="2105329911%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="mod-folder-files.html"><span>mod</span><wbr><span>Folder</span><wbr><span><span>Files</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2105329911%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">val </span><a href="mod-folder-files.html">modFolderFiles</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.file/ConfigurableFileCollection///PointingToDeclaration/">ConfigurableFileCollection</span></div><div class="brief "><p class="paragraph">Extra mod jars staged into this run's mod folder by <code class="lang-kotlin">prepare&lt;Name&gt;</code> — loaders whose descriptor declares the <code class="lang-kotlin">modsDir</code> capability copy mod jars into <code class="lang-kotlin">runDir/&lt;dir&gt;</code> (<code class="lang-kotlin">mods/</code> on forge/conversion-family, <code class="lang-kotlin">plugins/</code> on bukkit). Files are copied verbatim — never remapped — and are NOT placed on the launch classpath: the loader's own folder discovery is what loads them. Use for jars that must run under the loader's classloader instead of the system one — e.g. a ModLauncher <code class="lang-kotlin">ITransformationService</code> carrier (mixin-engine coremods) whose service-loading/classloader assumptions break on <code class="lang-kotlin">-cp</code>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1471051379%2FProperties%2F-2080664318" anchor-label="name" id="1471051379%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="name.html"><span><span>name</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1471051379%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">val </span><a href="name.html">name</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="418941735%2FProperties%2F-2080664318" anchor-label="prod" id="418941735%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="prod.html"><span><span>prod</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="418941735%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="prod.html">prod</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Launch against the production-namespace classpath (the compiled/remapped mod jar + <code class="lang-kotlin">*Remapped</code> mod views + the raw MC artifact) instead of the dev classpath — 1.x <code class="lang-kotlin">runObfClient</code>/<code class="lang-kotlin">runObfServer</code> parity. Default false.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1932891301%2FProperties%2F-2080664318" anchor-label="programArgs" id="-1932891301%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="program-args.html"><span>program</span><wbr><span><span>Args</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1932891301%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="program-args.html">programArgs</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/ListProperty///PointingToDeclaration/">ListProperty</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Extra program args appended after the version document's.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1460891353%2FProperties%2F-2080664318" anchor-label="side" id="-1460891353%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="side.html"><span><span>side</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1460891353%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="side.html">side</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="../-run-side/index.html">RunSide</a><span class="token operator">&gt;</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1906435327%2FProperties%2F-2080664318" anchor-label="singleInstance" id="-1906435327%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="single-instance.html"><span>single</span><wbr><span><span>Instance</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1906435327%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="single-instance.html">singleInstance</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Mark this run's IDE configuration single-instance — IntelliJ refuses a second concurrent launch of the same config (<code class="lang-kotlin">singleton="true"</code>, NG <code class="lang-kotlin">singleInstance</code> parity). Currently honored by the IDEA emitter only; no effect on <code class="lang-kotlin">run&lt;Name&gt;</code> task execution.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1953836916%2FProperties%2F-2080664318" anchor-label="stdin" id="1953836916%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="stdin.html"><span><span>stdin</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1953836916%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="stdin.html">stdin</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Data piped to the launched process's stdin. For dedicated servers, console commands read from stdin queue until the server ticks — so <code class="lang-kotlin">stdin.set("stop\n")</code> boots the server and auto-stops it right after "Done" (test/smoke-launch automation).</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-454650212%2FProperties%2F-2080664318" anchor-label="systemProperties" id="-454650212%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="system-properties.html"><span>system</span><wbr><span><span>Properties</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-454650212%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="system-properties.html">systemProperties</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/MapProperty///PointingToDeclaration/">MapProperty</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph"><code class="lang-kotlin">-D</code> JVM system properties — the typed alternative to raw <code class="lang-kotlin">jvmArgs.add("-Dk=v")</code> (loom/MDG <code class="lang-kotlin">systemProperties</code> parity). Rendered ahead of <code class="lang-kotlin">jvmArgs</code>, so an explicit <code class="lang-kotlin">-D</code> there still wins. Distinct from <a href="environment-variables.html">environmentVariables</a>, which sets process env.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1894140764%2FProperties%2F-2080664318" anchor-label="type" id="-1894140764%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="type.html"><span><span>type</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1894140764%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="type.html">type</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Loader run-config key this run resolves against — the <code class="lang-kotlin">runs.&lt;type&gt;</code> entry in forge userdev-style profiles (<code class="lang-kotlin">client</code>, <code class="lang-kotlin">server</code>, <code class="lang-kotlin">data</code>, <code class="lang-kotlin">junit</code>, <code class="lang-kotlin">gameTestServer</code>...). Defaults to the run's name; set it to bind a differently-named run to a declared loader run shape: <code class="lang-kotlin">runs.named("myDatagen") { type.set("data") }</code>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1315016360%2FProperties%2F-2080664318" anchor-label="unitTest" id="1315016360%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="unit-test.html"><span>unit</span><wbr><span><span>Test</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1315016360%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="unit-test.html">unitTest</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Mark this run as a JUnit test run — materializes a Gradle <code class="lang-kotlin">Test</code> task (<code class="lang-kotlin">test&lt;Name&gt;</code>) alongside <code class="lang-kotlin">run&lt;Name&gt;</code>: JUnit-platform discovery replaces the normal main-class launch, and the loader's launch config rides an args-file exposed via the <code class="lang-kotlin">fml.junit.argsfile</code> system property (NG <code class="lang-kotlin">isJUnit</code>/<code class="lang-kotlin">unitTest</code> parity). Conventions to <code class="lang-kotlin">true</code> when <a href="type.html">type</a> is <code class="lang-kotlin">"junit"</code> on a loader whose descriptor declares the <code class="lang-kotlin">gametestJunit</code> capability; set explicitly on any other run.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1486212646%2FProperties%2F-2080664318" anchor-label="unitTestSources" id="-1486212646%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="unit-test-sources.html"><span>unit</span><wbr><span>Test</span><wbr><span><span>Sources</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1486212646%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">val </span><a href="unit-test-sources.html">unitTestSources</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api/DomainObjectSet///PointingToDeclaration/">DomainObjectSet</span><span class="token operator">&lt;</span><span data-unresolved-link="org.gradle.api.tasks/SourceSet///PointingToDeclaration/">SourceSet</span><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">SourceSets supplying test classes and classpath for an <a href="unit-test.html">unitTest</a> run — their <code class="lang-kotlin">output</code> lands on the test classpath and their <code class="lang-kotlin">output.classesDirs</code> become <code class="lang-kotlin">testClassesDirs</code> (NG <code class="lang-kotlin">unitTestSources</code> parity). Conventions to the <code class="lang-kotlin">test</code> source set when present.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1651693048%2FProperties%2F-2080664318" anchor-label="username" id="-1651693048%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="username.html"><span><span>username</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1651693048%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="username.html">username</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Offline-mode player name — back-compat shorthand feeding <code class="lang-kotlin">auth.username</code>'s convention; <code class="lang-kotlin">auth { offline(it) }</code> is the typed form.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="471650806%2FProperties%2F-2080664318" anchor-label="width" id="471650806%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="width.html"><span><span>width</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="471650806%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="width.html">width</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Optional window resolution forwarded as <code class="lang-kotlin">--width</code>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="742778466%2FProperties%2F-2080664318" anchor-label="workingDirectory" id="742778466%2FProperties%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="working-directory.html"><span>working</span><wbr><span><span>Directory</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="742778466%2FProperties%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">val </span><a href="working-directory.html">workingDirectory</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Working directory — defaults to <code class="lang-kotlin">run/&lt;environment&gt;-&lt;name&gt;</code>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="-1635112935%2FFunctions%2F-2080664318" anchor-label="auth" id="-1635112935%2FFunctions%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="auth.html"><span><span>auth</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1635112935%2FFunctions%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="auth.html"><span class="token function">auth</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span><span class="token annotation builtin">@</span><span data-unresolved-link="groovy.lang/DelegatesTo///PointingToDeclaration/"><span class="token annotation builtin">DelegatesTo</span></span><span class="token punctuation">(</span><span>value<span class="token operator"> = </span><a href="../-auth-spec/index.html">AuthSpec::class</a><span class="token punctuation">, </span></span><wbr><span>strategy<span class="token operator"> = </span><span class="breakable-word"><span class="token constant">1</span></span></span><wbr><span class="token punctuation">)</span>&nbsp;</span>action<span class="token operator">: </span><span data-unresolved-link="groovy.lang/Closure///PointingToDeclaration/">Closure</span><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Groovy DSL overload — <code class="lang-kotlin">auth { microsoft() }</code> on one run.</p></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="auth.html"><span class="token function">auth</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">action<span class="token operator">: </span><span data-unresolved-link="org.gradle.api/Action///PointingToDeclaration/">Action</span><span class="token operator">&lt;</span><a href="../-auth-spec/index.html">AuthSpec</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Configure this run's <a href="auth.html">auth</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1411830883%2FFunctions%2F-2080664318" anchor-label="beforeRun" id="1411830883%2FFunctions%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="before-run.html"><span>before</span><wbr><span><span>Run</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1411830883%2FFunctions%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="before-run.html"><span class="token function">beforeRun</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span><span class="token annotation builtin">@</span><span data-unresolved-link="groovy.lang/DelegatesTo///PointingToDeclaration/"><span class="token annotation builtin">DelegatesTo</span></span><span class="token punctuation">(</span><span>value<span class="token operator"> = </span><span data-unresolved-link="org.gradle.api/Task///PointingToDeclaration/">Task::class</span><span class="token punctuation">, </span></span><wbr><span>strategy<span class="token operator"> = </span><span class="breakable-word"><span class="token constant">1</span></span></span><wbr><span class="token punctuation">)</span>&nbsp;</span>action<span class="token operator">: </span><span data-unresolved-link="groovy.lang/Closure///PointingToDeclaration/">Closure</span><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Groovy DSL twin of <a href="before-run.html">beforeRun</a>.</p></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="before-run.html"><span class="token function">beforeRun</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">action<span class="token operator">: </span><span data-unresolved-link="org.gradle.api/Action///PointingToDeclaration/">Action</span><span class="token operator">&lt;</span><span data-unresolved-link="org.gradle.api/Task///PointingToDeclaration/">Task</span><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Register an ad-hoc <code class="lang-kotlin">preRun&lt;Name&gt;&lt;i&gt;</code> task configured by <a href="before-run.html">action</a> and run it before this run.</p></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="before-run.html"><span class="token function">beforeRun</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">task<span class="token operator">: </span><span data-unresolved-link="org.gradle.api.tasks/TaskProvider///PointingToDeclaration/">TaskProvider</span><span class="token operator">&lt;</span><span class="token operator">*</span><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Depend on <a href="before-run.html">task</a> before this run — <code class="lang-kotlin">beforeRun(preBuildTask)</code> adds <code class="lang-kotlin">run&lt;Name&gt;.dependsOn(task)</code>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-703243659%2FFunctions%2F-2080664318" anchor-label="from" id="-703243659%2FFunctions%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="from.html"><span><span>from</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-703243659%2FFunctions%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="from.html"><span class="token function">from</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">other<span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Provider///PointingToDeclaration/">Provider</span><span class="token operator">&lt;</span><a href="index.html">RunConfig</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph"><code class="lang-kotlin">from(runs.named("client"))</code> — each property flat-mapped lazily, so the source run doesn't need to exist yet. Copies the same fields as the <a href="index.html">RunConfig</a> overload of <a href="from.html">from</a>; <code class="lang-kotlin">beforeRun</code> contributions are not inherited — re-declare them on the derived run.</p></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="from.html"><span class="token function">from</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">other<span class="token operator">: </span><a href="index.html">RunConfig</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Copy another run's spec into this one — every property is wired as a <i>convention</i> off the source's provider, so explicit sets on this run still win and un-configured fields follow the source (including mutations made after <code class="lang-kotlin">from</code> runs — copy is lazy, not a snapshot). <code class="lang-kotlin">name</code> is never copied.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1046253915%2FFunctions%2F-2080664318" anchor-label="getName" id="1046253915%2FFunctions%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="get-name.html"><span>get</span><wbr><span><span>Name</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1046253915%2FFunctions%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="get-name.html"><span class="token function">getName</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="2045013526%2FFunctions%2F-2080664318" anchor-label="loadedMods" id="2045013526%2FFunctions%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="loaded-mods.html"><span>loaded</span><wbr><span><span>Mods</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="2045013526%2FFunctions%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="loaded-mods.html"><span class="token function">loadedMods</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">vararg </span>names<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Select which declared <code class="lang-kotlin">mods {}</code> groups this run loads.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1276067905%2FFunctions%2F-2080664318" anchor-label="setProperty" id="-1276067905%2FFunctions%2F-2080664318" data-filterable-set=":unimined-runs/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-runs/main" data-filterable-set=":unimined-runs/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="set-property.html"><span>set</span><wbr><span><span>Property</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1276067905%2FFunctions%2F-2080664318"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-runs/main"><div class="symbol monospace"><span class="token keyword">fun </span><a href="set-property.html"><span class="token function">setProperty</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">key<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter "><span><span class="token annotation builtin">@</span><span data-unresolved-link="groovy.lang/DelegatesTo///PointingToDeclaration/"><span class="token annotation builtin">DelegatesTo</span></span><span class="token punctuation">(</span><span>value<span class="token operator"> = </span><a href="index.html">RunConfig::class</a><span class="token punctuation">, </span></span><wbr><span>strategy<span class="token operator"> = </span><span class="breakable-word"><span class="token constant">1</span></span></span><wbr><span class="token punctuation">)</span>&nbsp;</span>value<span class="token operator">: </span><span data-unresolved-link="groovy.lang/Closure///PointingToDeclaration/">Closure</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Groovy lazy variant — <code class="lang-kotlin">setProperty("name") { expr }</code> delegates to this run config and evaluates at launch.</p></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="set-property.html"><span class="token function">setProperty</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">key<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">value<span class="token operator">: </span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Lazy supplier variant — 1.x's <code class="lang-kotlin">() -&gt; String</code> storage shape; evaluated at launch (task-input time).</p></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="set-property.html"><span class="token function">setProperty</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">key<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">value<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Declare a <code class="lang-kotlin">${key}</code> substitution — <code class="lang-kotlin">programArgs.add("--user=\${name}")</code>.</p></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="set-property.html"><span class="token function">setProperty</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">key<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">value<span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Provider///PointingToDeclaration/">Provider</span><span class="token operator">&lt;</span><span class="token keyword">out </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Lazy variant — the provider resolves at launch, not configure time.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

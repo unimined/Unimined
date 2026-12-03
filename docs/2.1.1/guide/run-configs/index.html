@@ -1,0 +1,2274 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Unified Minecraft modding environment — modern and legacy">
+      
+      
+      
+        <link rel="canonical" href="https://wagyourtail.github.io/unimined/docs/latest/guide/run-configs/">
+      
+      
+        <link rel="prev" href="../products/">
+      
+      
+        <link rel="next" href="../auth/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Run Configs - Unimined Docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#run-configs" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Unimined Docs" class="md-header__button md-logo" aria-label="Unimined Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Unimined Docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Run Configs
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/wagyourtail/unimined" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Unimined Docs" class="md-nav__button md-logo" aria-label="Unimined Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Unimined Docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/wagyourtail/unimined" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-project/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    First Project
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/concepts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concepts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    unimined-cli
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../environments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environments
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../loaders/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Loaders
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mappings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mappings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependencies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dependencies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../remap-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Remap Pipeline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../transform-migrate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transform & Migrate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../products/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Products
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run Configs
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run Configs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#auto-registered-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Auto-registered runs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#production-mod-artifacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Production mod artifacts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reaching-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reaching runs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#runconfig-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RunConfig fields
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#argument-substitution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Argument substitution
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dev-time-manifest-attributes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dev-time manifest attributes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dry-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dry-run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifying-a-launch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verifying a launch
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Verifying a launch">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#interactive-passfail-survey" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interactive pass/fail survey
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#launch-scripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Launch scripts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#listing-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Listing runs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cache-maintenance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cache maintenance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ide-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IDE integration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#auth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Auth
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auth
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../datagen/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Datagen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gametest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gametests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../metadata/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mod Metadata
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../era-merge/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Era Merge Packaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multi-project/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multiple Source Sets & Projects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../publishing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Publishing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fork-dev/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fork Development
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../adapters/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adapters
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Adapters
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adapters/jvmdg/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JvmDowngrader
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adapters/modpublisher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ModPublisher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adapters/patchbase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PatchBase
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adapters/forgix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Forgix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adapters/stonecutter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stonecutter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adapters/expectplatform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ExpectPlatform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration-1x-to-2.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrating 1.x to 2.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#auto-registered-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Auto-registered runs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#production-mod-artifacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Production mod artifacts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reaching-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reaching runs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#runconfig-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RunConfig fields
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#argument-substitution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Argument substitution
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dev-time-manifest-attributes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dev-time manifest attributes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dry-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dry-run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifying-a-launch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verifying a launch
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Verifying a launch">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#interactive-passfail-survey" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interactive pass/fail survey
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#launch-scripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Launch scripts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#listing-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Listing runs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cache-maintenance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cache maintenance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ide-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IDE integration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#auth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Auth
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="run-configs">Run Configs<a class="headerlink" href="#run-configs" title="Permanent link">&para;</a></h1>
+<p><code>runs { }</code> is top-level. Every environment gets auto-registered run
+configurations, each materializing a <code>run&lt;Name&gt;</code> task plus IDE run
+configurations from <code>genIdeRuns</code>.</p>
+<h2 id="auto-registered-runs">Auto-registered runs<a class="headerlink" href="#auto-registered-runs" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Environment</th>
+<th>Runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>main</code></td>
+<td><code>client</code>, <code>server</code>, <code>prodClient</code>, <code>prodServer</code></td>
+</tr>
+<tr>
+<td><code>&lt;env&gt;</code></td>
+<td><code>&lt;env&gt;Client</code>, <code>&lt;env&gt;Server</code>, <code>&lt;env&gt;ProdClient</code>, <code>&lt;env&gt;ProdServer</code></td>
+</tr>
+<tr>
+<td>datagen envs</td>
+<td>the env's own name (e.g. <code>data</code> → <code>runData</code>)</td>
+</tr>
+<tr>
+<td>gametest envs</td>
+<td><code>&lt;env&gt;Client</code>/<code>&lt;env&gt;Server</code> plus <code>test</code>-task wiring</td>
+</tr>
+</tbody>
+</table>
+<p>Forge-family loaders (forge, lexforge, neoforge, cleanroom) also
+declare the userdev run types — <code>data</code>, <code>clientData</code>, <code>serverData</code>,
+<code>gameTestServer</code>, <code>junit</code> — which materialize as <code>runData</code>,
+<code>runGameTestServer</code>, … (<code>&lt;env&gt;Data</code> on non-main envs) with no
+<code>runs.create</code> needed. A run type the resolved profile doesn't
+declare launches the plain environment launch.</p>
+<p>The <code>prod*</code> variants launch against <code>minecraftProd</code> — Minecraft in
+the namespace shipped mod jars are remapped to — with your <code>remapJar</code>
+output and <em>direct</em> (un-remapped) mod dependencies: the
+shipped-runtime check (1.x <code>runObfClient</code>/<code>runObfServer</code> parity).
+Loader-runtime content rides the env's <code>minecraftLibraries</code> channel
+onto both dev and prod classpaths — the fabric-family loader jar, its
+embedded libraries, dep-declared installer libraries, and the
+relabeled <code>mappings/mappings.tiny</code> jar the loader's
+<code>MappingConfiguration</code> resolves the runtime namespace through.
+FG2-era forge is the exception: real production launches the shipped
+obf jar and lets <code>FMLDeobfTweaker</code> remap obf→searge at runtime, so
+<code>prodClient</code>/<code>prodServer</code> there resolve <code>minecraftRaw</code> plus the
+runtime-deobf flags instead of the pre-deobfed artifact.</p>
+<h2 id="production-mod-artifacts">Production mod artifacts<a class="headerlink" href="#production-mod-artifacts" title="Permanent link">&para;</a></h2>
+<p>Which jar a prod run launches with is resolved in order:</p>
+<ol>
+<li><strong>Explicit override</strong> — <code>run.modArtifact.from(...)</code> non-empty wins
+   unconditionally.</li>
+<li><strong>Chimera</strong> — when the environment carries runtime <code>compose</code> edges,
+   the era supports merged production artifacts, and the project
+   defines a <code>chimeraJar</code> assembly, prod runs the merged multi-era
+   artifact.</li>
+<li><strong>Era jar</strong> — otherwise the env's own <code>remap&lt;Env&gt;Jar</code> output.</li>
+</ol>
+<p>Compose content unions into the era jar either way, so the era jar is
+complete in itself; the chimera only adds <em>cross-era</em> merging, and only
+where the production runtime can consume it. FG2-era forge
+(≤ 1.12.2) is the structurally-merged-incapable case: there is no
+nested-jar mechanism and the runtime translation namespace is fixed to
+the shipped input jar, so a merged artifact can never carry correct
+content for more than one era — the wiring clears
+<code>supportsMergedProductionArtifacts</code> there automatically and compose
+edges do not imply the chimera.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">runs</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="n">named</span><span class="p">(</span><span class="s">"prodClient"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">        </span><span class="c1">// override: run the chimera explicitly, or any other assembly</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">        </span><span class="n">modArtifact</span><span class="p">.</span><span class="na">from</span><span class="p">(</span><span class="n">tasks</span><span class="p">.</span><span class="na">named</span><span class="p">(</span><span class="s">"chimeraJar"</span><span class="p">))</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">}</span>
+</code></pre></div>
+<p>Wire task outputs rather than plain files so task dependencies infer.
+Dev runs ignore <code>modArtifact</code> — dev always runs the compiled sourceSet
+output.</p>
+<h2 id="reaching-runs">Reaching runs<a class="headerlink" href="#reaching-runs" title="Permanent link">&para;</a></h2>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Kotlin <code>build.gradle.kts</code></label><label for="__tabbed_1_2">Groovy <code>build.gradle</code></label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">unimined</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="n">runs</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">        </span><span class="n">named</span><span class="p">(</span><span class="s">"client"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">           </span><span class="c1">// creates if absent</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">            </span><span class="n">jvmArgs</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="s">"-Xmx4G"</span><span class="p">)</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">        </span><span class="n">create</span><span class="p">(</span><span class="s">"ciClient"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">        </span><span class="c1">// a custom variant</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">            </span><span class="n">prod</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="kc">false</span><span class="p">)</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">        </span><span class="n">runs</span><span class="p">.</span><span class="na">configureEach</span><span class="w"> </span><span class="p">{</span><span class="w">        </span><span class="c1">// every run</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">            </span><span class="n">environmentVariables</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"MC_DEBUG"</span><span class="p">,</span><span class="w"> </span><span class="s">"1"</span><span class="p">)</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">        </span><span class="n">configFirst</span><span class="p">(</span><span class="s">"client"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">     </span><span class="c1">// applies before other config</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">            </span><span class="n">jvmArgs</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="s">"-Xms1G"</span><span class="p">)</span><span class="w">   </span><span class="c1">// (declare it first)</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">unimined</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="n">runs</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">        </span><span class="n">named</span><span class="o">(</span><span class="s2">"client"</span><span class="o">)</span><span class="w"> </span><span class="o">{</span><span class="w">           </span><span class="c1">// creates if absent</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">            </span><span class="n">jvmArgs</span><span class="o">.</span><span class="na">add</span><span class="o">(</span><span class="s2">"-Xmx4G"</span><span class="o">)</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">        </span><span class="o">}</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">        </span><span class="n">create</span><span class="o">(</span><span class="s2">"ciClient"</span><span class="o">)</span><span class="w"> </span><span class="o">{</span><span class="w">        </span><span class="c1">// a custom variant</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">            </span><span class="n">prod</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="kc">false</span><span class="o">)</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">        </span><span class="o">}</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">        </span><span class="n">runs</span><span class="o">.</span><span class="na">configureEach</span><span class="w"> </span><span class="o">{</span><span class="w">        </span><span class="c1">// every run</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">            </span><span class="n">environmentVariables</span><span class="o">.</span><span class="na">put</span><span class="o">(</span><span class="s2">"MC_DEBUG"</span><span class="o">,</span><span class="w"> </span><span class="s2">"1"</span><span class="o">)</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">        </span><span class="o">}</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">        </span><span class="n">configFirst</span><span class="o">(</span><span class="s2">"client"</span><span class="o">)</span><span class="w"> </span><span class="o">{</span><span class="w">     </span><span class="c1">// applies before other config</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">            </span><span class="n">jvmArgs</span><span class="o">.</span><span class="na">add</span><span class="o">(</span><span class="s2">"-Xms1G"</span><span class="o">)</span><span class="w">   </span><span class="c1">// (declare it first)</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">        </span><span class="o">}</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">    </span><span class="o">}</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="o">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p><code>configFirst</code> applies its action ahead of <code>named</code>/<code>create</code>/
+<code>configureEach</code>/<code>all</code> configuration of the same run — the 1.x hook
+for laying down values later blocks can override (plugins use it for
+defaults). Declare it before other configuration of the run: a
+<code>configFirst</code> issued after the run already configured applies
+immediately — after whatever already ran.</p>
+<p>Tasks are <code>run&lt;Name&gt;</code> — <code>gradle runClient</code>, <code>runProdServer</code>,
+<code>runFabricData</code>, …</p>
+<h2 id="runconfig-fields">RunConfig fields<a class="headerlink" href="#runconfig-fields" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>environment</code></td>
+<td>which env's classpath/dirs the run launches (convention: the env it was registered for)</td>
+</tr>
+<tr>
+<td><code>enabled</code></td>
+<td><code>false</code> = the <code>run&lt;Name&gt;</code> task exists but fails with a "disabled" message — gate runs on env/CI conditions</td>
+</tr>
+<tr>
+<td><code>beforeRun(task)</code> / <code>beforeRun { }</code></td>
+<td>task deps/actions wired ahead of launch (e.g. build a datapack first)</td>
+</tr>
+<tr>
+<td><code>side</code></td>
+<td><code>CLIENT</code>/<code>SERVER</code> — defaults from the run name</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td>loader run-config key (<code>runs.&lt;type&gt;</code> in forge userdev profiles) — defaults to the run name; set <code>type.set("data")</code> on a renamed run to bind the <code>data</code> launch shape</td>
+</tr>
+<tr>
+<td><code>prod</code></td>
+<td><code>true</code> = production-namespace MC artifact + remapped jar</td>
+</tr>
+<tr>
+<td><code>mainClass</code></td>
+<td>launch main class (loader-provided by default)</td>
+</tr>
+<tr>
+<td><code>jvmArgs</code> / <code>programArgs</code></td>
+<td>launch arguments</td>
+</tr>
+<tr>
+<td><code>javaagents</code></td>
+<td>file collection rendered as <code>-javaagent:</code> flags (unimined agents attach here — jarmod, expectplatform, CPL)</td>
+</tr>
+<tr>
+<td><code>environmentVariables</code></td>
+<td>process env</td>
+</tr>
+<tr>
+<td><code>systemProperties</code></td>
+<td><code>-D</code> JVM system properties — typed alternative to raw <code>jvmArgs</code> <code>-D</code> strings; rendered ahead of <code>jvmArgs</code> so an explicit <code>-D</code> there still wins</td>
+</tr>
+<tr>
+<td><code>launchProperties</code> / <code>setProperty(k, v)</code></td>
+<td><code>${key}</code> substitution values applied to args/jvmArgs/env at launch — <code>setProperty("user", "Dev")</code> then <code>programArgs.add("--username=\${user}")</code>. Lazy forms: <code>Provider</code>, <code>() -&gt; String</code>, and a Groovy closure; user keys win over env defaults and loader keys</td>
+</tr>
+<tr>
+<td><code>logLevel</code> / <code>loggingConfigFile</code></td>
+<td>root log level for a generated log4j2 dev config (<code>-Dlog4j.configurationFile</code> is added automatically), or an explicit config file that overrides it</td>
+</tr>
+<tr>
+<td><code>additionalRuntimeClasspath</code></td>
+<td>per-run classpath additions — files appended to this run's launch only; maven coords go on the <code>run&lt;Name&gt;Dependencies</code> configuration</td>
+</tr>
+<tr>
+<td><code>stdin</code></td>
+<td>piped into the launched process</td>
+</tr>
+<tr>
+<td><code>features</code></td>
+<td>version-json rule features (<code>is_demo_user</code>, <code>has_custom_resolution</code>)</td>
+</tr>
+<tr>
+<td><code>width</code>/<code>height</code></td>
+<td><code>--width</code>/<code>--height</code> args</td>
+</tr>
+<tr>
+<td><code>downloadAssets</code></td>
+<td>fetch assets before launching (default true)</td>
+</tr>
+<tr>
+<td><code>username</code></td>
+<td>offline-name shorthand bridging into <code>auth.username</code></td>
+</tr>
+<tr>
+<td><code>auth { }</code></td>
+<td>typed session spec — see <a href="../auth/">Auth</a></td>
+</tr>
+<tr>
+<td><code>ideName</code> / <code>ideFolderName</code></td>
+<td>IDE run-configuration display/file name (defaults to the run name) and an optional folder/group label</td>
+</tr>
+<tr>
+<td><code>ideConfigGenerated</code></td>
+<td><code>false</code> suppresses this run's IDE run-configuration emission — <code>genIdeRuns</code> skips it</td>
+</tr>
+<tr>
+<td><code>singleInstance</code></td>
+<td><code>true</code> marks the emitted IntelliJ configuration "single instance only" (<code>singleton="true"</code> — IDEA refuses a second concurrent launch); IDEA emitter only, no effect on <code>run&lt;Name&gt;</code> execution</td>
+</tr>
+<tr>
+<td><code>unitTest</code></td>
+<td>marks the run as a JUnit test run — a Gradle <code>Test</code> task (<code>test&lt;Name&gt;</code>) materializes alongside <code>run&lt;Name&gt;</code>; conventions to <code>true</code> for <code>junit</code>-typed runs on forge-family loaders (<code>gametestJunit</code> capability). The loader's program args ride an args-file in <code>fml.junit.argsfile</code>, jvm args an <code>@argfile</code></td>
+</tr>
+<tr>
+<td><code>unitTestSources</code></td>
+<td>source sets supplying test classes + classpath for a <code>unitTest</code> run — defaults to <code>test</code></td>
+</tr>
+<tr>
+<td><code>loadedMods</code></td>
+<td>which of the environment's <code>mods { "&lt;id&gt;" { } }</code> groups this run loads — <code>loadedMods("a", "b")</code> selects a subset; empty (default) loads all declared groups. Selected groups join the launch classpath and serialize into the loader's mod-grouping channel (<code>fabric.classPathGroups</code> / <code>MOD_CLASSES</code>)</td>
+</tr>
+<tr>
+<td><code>modFolderFiles</code></td>
+<td>extra mod jars staged verbatim into the run's mod folder by <code>prepare&lt;Name&gt;</code> — loaders declaring the <code>modsDir</code> capability copy them to <code>runDir/&lt;dir&gt;</code> (<code>mods/</code> on forge/conversion-family, <code>plugins/</code> on bukkit). Never remapped and never on the launch classpath — the loader's folder discovery loads them. For jars that must run under the loader's classloader (e.g. a ModLauncher <code>ITransformationService</code> carrier like mixin-engine coremods) rather than <code>-cp</code>. On classpath-discovery loaders this is the only staged content — the project jar and <code>*Direct</code> views already register through <code>ClasspathLocator</code>/<code>MOD_CLASSES</code> and a folder copy would double-register them</td>
+</tr>
+</tbody>
+</table>
+<h2 id="argument-substitution">Argument substitution<a class="headerlink" href="#argument-substitution" title="Permanent link">&para;</a></h2>
+<p>Loader capability templates and your own args support <code>${...}</code>
+launch-property substitution (game_directory, auth_*, classpath, …)
+plus <code>{modid}</code> — resolved against <code>mod { id }</code> at run time (e.g.
+fabric gametest's <code>-Dfabric.client.gametest.modid={modid}</code>). Declare
+your own keys with <code>setProperty</code> — they resolve lazily at launch and
+override the built-in/loader-supplied values for that run.</p>
+<h2 id="dev-time-manifest-attributes">Dev-time manifest attributes<a class="headerlink" href="#dev-time-manifest-attributes" title="Permanent link">&para;</a></h2>
+<p>Dev runs launch <em>exploded</em> output dirs, not a jar — but FML (modern
+<code>SecureJar</code> and legacy <code>CoreModManager</code>) parses <code>META-INF/MANIFEST.MF</code>
+inside classpath <strong>directories</strong>, so manifest attrs still apply.
+<code>gen&lt;Env&gt;ModMetadata</code> writes the emitted manifest body into
+generated resources (<code>build/generated/unimined/mod/&lt;env&gt;</code>), which the
+source set packs into the resources output — <code>runClient</code>/<code>runServer</code>
+classify the env's output with <code>FMLModType</code>, <code>MixinConfigs</code>, <code>FMLAT</code>,
+<code>TweakClass</code>, … exactly like the built jar. To test a non-<code>MOD</code>
+classification in dev, set <code>mod { loader("forge") { fmlModType("LANGPROVIDER") } }</code>
+— the attribute reaches both the dev classpath and the shipped jar
+from one declaration.</p>
+<p>Loader dev-mode flags are wired per-loader: fabric-family runs get
+<code>-Dloader.development=true</code>/<code>fabric.development</code> (and quilt's
+<code>loader.development</code>) from the env wiring; FoxLoader 1.x conversion
+runs get <code>-Dfoxloader.dev-mode=true</code> because their Minecraft artifact
+is pre-patched at build time — no run-config edits needed. Anything
+else is ordinary <code>jvmArgs</code>/<code>environmentVariables</code>.</p>
+<h2 id="dry-run">Dry-run<a class="headerlink" href="#dry-run" title="Permanent link">&para;</a></h2>
+<p><code>-Punimined.run.dryRun=true</code> prints the assembled launch (main class,
+args, classpath) instead of exec'ing — the quickest way to inspect
+what a run would do:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>./gradlew<span class="w"> </span>runClient<span class="w"> </span>-Punimined.run.dryRun<span class="o">=</span><span class="nb">true</span>
+</code></pre></div>
+<h2 id="verifying-a-launch">Verifying a launch<a class="headerlink" href="#verifying-a-launch" title="Permanent link">&para;</a></h2>
+<p><code>-Punimined.run.verify=true</code> audits the assembled launch plan without
+starting a JVM and fails the task on violations a real launch would
+hit at class-load:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>./gradlew<span class="w"> </span>runFabricProdClient<span class="w"> </span>-Punimined.run.verify<span class="o">=</span><span class="nb">true</span>
+</code></pre></div>
+<p>Checks: every classpath entry exists on disk, the resolved main class
+is present on the classpath, loader-required resources are present
+(<code>mappings/mappings.tiny</code> when <code>fabric.gameMappingNamespace</code> is set —
+the fabric-family prod-namespace flag), javaagent jars exist, and the
+asset index is on disk. An empty plan prints an <code>OK</code> line; violations
+list as <code>FAIL</code> entries and fail the task, so it doubles as a CI gate.</p>
+<h3 id="interactive-passfail-survey">Interactive pass/fail survey<a class="headerlink" href="#interactive-passfail-survey" title="Permanent link">&para;</a></h3>
+<p><code>-Punimined.verify=true</code> is the human-verification counterpart to the
+static audit above: the game really launches, and when its process exits
+the run task prompts on the controlling terminal for <code>pass</code>, <code>fail</code>, or
+<code>skip</code> (the default is <code>pass</code> after a clean exit, <code>fail</code> after a nonzero
+one). Each run appends a row to <code>verification-results.md</code> in the project
+directory; a failure verdict can carry a one-line note.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>./gradlew<span class="w"> </span>runClient<span class="w"> </span>-Punimined.verify<span class="o">=</span><span class="nb">true</span>
+</code></pre></div>
+<p>The verdict is the task outcome: <code>fail</code> fails the task even when the
+game exited cleanly, while <code>pass</code> forgives a nonzero exit (useful for
+window-close quirks). <code>skip</code> and rows recorded as <code>unverified</code> — the
+fallback when no controlling terminal is available — defer to the
+process exit code. This is a manual matrix-pass harness, not a CI gate.</p>
+<h2 id="launch-scripts">Launch scripts<a class="headerlink" href="#launch-scripts" title="Permanent link">&para;</a></h2>
+<p><code>genLaunchScript&lt;Name&gt;</code> resolves the same launch as <code>run&lt;Name&gt;</code> but
+writes runnable <code>run&lt;Name&gt;.sh</code> / <code>run&lt;Name&gt;.cmd</code> into the run's
+working directory (<code>run/&lt;env&gt;-&lt;name&gt;/</code>) instead of exec'ing — for
+launching outside Gradle, e.g. under a debugger or another terminal.
+<code>genLaunchScripts</code> (plural) emits them for every declared run:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>./gradlew<span class="w"> </span>genLaunchScriptClient
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="c1"># or everything:</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>./gradlew<span class="w"> </span>genLaunchScripts
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>./run/main-client/runClient.sh
+</code></pre></div>
+<p>The scripts <code>cd</code> into their own directory, export the launch
+environment, and exec <code>java</code> with the fully resolved args/classpath —
+the same values <code>run&lt;Name&gt;</code> would use.</p>
+<h2 id="listing-runs">Listing runs<a class="headerlink" href="#listing-runs" title="Permanent link">&para;</a></h2>
+<p><code>uniminedRuns</code> prints one line per declared run config (task, env,
+side, type, prod flag, enabled, main class) — a quick check of what
+<code>runs { }</code> materialized:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>./gradlew<span class="w"> </span>uniminedRuns
+</code></pre></div>
+<h2 id="cache-maintenance">Cache maintenance<a class="headerlink" href="#cache-maintenance" title="Permanent link">&para;</a></h2>
+<p><code>pruneUniminedCache</code> prunes the global unimined cache
+(<code>~/.gradle/caches/unimined</code>), deleting entries idle longer than 30
+days by default — <code>--age-days 0</code> removes everything, <code>--project</code>
+additionally wipes the project's <code>.gradle/unimined</code>, <code>--assets</code>
+includes the shared assets dir.</p>
+<h2 id="ide-integration">IDE integration<a class="headerlink" href="#ide-integration" title="Permanent link">&para;</a></h2>
+<p><code>genIdeRuns</code> emits per-env IntelliJ <code>.idea</code> run XML and Eclipse
+<code>.launch</code> files for every declared run — regenerate after editing
+<code>runs { }</code>.</p>
+<h2 id="auth">Auth<a class="headerlink" href="#auth" title="Permanent link">&para;</a></h2>
+<p>See <a href="../auth/">Auth</a> — <code>auth { microsoft() }</code> per run or
+<code>runs { auth { } }</code> as the default; <code>:loginMicrosoft</code> populates the
+credential store; <code>unimined.auth.*</code> properties control storage.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.indexes", "navigation.top", "content.tabs.link", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
