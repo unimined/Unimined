@@ -38,7 +38,7 @@
             </a>        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle" type="button">Toggle table of contents
         </button>
         <div class="navigation-controls--break ui-kit_mobile-only"></div>
-        <div class="library-version" id="library-version">2.1.0
+        <div class="library-version" id="library-version">2.1.2
         </div>
         <div class="navigation-controls">
         <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
@@ -385,6 +385,21 @@
               <div>
                 <div class="title">
                   <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-minecraft/main"><div class="symbol monospace"><span class="token keyword">val </span><a href="compile-java-version.html">compileJavaVersion</a><span class="token operator">: </span><span data-unresolved-link="org.gradle.api.provider/Property///PointingToDeclaration/">Property</span><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">The Java level the environment's <code class="lang-kotlin">compile*</code> tasks emit at — conventions to <a href="required-java-version.html">requiredJavaVersion</a>. Adapters that rewrite class files after <code class="lang-kotlin">javac</code> (the jvmdg downgrader) raise it so sources can use newer Java while emitted artifacts are downgraded to the era level; the run JVM floor stays <a href="required-java-version.html">requiredJavaVersion</a>. Setting it directly is an escape hatch — nothing post-processes the higher bytecode unless an adapter does.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="549177022%2FProperties%2F-1355253599" anchor-label="compositionAccessEntries" id="549177022%2FProperties%2F-1355253599" data-filterable-set=":unimined-minecraft/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":unimined-minecraft/main" data-filterable-set=":unimined-minecraft/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="composition-access-entries.html"><span>composition</span><wbr><span>Access</span><wbr><span><span>Entries</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="549177022%2FProperties%2F-1355253599"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":unimined-minecraft/main"><div class="symbol monospace"><span class="token keyword">val </span><a href="composition-access-entries.html">compositionAccessEntries</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/-mutable-set/index.html">MutableSet</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Composition-machinery from-objects contributed to <a href="access-wideners.html">accessWideners</a>/<a href="access-transformers.html">accessTransformers</a> purely as plumbing: combine-edge live links, aux-env parent mirrors, loader-extracted bundled docs (FG1 forge-zip ATs). The entries exist whether or not any access document is ever declared, so declaration-state consumers (<code class="lang-kotlin">validate&lt;Env&gt;Access</code> registration) must tell them apart from genuine declarations — tracked here by object identity (<code class="lang-kotlin">getFrom</code> surfaces the raw objects). Machinery contributors add the exact object they pass to <code class="lang-kotlin">from</code>; anything else in the collections is a user/scan declaration.</p></div></div></div>
                 </div>
               </div>
             </div>
