@@ -1,0 +1,2086 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Unified Minecraft modding environment — modern and legacy">
+      
+      
+      
+        <link rel="canonical" href="https://wagyourtail.github.io/unimined/docs/latest/guide/metadata/">
+      
+      
+        <link rel="prev" href="../gametest/">
+      
+      
+        <link rel="next" href="../era-merge/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Mod Metadata - Unimined Docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#mod-metadata" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Unimined Docs" class="md-header__button md-logo" aria-label="Unimined Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Unimined Docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Mod Metadata
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/wagyourtail/unimined" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Unimined Docs" class="md-nav__button md-logo" aria-label="Unimined Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Unimined Docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/wagyourtail/unimined" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-project/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    First Project
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/concepts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concepts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    unimined-cli
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../environments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environments
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../loaders/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Loaders
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mappings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mappings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependencies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dependencies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../remap-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Remap Pipeline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../transform-migrate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transform & Migrate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../products/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Products
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../run-configs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run Configs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auth
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../datagen/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Datagen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gametest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gametests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mod Metadata
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mod Metadata
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#loader-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loader documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#merging-with-hand-written-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Merging with hand-written files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#discovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Discovery
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#using-mixins" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Using mixins
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#access-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Access files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#manifest-attributes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manifest attributes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#datagen-and-gametest-envs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Datagen and gametest envs
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../era-merge/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Era Merge Packaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multi-project/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multiple Source Sets & Projects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../publishing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Publishing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fork-dev/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fork Development
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../adapters/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adapters
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Adapters
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adapters/jvmdg/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JvmDowngrader
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adapters/modpublisher/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ModPublisher
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adapters/patchbase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PatchBase
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adapters/forgix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Forgix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adapters/stonecutter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stonecutter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adapters/expectplatform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ExpectPlatform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration-1x-to-2.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrating 1.x to 2.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#loader-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loader documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#merging-with-hand-written-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Merging with hand-written files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#discovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Discovery
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#using-mixins" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Using mixins
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#access-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Access files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#manifest-attributes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manifest attributes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#datagen-and-gametest-envs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Datagen and gametest envs
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="mod-metadata">Mod Metadata<a class="headerlink" href="#mod-metadata" title="Permanent link">&para;</a></h1>
+<p><code>mod { }</code> inside <code>unimined { }</code> is the mod identity + runtime
+metadata, emitted into the loader's descriptor (fabric.mod.json,
+mods.toml, …) at build time:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Kotlin <code>build.gradle.kts</code></label><label for="__tabbed_1_2">Groovy <code>build.gradle</code></label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">minecraft</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">        </span><span class="n">version</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="n">providers</span><span class="p">.</span><span class="na">gradleProperty</span><span class="p">(</span><span class="s">"minecraft_version"</span><span class="p">))</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">        </span><span class="n">fabric</span><span class="p">(</span><span class="n">providers</span><span class="p">.</span><span class="na">gradleProperty</span><span class="p">(</span><span class="s">"fabric_version"</span><span class="p">).</span><span class="na">get</span><span class="p">())</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">        </span><span class="n">mappings</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">            </span><span class="n">yarn</span><span class="p">(</span><span class="n">providers</span><span class="p">.</span><span class="na">gradleProperty</span><span class="p">(</span><span class="s">"yarn_mappings"</span><span class="p">).</span><span class="na">get</span><span class="p">())</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="n">mod</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">        </span><span class="n">id</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="n">providers</span><span class="p">.</span><span class="na">gradleProperty</span><span class="p">(</span><span class="s">"modid"</span><span class="p">))</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">        </span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"examplemod"</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">        </span><span class="n">version</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="n">providers</span><span class="p">.</span><span class="na">gradleProperty</span><span class="p">(</span><span class="s">"version"</span><span class="p">))</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">        </span><span class="n">loader</span><span class="p">(</span><span class="s">"fabric"</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="p">}</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="n">dependencies</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">    </span><span class="c1">// mods on the classpath — remapped onto your mappings</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">    </span><span class="c1">// modImplementation("maven:coord")</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">    </span><span class="c1">// modCompileOnly(...) / modLocalRuntime(...)</span>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">    </span><span class="c1">// unimined.loaderApi("fabric", providers.gradleProperty("fabric_api_version").get()) — loader api coords</span>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">    </span><span class="c1">// (also records the api modid into mod { depends } automatically)</span>
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">minecraft</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">        </span><span class="n">version</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="n">providers</span><span class="o">.</span><span class="na">gradleProperty</span><span class="o">(</span><span class="s2">"minecraft_version"</span><span class="o">))</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">        </span><span class="n">fabric</span><span class="o">(</span><span class="n">providers</span><span class="o">.</span><span class="na">gradleProperty</span><span class="o">(</span><span class="s2">"fabric_version"</span><span class="o">).</span><span class="na">get</span><span class="o">())</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">        </span><span class="n">mappings</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">            </span><span class="n">yarn</span><span class="o">(</span><span class="n">providers</span><span class="o">.</span><span class="na">gradleProperty</span><span class="o">(</span><span class="s2">"yarn_mappings"</span><span class="o">).</span><span class="na">get</span><span class="o">())</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">        </span><span class="o">}</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="o">}</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span><span class="n">mod</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">        </span><span class="n">id</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="n">providers</span><span class="o">.</span><span class="na">gradleProperty</span><span class="o">(</span><span class="s2">"modid"</span><span class="o">))</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">        </span><span class="n">name</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="s2">"examplemod"</span><span class="o">)</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">        </span><span class="n">version</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="n">providers</span><span class="o">.</span><span class="na">gradleProperty</span><span class="o">(</span><span class="s2">"version"</span><span class="o">))</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">        </span><span class="n">loader</span><span class="o">(</span><span class="s2">"fabric"</span><span class="o">)</span><span class="w"> </span><span class="o">{}</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">    </span><span class="o">}</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="o">}</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="n">dependencies</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="w">    </span><span class="c1">// mods on the classpath — remapped onto your mappings</span>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="w">    </span><span class="c1">// modImplementation("maven:coord")</span>
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="w">    </span><span class="c1">// modCompileOnly(...) / modLocalRuntime(...)</span>
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="w">    </span><span class="c1">// unimined.loaderApi("fabric", providers.gradleProperty("fabric_api_version").get()) — loader api coords</span>
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="w">    </span><span class="c1">// (also records the api modid into mod { depends } automatically)</span>
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="o">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<ul>
+<li><code>id</code>, <code>name</code>, <code>version</code>, <code>description</code>, <code>authors</code>, <code>license</code>, <code>url</code>, <code>icon</code></li>
+<li><code>depend(modId, versionRange)</code> — metadata deps</li>
+<li><code>loader("fabric") { }</code> / <code>fabric { }</code> — loader-specific sections
+  (entrypoints, extra keys)</li>
+<li><code>mixins { create("name") { } }</code> — generated <code>*.mixins.json</code> configs</li>
+<li><code>fmlModType("LANGPROVIDER")</code> inside a forge-family <code>loader</code> section —
+  stamps the jar's <code>FMLModType</code> manifest attribute (<code>MOD</code>/<code>LIBRARY</code>/
+  <code>GAMELIBRARY</code>/<code>LANGPROVIDER</code>/<code>CUSTOM</code>) for jarjar-layer
+  classification; unset leaves FML's own locator discovery in charge</li>
+</ul>
+<p><code>--metadata dsl</code> on the CLI emits this block instead of hardcoding
+values in the loader descriptor.</p>
+<h3 id="loader-documents">Loader documents<a class="headerlink" href="#loader-documents" title="Permanent link">&para;</a></h3>
+<p>Each loader family gets its own document shape from the same model:</p>
+<ul>
+<li><strong>fabric-family</strong> → <code>fabric.mod.json</code> (fmj): <code>schemaVersion</code>,
+  top-level <code>id</code>, <code>custom</code> object, <code>loom:injected_interfaces</code>.</li>
+<li><strong>quilt</strong> → <code>quilt.mod.json</code> (real qmj): <code>schema_version</code>,
+  <code>quilt_loader { group, id, version, metadata { name, description,
+  contributors, contact, license, icon }, entrypoints, depends[] }</code>,
+  <code>minecraft.environment</code> (fmj's <code>server</code> value translates to
+  <code>dedicated_server</code>), top-level <code>mixin</code> / <code>access_widener</code>, section
+  <code>custom</code> entries emitted as top-level namespaced keys (qmj's
+  extension convention), interface injections under top-level
+  <code>quilt_loom.injected_interfaces</code>. <code>quilt_loader.group</code> is required
+  by the loader and comes from <code>project.group</code> (<code>unspecified</code> when
+  unset).</li>
+<li><strong>forge-family</strong> → <code>mods.toml</code> / <code>neoforge.mods.toml</code> + manifest
+  attributes per the table below.</li>
+</ul>
+<h2 id="merging-with-hand-written-files">Merging with hand-written files<a class="headerlink" href="#merging-with-hand-written-files" title="Permanent link">&para;</a></h2>
+<p>If a resource already contains the loader's metadata file
+(e.g. <code>src/fabric/resources/fabric/fabric.mod.json</code>), the generated
+document is <strong>merged</strong> into it rather than colliding: objects merge
+recursively, arrays union and deduplicate, and generated scalar
+values win. Only the merged copy ships — the source file is excluded
+from <code>processResources</code>. Non-JSON collisions still fail the build.</p>
+<p>Set the environment's <code>emitLoaderMetadata</code> flag to <code>false</code> to keep
+hand-written descriptor documents wholly authoritative: no generated
+<code>fabric.mod.json</code>/<code>mods.toml</code>/<code>mcmod.info</code> is emitted or merged, so
+the resource ships as written. Generated mixin configs, converted
+access files, and manifest attributes (<code>MixinConfigs</code>, <code>FMLAT</code>, …)
+still emit — dev runs and packaged jars need those even when the
+loader document itself is maintained by hand.</p>
+<h2 id="discovery">Discovery<a class="headerlink" href="#discovery" title="Permanent link">&para;</a></h2>
+<p><code>gen&lt;Env&gt;ModMetadata</code> scans the environment's resources and
+compiled classes at execution time, gated by three env flags:</p>
+<ul>
+<li><code>*.mixins.json</code> files found in resources are referenced from the
+  <code>mixins</code> array automatically (generated and hand-written configs
+  union, deduplicated) — <code>discoverMixinConfigs</code>, default <code>true</code>.</li>
+<li>Classes implementing the loader's gametest interface are added to
+  the <code>fabric-gametest</code> entrypoint; <code>FabricClientGameTest</code>
+  implementors land under <code>fabric-client-gametest</code> —
+  <code>discoverGametestEntrypoints</code>, default <code>true</code>.</li>
+<li>Entrypoint shapes (loader-specific superclass or sided interfaces) scanned
+  from compiled classes, surfaced to the emitter as scan-derived entrypoints —
+  <code>discoverEntrypoints</code>, default <code>true</code>. Disable for fully hand-authored
+  metadata.</li>
+<li>Mixin classes are scanned for <code>@Mixin</code> targets × implemented
+  interfaces — <code>interfaceInjectionScan</code>, default <code>false</code> (opt-in).
+  Requires a declared <code>mod.id</code>: the scan's output channels (the
+  <code>{modid}</code> access-doc expansion, the emitted metadata documents)
+  all key on it, so with a fully hand-written metadata setup and no
+  <code>mod { }</code> id the scan is skipped and the task warns — declaring
+  just the id is enough, generated documents merge into hand-written
+  ones. Each pair becomes an <code>inject-interface</code> rule: on loaders whose
+  access doc can carry classTweaker directives (fabric ≥ <code>0.18.0</code>)
+  the rules merge into the canonical <code>*.accesswidener</code> file, and on
+  every loader they emit the loader's injected-interfaces metadata
+  (<code>custom.loom:injected_interfaces</code> on fabric, top-level
+  <code>quilt_loom.injected_interfaces</code> on quilt) for IDE/dependents.
+  Rules already present in the project's own
+  CT/AW files or <code>access { }</code> declarations are not re-emitted.</li>
+</ul>
+<p>Interface-injection names are emitted in the dev namespace; the
+production repack rebases the metadata keys to the published
+namespace. Dependent projects receive the injections through the
+dependency-side classTweaker extraction.</p>
+<p>Because the scan needs compiled classes, it cannot feed the
+project's own compile classpath — casts against injected interfaces
+in first-party sources need a declared rule (<code>access {
+injectInterface(...) }</code>), which applies to the dev artifact <em>and</em>
+ships for dependents. The scan only adds dependents-facing metadata.</p>
+<h2 id="using-mixins">Using mixins<a class="headerlink" href="#using-mixins" title="Permanent link">&para;</a></h2>
+<p>No MixinGradle-style plugin or annotation-processor wiring is
+needed — declare configs and unimined handles the rest:</p>
+<ul>
+<li><strong>Declare</strong> — <code>mixins { create("my.mixins") { } }</code> generates
+  <code>*.mixins.json</code> files; hand-written configs in resources are
+  picked up by <code>discoverMixinConfigs</code> (default on) and unioned in.</li>
+<li><strong>Reference</strong> — the emitted loader document points at every
+  config automatically (fmj <code>mixins</code> array, <code>MixinConfigs</code> manifest
+  attribute on forge-family, <code>mixin</code> key on quilt).</li>
+<li><strong>Refmaps</strong> — mod dependencies that carry <code>*.mixins.json</code> get
+  dev-namespace refmaps during dependency remap, and your own
+  production repack emits the production refmap — mixin works in
+  dev and prod on every loader family with no extra setup
+  (<a href="../remap-pipeline/">remap pipeline</a>).</li>
+<li><strong>Interface injection</strong> — opt in with
+  <code>interfaceInjectionScan</code> to derive <code>inject-interface</code> metadata
+  from your <code>@Mixin</code> classes, or declare rules directly with
+  <code>access { injectInterface(...) }</code> (<a href="#discovery">above</a>).</li>
+</ul>
+<h2 id="access-files">Access files<a class="headerlink" href="#access-files" title="Permanent link">&para;</a></h2>
+<p>No DSL is required — an access file under the environment's
+resource roots (<code>*.accesswidener</code>, <code>*.classtweaker</code>/<code>.ct</code>,
+<code>accesstransformer.cfg</code>/<code>*_at.cfg</code>) is picked up automatically.
+Roots under the build directory are skipped: they hold task outputs,
+this environment's generated metadata included.</p>
+<p><strong>Pass-through</strong>: when the project's <em>only</em> access input is a file
+already in the loader's own consumed format (a <code>.classtweaker</code> on a
+CT-capable fabric loader, an <code>.accesswidener</code> on fabric-family, an AT
+on forge), nothing is merged or rewritten — the file ships untouched
+at its own resource path and the metadata declares <em>that</em> path. This
+matters beyond tidiness: dependent mods read the declared file for
+<code>transitive-*</code> classtweaker directives, which a regenerated
+AW-shape canonical cannot express.</p>
+<p>Anything genuinely needing work — multiple input files, inline
+<code>access { }</code> rules mixed with files, or a foreign-format input —
+converts into the loader's consumed format and merges into one
+canonical file at the loader's conventional path (<code>{modid}.accesswidener</code>,
+<code>META-INF/accesstransformer.cfg</code>), which the metadata then declares
+(<code>accessWidener</code> field, <code>FMLAT</code> manifest attribute). Consumed source
+files are excluded from the jar so only the canonical copy ships.
+<code>classTweaker</code>
+documents merge their AW-compatible directives and keep CT-only
+directives (<code>inject-interface</code>, <code>extend-enum</code>) when the loader
+version can parse them — fabric ≥ <code>0.18.0</code> reads CT content through
+the <code>accessWidener</code> file — otherwise those directives drop with a
+warning.</p>
+<p>The declaration is machinery-owned even for hand-written metadata:
+a project carrying its own <code>fabric.mod.json</code> never writes an
+<code>accessWidener</code> field by hand — the task reads the mod id back out
+of the hand-written descriptor (which also feeds <code>{modid}</code>
+expansion) and merges the reference in. The namespace header on a
+converted file tracks the env's runtime namespace; on unobfuscated
+versions (no separate production mappings exist) the source file's
+own namespace label passes through unchanged.</p>
+<p>The emitted format is always the env loader's consumed one —
+conversion is bidirectional, so a modern AT input on an FG1-era env
+re-emits as legacy <code>*_at.cfg</code> rows, a legacy file on modern forge
+emits modern <code>at</code> rows, and either emits AW/CT on fabric-family.</p>
+<p>Two naming controls exist where the loader's metadata declares the
+path: the merged canonical doc's jar path is overridable via
+<code>access { fileName = "…" }</code> / <code>accessFileName</code> (<code>{modid}</code> expands),
+and individual files carry their own shipped path via
+<code>accessFile(path) { output = "…" }</code> or <code>access { from(path) {
+output = "…" } }</code> — <code>declare=false</code> applies a file to the dev
+artifact without shipping it, and <code>format</code> forces the source
+interpretation (<code>"aw"</code>/<code>"at"</code>/<code>"legacy_at"</code>, plus long names;
+classTweaker is detected by header only). On loaders with no
+access-file convention the canonical-name override is ignored
+(warn-only).</p>
+<h2 id="manifest-attributes">Manifest attributes<a class="headerlink" href="#manifest-attributes" title="Permanent link">&para;</a></h2>
+<p>Manifest-attribute loaders emit a manifest body merged into the env
+jar via <code>jar.manifest.from(...)</code>. The same body also lands in
+generated resources (<code>META-INF/MANIFEST.MF</code>) so <strong>dev runs see it</strong> —
+FML (modern <code>SecureJar</code> and legacy <code>CoreModManager</code> alike) parses
+manifests inside classpath <em>directories</em>, which is how exploded dev
+mods carry <code>FMLModType</code>/<code>MixinConfigs</code>/<code>FMLAT</code>. The file copy is
+excluded from the packed jar; the attrs ride the real manifest. The
+dev-resource copy is stamped
+<code>Automatic-Module-Name: unimined.dev.&lt;env&gt;</code> when the manifest does not
+already declare one — forge's exploded <code>MOD_CLASSES</code> unions otherwise
+can derive an empty, invalid JPMS module name depending on member
+order.</p>
+<p>Environment-fact attributes (<code>Fabric-Mapping-Namespace</code>,
+<code>MixinConfigs</code>, <code>FMLAT</code>, loader-version stamps, …) describe the
+environment, not your mod's identity, so they emit <strong>even when
+<code>mod { }</code> is unconfigured</strong> — a hand-written metadata file stays
+authoritative for the descriptor documents, but the manifest attrs
+still reach the jar and the dev classpath.</p>
+<p>Era-correct emission per forge-family loader:</p>
+<table>
+<thead>
+<tr>
+<th>Loader / MC</th>
+<th>Mixin configs</th>
+<th>Access transformers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>forge</code>/<code>lexforge</code> (all)</td>
+<td><code>MixinConfigs</code> manifest attr — <code>mods.toml</code> has no <code>[[mixins]]</code> table</td>
+<td><code>META-INF/accesstransformer.cfg</code> auto-detected</td>
+</tr>
+<tr>
+<td><code>neoforge</code> ≥ 20.3</td>
+<td><code>[[mixins]]</code> in <code>neoforge.mods.toml</code> (better errors)</td>
+<td>same</td>
+</tr>
+<tr>
+<td><code>neoforge</code> &lt; 20.3</td>
+<td><code>MixinConfigs</code> manifest attr</td>
+<td>same</td>
+</tr>
+<tr>
+<td><code>cleanroom</code> / legacy ≤1.12.2</td>
+<td><code>MixinConfigs</code> manifest attr</td>
+<td>canonical cfg auto-detected; non-canonical outputs additionally listed under <code>FMLAT</code></td>
+</tr>
+</tbody>
+</table>
+<p>On LaunchWrapper-era forge-family loaders (≤1.12.2), <code>MixinConfigs</code> is
+paired with the <code>TweakClass</code> manifest attribute — LaunchWrapper only
+registers mixin containers whose manifest names the mixin tweaker.
+Tweaker-carrying jars on this era also emit <code>ForceLoadAsMod</code>: the
+tweaker load pulls the jar onto the launch classpath, where FML's
+mods-folder scan would otherwise skip it as a "known library" and the
+mod would never construct. The FG2-era jar-level identity attributes
+(<code>ModId</code>, <code>ModName</code>, <code>ModVersion</code>, <code>ModDesc</code>) emit alongside from the
+<code>mod {}</code> model — the era's coremod-mod hybrid convention.</p>
+<p>FoxLoader is likewise manifest-based, but its attribute family changed
+with ReIndev 2.9's loader rewrite. For FoxLoader 1.x (ReIndev &lt; 2.9),
+the loader-neutral <code>main</code> entrypoint kind emits <code>CommonMod</code>, while
+<code>client</code>/<code>server</code> kinds emit <code>ClientMod</code>/<code>ServerMod</code>; the first mixin
+config emits the sided attribute matching the environment side
+(<code>ClientMixin</code>/<code>ServerMixin</code>, <code>CommonMixin</code> for merged — the loader
+reads all three). For FoxLoader 2.x, <code>main</code> emits <code>ModMain</code> and the
+mixin config emits <code>ModMixin</code>. <code>ModId</code> and the descriptive attributes
+are common to both eras. Entrypoints also derive from the compiled-class
+scan when the <code>mod { }</code> model declares none: classes extending
+FoxLoader's <code>com.fox2code.foxloader.loader.Mod</code> base are entrypoints,
+and implementing the loader's <code>ClientMod</code>/<code>ServerMod</code> marker interfaces
+assigns the sided attribute — declared entrypoints always win over
+scanned ones. Hand-written <code>*.mixins.json</code> configs discovered in
+resources are referenced alongside generated ones. Dev runs stage the built env jar in
+<code>mods/</code>, so no <code>foxloader.inject-mod</code> argument is needed (passing both
+would double-register the same mod); FoxLoader 1.x dev runs do receive
+<code>-Dfoxloader.dev-mode=true</code> because the conversion pipeline pre-patches
+the Minecraft artifact at build time.</p>
+<p>Loader-contributed extras merge verbatim: <code>environment.manifestAttributes</code>
+(env channel — e.g. <code>manifestAttributes["FMLModType"] = "LANGPROVIDER"</code>
+or ornithe's <code>Calamus-Generation</code>) plus emitter attrs
+(<code>Fabric-Loader-Version</code>, …). A hand-written
+<code>src/.../META-INF/MANIFEST.MF</code> folds its attributes into the generated
+manifest — generated values win on conflict — rather than colliding.</p>
+<h2 id="datagen-and-gametest-envs">Datagen and gametest envs<a class="headerlink" href="#datagen-and-gametest-envs" title="Permanent link">&para;</a></h2>
+<p><code>datagen()</code> / <code>gametest()</code> inside an environment declare auxiliary
+source sets (<code>&lt;env&gt;Data</code>, <code>&lt;env&gt;Gametest</code>). They inherit the parent's
+version/mappings and see its classes on their classpath, but emit <strong>no</strong>
+metadata of their own — the parent's descriptor references their
+classes (entrypoints, generated data). A second same-id metadata file
+would collide on the classpath, so <code>gen&lt;Env&gt;ModMetadata</code> no-ops
+for aux envs.</p>
+<p>Server gametests run through the loader's JUnit artifact
+(<code>fabric-loader-junit</code>) wired onto <code>testImplementation</code> by
+<code>gametest()</code>. Client gametests additionally arm the env's automatic
+<code>&lt;env&gt;Client</code> run with the loader's client-gametest JVM args (fabric:
+<code>-Dfabric.client.gametest -Dfabric.client.gametest.modid=&lt;project&gt;</code>),
+so <code>runFabricGametestClient</code> boots the client into the test thread
+and exits — no manual run-config tweaks needed.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.indexes", "navigation.top", "content.tabs.link", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
