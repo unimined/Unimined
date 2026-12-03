@@ -46,6 +46,11 @@ import xyz.wagyourtail.unimined.remap.spi.StepSpec
 @DisableCachingByDefault
 abstract class RemapJarTask : Jar(), ProducesArtifacts {
 
+    /** Service injection — problem reporting at execution must not
+     *  touch `project` (configuration-cache contract). */
+    @get:javax.inject.Inject
+    abstract val objects: org.gradle.api.model.ObjectFactory
+
     /** The surface whose pipeline this task runs — JAR for binaries,
      *  SOURCES for `remapSourcesJar`. */
     @get:Input
@@ -133,6 +138,14 @@ abstract class RemapJarTask : Jar(), ProducesArtifacts {
     @get:Input
     abstract val nestedJarsRecompress: Property<Boolean>
 
+    /** Compression snapshot applied to the output jar in a post-pipeline
+     *  rewrite — the packaging layer cascades its project-wide spec onto
+     *  the environment channel and production wiring forwards it here;
+     *  the default (plain deflate) skips the rewrite pass entirely. */
+    @get:Optional
+    @get:Input
+    abstract val compression: Property<xyz.wagyourtail.unimined.api.util.CompressionSnapshot>
+
     /** Loader metadata filename carrying the nested-jar list
      *  (`fabric.mod.json`/`quilt.mod.json`); absent skips metadata
      *  updates. */
@@ -204,14 +217,24 @@ abstract class RemapJarTask : Jar(), ProducesArtifacts {
                     nestedJarsKey.orNull,
                     targetNamespace.get()
                 )
-                .forEach { project.reportProblem("nested-jars", it) }
+                .forEach {
+                    xyz.wagyourtail.unimined.api.util.UniminedProblems.report(
+                        logger, objects, "nested-jars", it)
+                }
             stampAndLintProductionJar(
                 jarPath, targetNamespace.get(),
                 jarLint.getOrElse(
                     xyz.wagyourtail.unimined.api.spec.CheckLevel.ERROR
                 ),
-                project, logger, path
+                objects, logger, path
             )
+            // packaging-cascade compression — post-everything rewrite so
+            // lint sees the pre-compression layout and JiJ embedding has
+            // already appended its entries
+            compression.orNull?.let {
+                xyz.wagyourtail.unimined.api.util.ZipCompression
+                    .rewriteJarInPlace(jarPath.toFile(), it)
+            }
         } else {
             // sources/other surfaces: still self-describing via the
             // marker, but metadata/class checks don't apply

@@ -185,6 +185,24 @@ class ConversionProvider : ProductProvider {
             PRODUCTS[productId.removePrefix("minecraft:")]
                 ?.extraLibraries?.isNotEmpty() == true
 
+        /** The launchwrapper-era library prefixes conversion envs drop
+         *  at *dependency resolution* (the maven-transitive channel —
+         *  knot-family loader poms drag the lwjgl2 set back in even when
+         *  the version doc no longer declares it). Fixture-proven set:
+         *  deliberately excludes gson — the managed `extraLibraries`
+         *  replacement rides this same channel and must survive.
+         *  Empty for products/versions without the era problem (pre-7.3
+         *  bta is correctly lwjgl2). */
+        @JvmStatic
+        fun legacyResolutionDropPrefixes(productId: String, version: String): List<String> =
+            if (productId.removePrefix("minecraft:") == "bta" && btaLwjgl3Era(version)) {
+                listOf(
+                    "org.lwjgl.lwjgl:", "net.java.jinput:", "net.java.jutils:",
+                    "net.sf.jopt-simple:", "net.minecraft:launchwrapper",
+                    "org.ow2.asm:asm-all",
+                )
+            } else emptyList()
+
         internal val PRODUCTS = mapOf(
             "reindev" to ConversionProduct(
                 baseVersion = "b1.7.3",
@@ -272,7 +290,12 @@ class ConversionProvider : ProductProvider {
                 // org.lwjgl:*:3.3.3 set with natives classifiers) so
                 // classpath AND natives follow the real requirement.
                 versionDocPatch = { v, doc ->
-                    if (v == "7.3_04") btaDoc73(doc) else doc
+                    // the lwjgl3 switch was 7.3 — but no bta manifest
+                    // was ever fixed upstream: 8.0.1's still declares
+                    // the same stale `*-babric` lwjgl2 set 7.3_04's did
+                    // (verified 2026-11-29). Era-gate, not version-pin:
+                    // pre-7.3 docs are correctly lwjgl2 and pass through.
+                    if (btaLwjgl3Era(v)) btaDoc73(doc) else doc
                 },
             ),
             "nsss" to ConversionProduct(baseVersion = "b1.7.3"),
@@ -287,6 +310,17 @@ class ConversionProvider : ProductProvider {
          *  resolution reads, off `libraries.minecraft.net`. Gson is not
          *  injected here: it is a product-level shaded dependency in
          *  `extraLibraries`, not a 7.3_04-only manifest correction. */
+        /** bta switched to lwjgl3 at 7.3 — versions are `7.3`, `7.3_04`,
+         *  `8.0.1`-shaped; compare the leading dotted-numeric prefix. */
+        private fun btaLwjgl3Era(version: String): Boolean {
+            val parts = version.substringBefore('_')
+                .split('.').mapNotNull { it.toIntOrNull() }
+            if (parts.isEmpty()) return false
+            val major = parts[0]
+            val minor = parts.getOrElse(1) { 0 }
+            return major > 7 || (major == 7 && minor >= 3)
+        }
+
         private fun btaDoc73(doc: JsonObject): JsonObject {
             // Knot replaces launchwrapper — keeping it pulls the whole
             // b1.7.3-era lwjgl2 set back in transitively (its pom deps
@@ -295,6 +329,12 @@ class ConversionProvider : ProductProvider {
             val drop = listOf(
                 "org.lwjgl.lwjgl:", "net.java.jinput:", "net.java.jutils:",
                 "net.minecraft:launchwrapper", "com.google.code.gson:",
+                // launchwrapper-era CLI parsing — dead weight once knot
+                // replaces launchwrapper (fixture-proven filter set)
+                "net.sf.jopt-simple:",
+                // asm-all 4.1 rejects every class file >v51 — babric's
+                // knot ecosystem is all v52+; same reasoning as reindev
+                "org.ow2.asm:asm-all",
             )
             val modules = listOf(
                 "lwjgl", "lwjgl-glfw", "lwjgl-opengl",
@@ -303,9 +343,10 @@ class ConversionProvider : ProductProvider {
             val base = "https://libraries.minecraft.net"
             fun lib(module: String): JsonObject {
                 val path = "org/lwjgl/$module/3.3.3"
-                fun dl(suffix: String) = buildJsonObject {
+                val central = "https://repo1.maven.org/maven2"
+                fun dl(suffix: String, repoBase: String = base) = buildJsonObject {
                     put("path", "$path/$module-3.3.3$suffix.jar")
-                    put("url", "$base/$path/$module-3.3.3$suffix.jar")
+                    put("url", "$repoBase/$path/$module-3.3.3$suffix.jar")
                 }
                 return buildJsonObject {
                     put("name", "org.lwjgl:$module:3.3.3")
@@ -315,14 +356,29 @@ class ConversionProvider : ProductProvider {
                             put("url", "$base/$path/$module-3.3.3.jar")
                         }
                         putJsonObject("classifiers") {
+                            // x64 base — Mojang's mirror carries them.
+                            // NOTE: lwjgl's mac classifier is `natives-macos`
+                            // (`natives-osx` 404s — the Mojang os KEY stays
+                            // `osx`, only the classifier value is macos)
                             put("natives-linux", dl("-natives-linux"))
-                            put("natives-osx", dl("-natives-osx"))
+                            put("natives-macos", dl("-natives-macos"))
                             put("natives-windows", dl("-natives-windows"))
+                            // arch variants — resolution prefers them when
+                            // the host arch matches (see VersionData's
+                            // nativeClassifier). linux-arm* is not on
+                            // Mojang's mirror (official MC ships no linux-
+                            // arm build) — those URLs ride Maven Central;
+                            // the rest are mirrored and stay consistent
+                            put("natives-linux-arm64", dl("-natives-linux-arm64", central))
+                            put("natives-linux-arm32", dl("-natives-linux-arm32", central))
+                            put("natives-windows-x86", dl("-natives-windows-x86"))
+                            put("natives-windows-arm64", dl("-natives-windows-arm64"))
+                            put("natives-macos-arm64", dl("-natives-macos-arm64"))
                         }
                     }
                     putJsonObject("natives") {
                         put("linux", "natives-linux")
-                        put("osx", "natives-osx")
+                        put("osx", "natives-macos")
                         put("windows", "natives-windows")
                     }
                 }
@@ -333,10 +389,19 @@ class ConversionProvider : ProductProvider {
                     val n = el["name"]?.jsonPrimitive?.content ?: ""
                     drop.none { n.startsWith(it) }
                 } ?: emptyList()
+            // per-module idempotency — a hypothetically fixed future
+            // manifest keeps its own org.lwjgl entries instead of
+            // gaining duplicates
+            val declared = keep.mapNotNull {
+                it["name"]?.jsonPrimitive?.content
+            }.toSet()
             return JsonObject(doc.toMutableMap().apply {
                 put(
                     "libraries",
-                    JsonArray(keep + modules.map(::lib))
+                    JsonArray(keep + modules.filter {
+                        "org.lwjgl:$it:3.3.3" !in declared &&
+                            declared.none { d -> d.startsWith("org.lwjgl:$it:") }
+                    }.map(::lib))
                 )
             })
         }

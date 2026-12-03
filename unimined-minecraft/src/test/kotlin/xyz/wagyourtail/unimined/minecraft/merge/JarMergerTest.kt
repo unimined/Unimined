@@ -366,6 +366,91 @@ class JarMergerTest {
         }
     }
 
+    @Test
+    fun `verbatim-shaded service registration strips with its provider classes`() {
+        // the bta/log4j case: the dist shades the library's classes
+        // AND its services file verbatim — when the classes strip out
+        // the registration must follow, or automatic-module `provides`
+        // synthesis names a class the module no longer contains and
+        // modular service binding fails the whole scan
+        val input = dir.resolve("input.jar")
+        val lib = dir.resolve("lib.jar")
+        jar(lib, mapOf(
+            "META-INF/services/org.apache.logging.log4j.spi.Provider" to
+                "org.apache.logging.log4j.core.impl.Log4jProvider",
+            "org/apache/logging/log4j/core/impl/Log4jProvider.class" to "lib",
+        ))
+        jar(input, mapOf(
+            "META-INF/services/org.apache.logging.log4j.spi.Provider" to
+                "org.apache.logging.log4j.core.impl.Log4jProvider",
+            "org/apache/logging/log4j/core/impl/Log4jProvider.class" to "bundled",
+            "game/Main.class" to "game",
+        ))
+
+        val out = dir.resolve("stripped.jar")
+        BundledLibraryStrip.strip(input, listOf(lib), out)
+
+        val entries = entryNames(out)
+        assertTrue("org/apache/logging/log4j/core/impl/Log4jProvider.class" !in entries,
+            "bundled provider class must strip: $entries")
+        assertTrue("META-INF/services/org.apache.logging.log4j.spi.Provider" !in entries,
+            "verbatim-shaded registration must strip with it: $entries")
+        assertTrue("game/Main.class" in entries, "game content survives: $entries")
+    }
+
+    @Test
+    fun `service registration naming a surviving input provider is kept`() {
+        // input-owned registration: the provider class is not library
+        // content even though a library carries a same-named services
+        // file — the strip must not touch it
+        val input = dir.resolve("input.jar")
+        val lib = dir.resolve("lib.jar")
+        jar(lib, mapOf(
+            "META-INF/services/spi.Provider" to "lib.Provider",
+            "lib/Provider.class" to "lib",
+        ))
+        jar(input, mapOf(
+            "META-INF/services/spi.Provider" to "game.Main",
+            "game/Main.class" to "game",
+        ))
+
+        val out = dir.resolve("stripped.jar")
+        BundledLibraryStrip.strip(input, listOf(lib), out)
+
+        java.util.zip.ZipFile(out.toFile()).use {
+            assertEquals("game.Main",
+                it.getInputStream(
+                    it.getEntry("META-INF/services/spi.Provider")).reader().readText())
+        }
+    }
+
+    @Test
+    fun `service registration naming foreign providers is kept`() {
+        // pre-existing registration pointing at classes that were
+        // never bundled (not in the input, not in the libraries) —
+        // outside the strip's remit even when a library carries a
+        // same-named file
+        val input = dir.resolve("input.jar")
+        val lib = dir.resolve("lib.jar")
+        jar(lib, mapOf(
+            "META-INF/services/spi.Provider" to "lib.Provider",
+            "lib/Provider.class" to "lib",
+        ))
+        jar(input, mapOf(
+            "META-INF/services/spi.Provider" to "elsewhere.Foreign",
+            "game/Main.class" to "game",
+        ))
+
+        val out = dir.resolve("stripped.jar")
+        BundledLibraryStrip.strip(input, listOf(lib), out)
+
+        java.util.zip.ZipFile(out.toFile()).use {
+            assertEquals("elsewhere.Foreign",
+                it.getInputStream(
+                    it.getEntry("META-INF/services/spi.Provider")).reader().readText())
+        }
+    }
+
     private val marker = JarMerger.SideMarker.FORGE_FML
     private val markerDesc = "L${marker.annotation};"
 

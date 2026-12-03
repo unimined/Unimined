@@ -37,6 +37,11 @@ jobs:
           # public dist (serverArtifact: provider needs BuildTools),
           # paper compiles against published paper-api
           - { project: paper-1211, gen: '--version 1.21.1 --loader paper=latest --toolchain 21' }
+          # union shape — checked in (the cli generator can't emit
+          # union shapes): shared main + plain-sourceSet optional slice
+          # composed into two fabric eras. `classes` folds the era
+          # compiles in fixture-local wiring
+          - { project: union, gen: '' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

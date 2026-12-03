@@ -35,6 +35,15 @@ class ComposeSpec internal constructor(compileDefault: Boolean = false) {
     var runtime: Boolean = true
 
     /**
+     * Whether runtime/jar composition recurses through this edge into
+     * the source's own composed content — default true (chained grafts
+     * and datagen/gametest-through-era shapes inherit the full chain).
+     * Set false to compose the source's own output only. Compile access
+     * is never transitive either way.
+     */
+    var transitive: Boolean = true
+
+    /**
      * Per-edge combination-check level — `"off"`/`"warn"`/`"error"`.
      * Unset inherits the global `checks.combination`. Curated cross-era
      * edges set `"off"`: era siblings genuinely differ in version and

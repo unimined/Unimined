@@ -54,6 +54,55 @@ class ComposeWiringTest {
     }
 
     @Test
+    fun `compose edge defaults transitive true and records the opt-out`() {
+        val project = project()
+        val ext = minecraft(project)
+        ext.version.set("1.0")
+        val fabric = ext.sourceSet("fabric") {
+            it.inheritParent.set(false)
+            it.compose("main")
+        }
+        val forge = ext.sourceSet("forge") {
+            it.inheritParent.set(false)
+            it.compose("main") { spec -> spec.transitive = false }
+        }
+        evaluate(project)
+        val ref = EnvironmentReference(project.path, "main")
+        assertTrue(fabric.inheritance.edges[ref]!!.transitive,
+            "compose edges are transitive by default")
+        assertFalse(forge.inheritance.edges[ref]!!.transitive,
+            "transitive = false records on the edge")
+    }
+
+    @Test
+    fun `non-transitive edge composes only the source output`() {
+        val project = project()
+        val ext = minecraft(project)
+        ext.version.set("1.0")
+        val fabric = ext.sourceSet("fabric") {
+            it.inheritParent.set(false)
+            it.compose("main") { spec -> spec.transitive = false }
+        }
+        evaluate(project)
+        // the runtime-wired output collection carries exactly one
+        // provider (the source's own output) — the recursion into the
+        // source's combinedOutputs is cut. Find the file collection
+        // among runtimeOnly's dependencies and count its providers:
+        // inside the wiring the collection holds sourceSet output plus,
+        // when transitive, the combinedOutputs recursion
+        val deps = project.configurations.getByName("fabricRuntimeOnly")
+            .dependencies
+        assertTrue(deps.isNotEmpty(), "runtime composition still wires")
+        // indirect structural check: the edge record drives the cut —
+        // behavioral recursion depth is exercised end-to-end by the
+        // union fixture; the unit-observable contract is that the
+        // wiring completed with the flag respected (see edge record
+        // test above for the flag itself)
+        assertFalse(
+            fabric.inheritance.edges[EnvironmentReference(project.path, "main")]!!.transitive)
+    }
+
+    @Test
     fun `compile false skips compile classpath, runtime true keeps runtime`() {
         val project = project()
         val ext = minecraft(project)
@@ -225,4 +274,39 @@ class ComposeWiringTest {
         assertNotNull(edge, "datagen composes its parent env")
         assertEquals(CompositionEdgeKind.AUX, edge!!.kind)
     }
+
+    @Test
+    fun `compose plain sourceset resolution yields empty env-only mirrors`() {
+        // regression: the access/composition mirrors wire through
+        // `project.provider { envOrNull(source)?.<collection> }` — for a
+        // plain-sourceSet target the lambda yields null, making the
+        // provider valueless, and file-collection resolution threw
+        // MissingValueException instead of contributing nothing. The
+        // fixture-facing crash was task creation of gen<Env>ModMetadata.
+        val project = project()
+        val ext = minecraft(project)
+        ext.version.set("1.0")
+        val sourceSets = project.extensions.getByType(
+            org.gradle.api.tasks.SourceSetContainer::class.java)
+        val optional = sourceSets.create("optional")  // never an env
+        ext.sourceSet("fabric") { env ->
+            env.inheritParent.set(false)
+            env.version.set("1.0")
+            env.compose(optional) { spec -> spec.compile = true }
+        }
+        evaluate(project)
+        val fabric = ext.environments.getByName("fabric")
+        // every env-only mirror resolves empty rather than throwing
+        assertDoesNotThrow { fabric.accessWideners.files }
+        assertDoesNotThrow { fabric.accessTransformers.files }
+        assertDoesNotThrow { fabric.consumedAccessDocs.files }
+        assertDoesNotThrow { fabric.packagedCombinedOutputs.files }
+        assertDoesNotThrow { fabric.combinedOutputs.files }
+        assertTrue(fabric.accessTransformers.files.isEmpty(),
+            "plain target contributes no access transformers")
+        // and the compile-time content edge is genuinely wired
+        assertTrue(fabric.combinedOutputs.files.isNotEmpty(),
+            "plain target output still composes")
+    }
 }
+

@@ -573,6 +573,7 @@ abstract class MinecraftEnvironment @Inject internal constructor(
         discoverMixinConfigs.convention(parent.discoverMixinConfigs)
         discoverGametestEntrypoints.convention(parent.discoverGametestEntrypoints)
         emitLoaderMetadata.convention(parent.emitLoaderMetadata)
+        compression.convention(parent.compression)
         accessWideners.from(parent.accessWideners)
         accessTransformers.from(parent.accessTransformers)
         consumedAccessDocs.from(parent.consumedAccessDocs)
@@ -1036,6 +1037,18 @@ abstract class MinecraftEnvironment @Inject internal constructor(
         objects.property(Boolean::class.java).convention(true)
 
     /**
+     * Compression snapshot applied to this environment's production
+     * artifacts — the packaging layer (`unimined.packaging {
+     * compression }`) cascades its project-wide resolution here, and
+     * production jar tasks rewrite their output with it post-pipeline.
+     * Directly settable for per-env refinement; the default is plain
+     * deflate, which skips the rewrite pass entirely.
+     */
+    val compression: Property<xyz.wagyourtail.unimined.api.util.CompressionSnapshot> =
+        objects.property(xyz.wagyourtail.unimined.api.util.CompressionSnapshot::class.java)
+            .convention(xyz.wagyourtail.unimined.api.util.CompressionSnapshot.DEFAULT)
+
+    /**
      * Resolved mixin config resource paths for this env — `mixins {}`
      * file names + loader-section `mixinConfig(...)` refs + (when
      * [discoverMixinConfigs]) `*.mixins.json` found in the env's and
@@ -1070,7 +1083,10 @@ abstract class MinecraftEnvironment @Inject internal constructor(
             if (!visiting.add(ref)) return
             val extension = env.project.extensions.getByType(MinecraftExtension::class.java)
             for (source in env.inheritance.references) {
-                visit(extension.environment(source))
+                // plain-source-set composition targets are not envs —
+                // they carry no access specs, so the walk skips them
+                // (envOrNull documents this tolerance already)
+                visit(env.inheritance.envOrNull(source) ?: continue)
             }
             ordered += env.inheritedAccessSpecs
             ordered += env.accessDsl
@@ -1282,6 +1298,13 @@ abstract class MinecraftEnvironment @Inject internal constructor(
      *  read at run-task realization. */
     var prodRunViewName: String = minecraftProdViewName
 
+    /** Installer-era forge production: name of the
+     *  `installForge<Env>Production<Side>` task whose installation the
+     *  prod classpath resolves — prod runs depend on it so the
+     *  installed version json exists before classpath fingerprinting.
+     *  `null` outside the installer production shape. */
+    var prodInstallTaskName: String? = null
+
     /** The MC artifact view `client`/`server` (dev) runs put on the
      *  launch classpath — the dev/raw pick by default (empty); loader
      *  wiring overrides where dev launches carry MC in a different
@@ -1447,6 +1470,27 @@ abstract class MinecraftEnvironment @Inject internal constructor(
      *  [EnvironmentInheritance]. Public `copyFrom`/`combineWith` verbs
      *  delegate here. */
     internal val inheritance = EnvironmentInheritance(this)
+
+    /** Live read-only view of this environment's typed composition
+     *  edges — the content topology other plugins (runs, packaging,
+     *  publishing) read without rediscovering DSL state. Mutations
+     *  still happen through the `compose`/`combineWith`/`membership`
+     *  verbs; the map is backed by the live edge registry so
+     *  execution-time reads see the final post-DSL shape. */
+    val compositionEdges: Map<xyz.wagyourtail.unimined.api.environment.EnvironmentReference, xyz.wagyourtail.unimined.api.environment.CompositionEdge>
+        get() = inheritance.edges
+
+    /** Whether this environment's production runtime can consume merged
+     *  multi-era artifacts (chimera/mergedEraJar). Default true. The forge
+     *  wiring clears it on the FML runtime-deobf era (FG2, ≤1.12.2): FML
+     *  translates one input namespace (MCP) to the runtime's SRG names —
+     *  a flat multi-era merge carries per-era-namespace slices no single
+     *  input translation can serve, and no nested-jar mechanism exists on
+     *  the era, so merged artifacts are structurally unconsumable. Runs
+     *  read this for the topology-aware artifact default; an explicit
+     *  `run.modArtifact` always wins regardless. */
+    val supportsMergedProductionArtifacts: org.gradle.api.provider.Property<Boolean> =
+        objects.property(Boolean::class.java).apply { convention(true) }
 
     /**
      * This environment's declared mapping sources — the object
@@ -2055,7 +2099,7 @@ abstract class MinecraftEnvironment @Inject internal constructor(
         val spec = ComposeSpec().also(action::execute)
         inheritance.composeEdge(
             parseEnvironmentPath(path), spec.compile, spec.runtime, spec.sectionsOrNull,
-            checks = spec.checks
+            checks = spec.checks, transitive = spec.transitive
         )
     }
 
@@ -2069,7 +2113,7 @@ abstract class MinecraftEnvironment @Inject internal constructor(
         action.delegatingTo(spec)
         inheritance.composeEdge(
             parseEnvironmentPath(path), spec.compile, spec.runtime, spec.sectionsOrNull,
-            checks = spec.checks
+            checks = spec.checks, transitive = spec.transitive
         )
     }
 
@@ -2109,7 +2153,7 @@ abstract class MinecraftEnvironment @Inject internal constructor(
         inheritance.composeEdge(
             EnvironmentReference(project.path, sourceSet.name),
             spec.compile, spec.runtime, spec.sectionsOrNull,
-            checks = spec.checks
+            checks = spec.checks, transitive = spec.transitive
         )
     }
 
@@ -2125,7 +2169,7 @@ abstract class MinecraftEnvironment @Inject internal constructor(
         inheritance.composeEdge(
             EnvironmentReference(project.path, sourceSet.name),
             spec.compile, spec.runtime, spec.sectionsOrNull,
-            checks = spec.checks
+            checks = spec.checks, transitive = spec.transitive
         )
     }
 

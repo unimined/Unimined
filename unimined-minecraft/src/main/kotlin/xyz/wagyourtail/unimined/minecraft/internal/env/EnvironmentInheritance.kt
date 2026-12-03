@@ -128,12 +128,13 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
         runtime: Boolean,
         sections: Set<EnvironmentSection>? = null,
         packaging: String? = null,
-        checks: String? = null
+        checks: String? = null,
+        transitive: Boolean = true
     ) {
         checkSelfReference(source)
         if (!sections.isNullOrEmpty()) copySections(source, sections, true, compile)
         recordEdge(source, CompositionEdgeKind.COMPOSE, compile, runtime,
-            sections, packaging, checks)
+            sections, packaging, checks, transitive)
     }
 
     private fun recordEdge(
@@ -143,7 +144,8 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
         runtime: Boolean,
         sections: Set<EnvironmentSection>?,
         packaging: String?,
-        checks: String? = null
+        checks: String? = null,
+        transitive: Boolean = true
     ) {
         edges.merge(source, CompositionEdge(
             source = source,
@@ -152,7 +154,8 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
             runtime = runtime,
             sections = sections,
             packaging = packaging,
-            checks = checks
+            checks = checks,
+            transitive = transitive
         )) { existing, incoming ->
             existing.copy(
                 compile = existing.compile || incoming.compile,
@@ -160,7 +163,11 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
                 sections = (existing.sections.orEmpty() + incoming.sections.orEmpty())
                     .ifEmpty { null },
                 packaging = incoming.packaging ?: existing.packaging,
-                checks = incoming.checks ?: existing.checks
+                checks = incoming.checks ?: existing.checks,
+                // an explicit non-transitive redeclare wins over an
+                // earlier default — opt-out is meaningful only if it
+                // can cut a previously-recorded chain
+                transitive = incoming.transitive && existing.transitive
             )
         }
         if (references.add(source)) {
@@ -235,17 +242,22 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
         val shareCompile = edge?.compile ?: true
         val shareRuntime = edge?.runtime ?: true
         // the source env's COMBINED output, not just its own
-        // sourceSet's — composition is transitive (a gametest env
-        // combining `fabric` must also see `main`, which `fabric`
-        // itself combines). combinedOutputs resolves lazily, so
-        // sources wired after this call still land.
+        // sourceSet's — composition is transitive by default (a gametest
+        // env combining `fabric` must also see `main`, which `fabric`
+        // itself combines) unless the edge opts out with
+        // `transitive = false` — then only the source's own output
+        // composes. combinedOutputs resolves lazily, so sources wired
+        // after this call still land.
+        val transitive = edge?.transitive ?: true
         val output = project.files().apply {
             from(project.provider { sourceSet(source).output })
-            from(project.provider {
-                // plain source sets compose nothing themselves — no
-                // transitive output exists without an env behind the ref
-                envOrNull(source)?.combinedOutputs
-            })
+            if (transitive) {
+                from(project.provider {
+                    // plain source sets compose nothing themselves — no
+                    // transitive output exists without an env behind the ref
+                    envOrNull(source)?.combinedOutputs ?: project.files()
+                })
+            }
         }
         // Gradle 9 marks resolvable compile/runtime classpaths non-declarable.
         // Adding the output to compileOnly+runtimeOnly places it on both
@@ -278,13 +290,13 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
         // consumed format (see effectiveAccessSpecs), so forwarding the
         // parent's generated file would duplicate them.
         env.accessWideners.from(project.provider {
-            envOrNull(source)?.accessWideners
+            envOrNull(source)?.accessWideners ?: project.files()
         })
         env.accessTransformers.from(project.provider {
-            envOrNull(source)?.accessTransformers
+            envOrNull(source)?.accessTransformers ?: project.files()
         })
         env.consumedAccessDocs.from(project.provider {
-            envOrNull(source)?.consumedAccessDocs
+            envOrNull(source)?.consumedAccessDocs ?: project.files()
         })
 
         // packaged-artifact view — parallel to the classpath
@@ -302,9 +314,11 @@ internal class EnvironmentInheritance(private val env: MinecraftEnvironment) {
             when (validatePackagingMode(source, packagingModes[source] ?: "shadow")) {
                 CombinePackaging.SHADOW -> project.files().apply {
                     from(project.provider { sourceSet(source).output })
-                    from(project.provider {
-                        envOrNull(source)?.packagedCombinedOutputs
-                    })
+                    if (transitive) {
+                        from(project.provider {
+                            envOrNull(source)?.packagedCombinedOutputs ?: project.files()
+                        })
+                    }
                 }
                 CombinePackaging.NONE -> project.files()
                 CombinePackaging.JAR_IN_JAR -> error(
