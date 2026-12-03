@@ -201,6 +201,7 @@ internal object ModPackagingWiring {
             t.emitLoaderMetadata.set(environment.emitLoaderMetadata)
             t.discoverGametestEntrypoints.set(
                 environment.discoverGametestEntrypoints)
+            t.discoverEntrypoints.set(environment.discoverEntrypoints)
             t.interfaceInjectionScan.set(environment.interfaceInjectionScan)
             // loader packaging facts — version feeds manifest attrs
             // (`Fabric-Loader-Version`), manifestAttributes carries

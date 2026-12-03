@@ -434,12 +434,13 @@ class GenerateModMetadataTaskTest {
     private fun scanClassBytes(
         internalName: String,
         ifaces: List<String>,
-        mixinTargets: List<String>
+        mixinTargets: List<String>,
+        superclass: String = "java/lang/Object"
     ): ByteArray {
         val cw = org.objectweb.asm.ClassWriter(0)
         cw.visit(
             org.objectweb.asm.Opcodes.V17, org.objectweb.asm.Opcodes.ACC_PUBLIC,
-            internalName, null, "java/lang/Object", ifaces.toTypedArray()
+            internalName, null, superclass, ifaces.toTypedArray()
         )
         if (mixinTargets.isNotEmpty()) {
             val av = cw.visitAnnotation(
@@ -542,6 +543,42 @@ class GenerateModMetadataTaskTest {
             "loader descriptor must stay hand-authored when emission is off")
         val attrs = manifestAttributes(dir.resolve("gen.mf"))
         assertEquals("testmod.mixins.json", attrs.getValue("MixinConfigs"))
+    }
+
+    private fun entrypointScanFixture(): java.nio.file.Path {
+        val classes = dir.resolve("epclasses")
+        val base = classes.resolve("com/example/loaderscan/Mod.class")
+        java.nio.file.Files.createDirectories(base.parent)
+        java.nio.file.Files.write(base, scanClassBytes(
+            "com/example/loaderscan/Mod", emptyList(), emptyList()))
+        val ep = classes.resolve("com/example/MyEntrypoint.class")
+        java.nio.file.Files.write(ep, scanClassBytes(
+            "com/example/MyEntrypoint", emptyList(), emptyList(),
+            superclass = "com/example/loaderscan/Mod"))
+        return classes
+    }
+
+    @Test
+    fun `entrypoint scan surfaces scanned entrypoints to the emitter by default`() {
+        val t = task("testforge", emptyList())
+        t.classesDirs.from(entrypointScanFixture().toFile())
+        t.generate()
+
+        val attrs = manifestAttributes(dir.resolve("gen.mf"))
+        assertEquals("com.example.MyEntrypoint",
+            attrs.getValue("ScannedEntrypoints"))
+    }
+
+    @Test
+    fun `discoverEntrypoints false disables the entrypoint scan`() {
+        val t = task("testforge", emptyList())
+        t.classesDirs.from(entrypointScanFixture().toFile())
+        t.discoverEntrypoints.set(false)
+        t.generate()
+
+        val attrs = manifestAttributes(dir.resolve("gen.mf"))
+        assertNull(attrs.getValue("ScannedEntrypoints"),
+            "scan-derived entrypoints must not reach the manifest when disabled")
     }
 
     @Test

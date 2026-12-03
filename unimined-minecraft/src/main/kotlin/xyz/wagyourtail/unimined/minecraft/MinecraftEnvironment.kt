@@ -572,6 +572,7 @@ abstract class MinecraftEnvironment @Inject internal constructor(
         interfaceInjectionScan.convention(parent.interfaceInjectionScan)
         discoverMixinConfigs.convention(parent.discoverMixinConfigs)
         discoverGametestEntrypoints.convention(parent.discoverGametestEntrypoints)
+        discoverEntrypoints.convention(parent.discoverEntrypoints)
         emitLoaderMetadata.convention(parent.emitLoaderMetadata)
         compression.convention(parent.compression)
         accessWideners.from(parent.accessWideners)
@@ -1023,6 +1024,16 @@ abstract class MinecraftEnvironment @Inject internal constructor(
      * to require explicit entrypoint declaration.
      */
     val discoverGametestEntrypoints: Property<Boolean> =
+        objects.property(Boolean::class.java).convention(true)
+
+    /**
+     * Whether compiled classes are scanned for loader entrypoint
+     * shapes (foxloader's `Mod` superclass, sided entrypoint
+     * interfaces) and surfaced to the metadata emitter as scan-derived
+     * entrypoints (default `true`). Disable for fully hand-authored
+     * metadata — scan-derived entrypoints never reach the artifact.
+     */
+    val discoverEntrypoints: Property<Boolean> =
         objects.property(Boolean::class.java).convention(true)
 
     /**

@@ -74,6 +74,10 @@ compiled classes at execution time, gated by three env flags:
   the `fabric-gametest` entrypoint; `FabricClientGameTest`
   implementors land under `fabric-client-gametest` —
   `discoverGametestEntrypoints`, default `true`.
+- Entrypoint shapes (loader-specific superclass or sided interfaces) scanned
+  from compiled classes, surfaced to the emitter as scan-derived entrypoints —
+  `discoverEntrypoints`, default `true`. Disable for fully hand-authored
+  metadata.
 - Mixin classes are scanned for `@Mixin` targets × implemented
   interfaces — `interfaceInjectionScan`, default `false` (opt-in).
   Requires a declared `mod.id`: the scan's output channels (the

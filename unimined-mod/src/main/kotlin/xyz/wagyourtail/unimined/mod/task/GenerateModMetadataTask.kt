@@ -207,6 +207,12 @@ abstract class GenerateModMetadataTask
     @get:Input
     abstract val discoverGametestEntrypoints: Property<Boolean>
 
+    /** Env `discoverEntrypoints` flag — compiled classes are scanned
+     * for loader entrypoint shapes and surfaced as scan-derived
+     * entrypoints (default true). */
+    @get:Input
+    abstract val discoverEntrypoints: Property<Boolean>
+
     /** Env `emitLoaderMetadata` flag — `false` suppresses generated
      *  loader descriptor documents (mcmod.info, mods.toml, fmj, …) so
      *  hand-maintained resources stay authoritative; manifest
@@ -242,6 +248,7 @@ abstract class GenerateModMetadataTask
         discoverGametestEntrypoints.convention(true)
         emitLoaderMetadata.convention(true)
         interfaceInjectionScan.convention(false)
+        discoverEntrypoints.convention(true)
     }
 
     /** Generated output; wired into the source set's resources. The task
@@ -394,7 +401,7 @@ abstract class GenerateModMetadataTask
                         )
                     }
                 }
-                emitter.entrypointSuperclass?.let { superclass ->
+                if (discoverEntrypoints.get()) emitter.entrypointSuperclass?.let { superclass ->
                     val (commonEps, clientEps, serverEps) =
                         ModMetadataScan.entrypointClasses(
                             classDirs, superclass.replace('.', '/'),
