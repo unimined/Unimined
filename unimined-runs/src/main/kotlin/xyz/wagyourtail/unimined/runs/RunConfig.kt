@@ -90,6 +90,17 @@ abstract class RunConfig @Inject constructor(
     abstract val prod: Property<Boolean>
 
     /**
+     * Exact JVM version this run launches on — overrides the
+     * environment's `requiredJavaVersion` floor for this run only.
+     * Production runs use it to pin the era-correct runtime: an
+     * exact toolchain pick, not a floor — `javaVersion.set(8)` runs
+     * Java 8 even where the build JVM is newer. Unset = the env's
+     * derived floor (max of version-json javaVersion and the
+     * loader/user floor).
+     */
+    abstract val javaVersion: Property<Int>
+
+    /**
      * Extra classpath entries appended to this run's launch
      * classpath — per-run libs/tools (loom/MDG run-dependency
      * parity). For maven coordinates declare them on the
@@ -97,6 +108,27 @@ abstract class RunConfig @Inject constructor(
      */
     val additionalRuntimeClasspath: ConfigurableFileCollection =
         objects.fileCollection()
+
+    /**
+     * Replacement production mod artifact(s) for this run — when
+     * non-empty, these files substitute the default prod mod artifact
+     * as the mod content prod runs stage (or classpath, on folder-less
+     * loaders). The use: union/chimera artifacts —
+     * `run.modArtifact.from(chimeraJar)` runs the merged multi-era
+     * artifact in production instead of the era-local jar.
+     *
+     * Empty (default) = topology-aware resolution: when the
+     * environment carries runtime compose edges AND the era supports
+     * merged production artifacts (see
+     * `MinecraftEnvironment.supportsMergedProductionArtifacts`), the
+     * project's `chimeraJar` assembly; otherwise the env's own
+     * remapped jar. Compose content unions into era jars regardless,
+     * so the era jar is complete either way — the chimera only adds
+     * cross-era merging where the runtime can consume it. Wire task
+     * outputs (not plain files) so task dependencies infer. Dev runs
+     * ignore this — dev always runs the compiled sourceSet output.
+     */
+    val modArtifact: ConfigurableFileCollection = objects.fileCollection()
 
     /**
      * Extra mod jars staged into this run's mod folder by

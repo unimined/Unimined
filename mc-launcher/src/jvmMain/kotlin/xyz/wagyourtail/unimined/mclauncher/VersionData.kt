@@ -160,9 +160,37 @@ class VersionData(
         fun appliesTo(os: OperatingSystem, features: Set<String>): Boolean =
             RuleSet.allowed(rules, os, features)
 
-        /** Natives classifier coordinate suffix for [os], or null. */
-        fun nativeClassifier(os: OperatingSystem): String? =
-            natives?.get(os.key)?.replace("\${arch}", OperatingSystem.jvmArch())
+        /** Natives classifier coordinate suffix for [os], or null.
+         *  Arch-aware: when the host arch is non-x64 and the library's
+         *  `downloads.classifiers` carries the lwjgl3-scheme variant
+         *  (`<base>-arm64`/`-arm32`/`-x86`), the variant wins — the
+         *  natives map's single-per-os classifier can only name the x64
+         *  default, so arch correctness must be data-driven off the
+         *  classifiers the doc declares. Falls back to the base
+         *  classifier when no variant is declared (x64 hosts always
+         *  take the base — lwjgl x64 natives are the unsuffixed one). */
+        fun nativeClassifier(
+            os: OperatingSystem,
+            arch: String = System.getProperty("os.arch")
+        ): String? {
+            val base = natives?.get(os.key)
+                ?.replace("\${arch}", OperatingSystem.jvmArch())
+                ?: return null
+            val suffix = when (arch.lowercase()) {
+                "aarch64", "arm64" -> "-arm64"
+                else -> when {
+                    arch.lowercase().startsWith("arm") -> "-arm32"
+                    os == OperatingSystem.WINDOWS &&
+                        arch.lowercase() in listOf("x86", "i386", "i686") -> "-x86"
+                    else -> ""
+                }
+            }
+            if (suffix.isNotEmpty() &&
+                downloads?.classifiers?.containsKey(base + suffix) == true) {
+                return base + suffix
+            }
+            return base
+        }
 
     }
 

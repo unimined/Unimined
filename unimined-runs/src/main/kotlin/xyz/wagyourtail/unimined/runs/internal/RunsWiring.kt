@@ -298,6 +298,61 @@ internal object RunsWiring {
         }
 
         val runEnabled = run.enabled
+        // prod mod content: `run.modArtifact` when declared (union/
+        // chimera artifacts — the explicit override always wins), else
+        // topology-aware: an env with runtime COMPOSE edges unions
+        // sibling content at runtime, so its era jar is slice-only by
+        // construction and the chimera union artifact is the correct
+        // production shape; uncomposed envs ride their own
+        // remap<Env>Jar. MEMBERSHIP edges don't count — config/root
+        // stitching is structural (every inheriting env carries one),
+        // and what membership content lands in which jar is the
+        // packaging layer's read, not this default's. The chimera
+        // task lookup degrades to the era jar when unimined-mod isn't
+        // applied or the project defines no assembly
+        val prodModJarFiles = project.provider {
+            if (!run.modArtifact.files.isEmpty()) {
+                project.files(run.modArtifact)
+            } else {
+                val composed = environment.compositionEdges.values.any {
+                    it.kind == xyz.wagyourtail.unimined.api.environment
+                        .CompositionEdgeKind.COMPOSE && it.runtime
+                }
+                // chimera only when the era can consume it — runtime-deobf
+                // eras (FG2) have no nested-jar mechanism and a single input
+                // translation namespace, so compose edges don't imply chimera
+                // there; the union-complete era jar is correct-by-construction
+                val consumable = environment.supportsMergedProductionArtifacts
+                    .getOrElse(true)
+                val jarTask = (if (composed && consumable)
+                    project.tasks.findByName("chimeraJar") else null)
+                    ?: project.tasks.findByName(
+                        modJarTaskName(minecraft, environment, remap = true))
+                project.files(jarTask?.outputs?.files ?: project.files())
+            }
+        }
+        // prod `*Direct` view partition, execution-time: jars carrying
+        // loader mod metadata are mod content — they stage into the
+        // mods folder; plain library jars (kotlin-stdlib, imageio,
+        // annotations — transitive deps riding the mod buckets) are
+        // not mods — staging them draws per-loader "not a valid mod
+        // file" warnings, and they belong on the classpath as
+        // libraries exactly as in dev. Both channels read this one
+        // provider so the partition is consistent
+        val prodDirectViewConfs = listOfNotNull(
+            project.configurations.findByName(
+                "${environment.modApiConfigurationName}Direct"),
+            project.configurations.findByName(
+                "${environment.modImplementationConfigurationName}Direct"),
+            project.configurations.findByName(
+                "${environment.modRuntimeOnlyConfigurationName}Direct"),
+            project.configurations.findByName(
+                "${environment.modLocalRuntimeConfigurationName}Direct")
+        )
+        val prodDirectPartition = project.provider {
+            prodDirectViewConfs.flatMap { it.files }
+                .partition { isModArtifactJar(it) }
+        }
         val prepare = project.tasks.register(
             "prepare${taskName.replaceFirstChar { it.uppercase() }}",
             PrepareRunTask::class.java
@@ -318,36 +373,39 @@ internal object RunsWiring {
             caps?.get("modsDir")?.let(t.stageInto::set)
             // default staged set: dev = the compiled jar + `*Direct`
             // mod views; prod = the remapped jar + `*Direct` views.
-            // Skipped on loaders that discover classpath mods
-            // natively (`modGroupsEnv`/`classpathGroups` — forge's
-            // ClasspathLocator covers `-cp`, MOD_CLASSES covers the
-            // exploded dirs): the same mods would register twice —
-            // a folder copy plus the classpath entry (`Duplicate key`
-            // in LoadingModList). `run.modFolderFiles` — explicit
-            // per-run jars for folder discovery — always lands.
-            if (caps == null || (!caps.containsKey("modGroupsEnv") &&
-                    !caps.containsKey("classpathGroups"))) {
+            // The rule, uniform across loaders:
+            //  - prod runs stage wherever the loader declares folder
+            //    discovery (`modsDir`) — production IS the mods folder:
+            //    fabric-loader only scans `-cp` under the dev flag
+            //    (stripped on prod), and forge's ClasspathLocator would
+            //    double-register a jar that is both staged and on `-cp`
+            //    (it gets dropped from the prod classpath below)
+            //  - dev runs stage only where the loader lacks classpath
+            //    discovery channels (`modGroupsEnv`/`classpathGroups` —
+            //    forge's ClasspathLocator/MOD_CLASSES, fabric's
+            //    classPathGroups): folder-only dev discovery (conversion
+            //    products) is the case that needs staging; classpath-
+            //    discovery dev runs would double-register
+            // `run.modFolderFiles` — explicit per-run jars for folder
+            // discovery — always lands.
+            val folderDiscovery = caps?.containsKey("modsDir") == true
+            val classpathDiscovery = caps != null &&
+                (caps.containsKey("modGroupsEnv") ||
+                    caps.containsKey("classpathGroups"))
+            // loaderless envs (`caps == null`) keep the original
+            // always-populate behavior — physically inert (no modsDir
+            // → nothing copies) but the mod-artifact selection stays
+            // observable, and the population costs nothing lazily
+            val stageDefault = caps == null || (folderDiscovery &&
+                (run.prod.get() || !classpathDiscovery))
+            if (stageDefault) {
                 if (run.prod.get()) {
                     // prod: the remapped (mod-source-namespace) jar + shipped
                     // mod jars via `*Direct` — `*Remapped` views are
                     // dev-namespace and wrong here
                     t.modFiles.from(
-                        project.provider {
-                            val jarTask = project.tasks.findByName(
-                                modJarTaskName(minecraft, environment,
-                                    remap = true))
-                            project.files(jarTask?.outputs?.files ?: project.files())
-                        },
-                        listOfNotNull(
-                            project.configurations.findByName(
-                                "${environment.modApiConfigurationName}Direct"),
-                            project.configurations.findByName(
-                                "${environment.modImplementationConfigurationName}Direct"),
-                            project.configurations.findByName(
-                                "${environment.modRuntimeOnlyConfigurationName}Direct"),
-                            project.configurations.findByName(
-                                "${environment.modLocalRuntimeConfigurationName}Direct")
-                        )
+                        prodModJarFiles,
+                        prodDirectPartition.map { it.first }
                     )
                 } else {
                     t.modFiles.from(
@@ -428,37 +486,100 @@ internal object RunsWiring {
                 // the env's production view — `minecraftProd` (the
                 // mod-ship namespace) by default, overridable to the
                 // raw artifact where production launches via runtime
-                // deobf (FG2-era forge) — plus the project's remapped
-                // (prod-namespace) jar, shipped mod jars via `*Direct`
-                // pass-through views, and the env's declared
-                // libraries. `*Remapped` views are dev-namespace —
-                // wrong here; and no sourceSet.output (dev classes
-                // don't belong on a prod classpath).
+                // deobf (FG2-era forge) — plus the env's declared
+                // libraries. The project's remapped jar and shipped
+                // mod jars (`*Direct` views) join the classpath ONLY
+                // when the loader lacks folder discovery: where
+                // `modsDir` exists they stage into the mod folder
+                // instead (production IS the folder — fabric-loader
+                // doesn't scan `-cp` without the dev flag at all, and
+                // forge's ClasspathLocator would double-register a jar
+                // present in both channels). `*Remapped` views are
+                // dev-namespace — wrong here; and no sourceSet.output
+                // (dev classes don't belong on a prod classpath).
+                val prodFolderStaged = runDescriptor.orNull
+                    ?.capabilities?.containsKey("modsDir") == true
+                // installer-era forge production composes differently:
+                // the loader library closure does not belong on the
+                // classpath at all — the installation pins what it
+                // lists and embeds the rest in the game jars via
+                // jarinjar (observed: mixinextras-neoforge embedded in
+                // the universal jar while the maven transitive copy
+                // rode the classpath — duplicate-module resolution
+                // failure). The vanilla library set still comes from
+                // the declared-libraries channel; the installed pins
+                // additionally win residual overlaps through the run
+                // task's classpathPinnedJars dedup
+                val prodLibrariesConf =
+                    if (environment.prodInstallTaskName != null)
+                        environment.minecraftDeclaredLibrariesConfigurationName
+                    else environment.minecraftLibrariesConfigurationName
+                // obfuscated aux artifacts (the Realms jar — issue
+                // #27): the default prod view already carries them
+                // remapped into the production namespace (fabric-family
+                // prod launches intermediary — proven on legacyfabric),
+                // but transform-owned replacement views (forge FG2
+                // universal+side-jar, FG3+ installer trees) drop the
+                // MC-channel content entirely. There the raw jar
+                // belongs on the classpath exactly as a vanilla
+                // launcher lays it down — production IS the official
+                // namespace for those families, and FG3 hard-requires
+                // it: LibraryFinder scans the classpath for
+                // RealmsVersion before modlauncher even starts. The
+                // channel is a resolvable configuration (not a
+                // provider blob): MC-product material can only resolve
+                // with real artifact machinery behind it, same as the
+                // prodRunView itself
+                val auxConfName = "minecraftProdAux" +
+                    if (environmentId == "main") ""
+                    else environmentId.replaceFirstChar(Char::uppercase)
+                val needsRawAux =
+                    environment.prodRunViewName != environment.minecraftProdViewName
+                if (needsRawAux) {
+                    val auxFresh = project.configurations
+                        .findByName(auxConfName) == null
+                    val auxConf = project.configurations
+                        .maybeCreate(auxConfName).apply {
+                            isCanBeConsumed = false
+                            isCanBeResolved = true
+                        }
+                    if (auxFresh) {
+                        auxConf.dependencies.add(project.dependencies.create(
+                            project.files(project.provider {
+                                artifacts.get().obfuscatedAuxArtifacts.orNull
+                                    .orEmpty().map { it.get().asFile }
+                            })))
+                    }
+                    task.runtimeClasspath.from(
+                        project.configurations.named(auxConfName)
+                    )
+                }
                 task.runtimeClasspath.from(
                     project.configurations.named(environment.prodRunViewName),
-                    project.configurations.named(
-                        environment.minecraftLibrariesConfigurationName),
-                    project.provider {
-                        project.files(
-                            listOfNotNull(
-                                project.configurations.findByName(
-                                    "${environment.modApiConfigurationName}Direct"),
-                                project.configurations.findByName(
-                                    "${environment.modImplementationConfigurationName}Direct"),
-                                project.configurations.findByName(
-                                    "${environment.modRuntimeOnlyConfigurationName}Direct"),
-                                project.configurations.findByName(
-                                    "${environment.modLocalRuntimeConfigurationName}Direct")
-                            )
-                        )
-                    },
-                    project.provider {
-                        val jarTask = project.tasks.findByName(
-                            modJarTaskName(minecraft, environment,
-                                remap = true))
-                        project.files(jarTask?.outputs?.files ?: project.files())
-                    }
+                    project.configurations.named(prodLibrariesConf)
                 )
+                if (!prodFolderStaged) {
+                    task.runtimeClasspath.from(
+                        project.provider {
+                            project.files(prodDirectViewConfs)
+                        },
+                        prodModJarFiles
+                    )
+                }
+                // NOTE: in the folder-staged case the library half of
+                // the partition is dropped entirely — deliberately.
+                // In real production, maven-transitive libraries of
+                // mod dependencies never enter the runtime: mods
+                // embed what they need via jar-in-jar (verified: YACL
+                // embeds gson/json/imageio/common-* — the exact jars
+                // this partition was catching). Classpath copies of
+                // modularized libs collide with the embedded copies
+                // in the module layer (ResolutionException: reads
+                // another module named X), and warned-but-ignored
+                // copies in the mods folder never loaded at all.
+                // Classpath-discovery loaders keep everything via the
+                // !prodFolderStaged branch above, which is correct
+                // for how their production launchers resolve deps.
             } else {
                 // SourceSet.runtimeClasspath — includes the dev MC artifact,
                 // remapped mod views, and provider extras added as file
@@ -596,7 +717,10 @@ internal object RunsWiring {
                     .gradleProperty("unimined.run.verify")
                     .map { it.toBoolean() }
                     .orElse(false))
-            task.requiredJavaVersion.set(environment.requiredJavaVersion)
+            // per-run `javaVersion` overrides the env floor — an
+            // exact pick for era-correct production JVMs, not a max()
+            task.requiredJavaVersion.set(
+                run.javaVersion.orElse(environment.requiredJavaVersion))
             task.useToolchains.set(environment.useToolchains)
             // resolved at execution — toolchain resolution (and any
             // auto-provisioning) stays out of configuration time
@@ -646,17 +770,31 @@ internal object RunsWiring {
                     xyz.wagyourtail.unimined.transform.TransformEnvironmentSpec
                         .RunTaskContext(
                             run.name, run.prod.orElse(false).get(),
-                            run.type.orElse(run.name).get(), taskProvider
-                        ) { arg ->
+                            run.type.orElse(run.name).get(),
+                            run.environment.orElse(environmentId).get(),
+                            taskProvider,
                             // execution-lazy args ride the mutated-args
-                            // channel as a provider element — stays
-                            // serializable, resolves when the launch
+                            // channel as provider elements — they stay
+                            // serializable and resolve when the launch
                             // command assembles (may read task outputs)
-                            taskProvider.configure { t ->
-                                (t as? MinecraftRunTask)
-                                    ?.mutatedJvmArgs?.add(arg)
-                            }
-                        })
+                            { arg ->
+                                taskProvider.configure { t ->
+                                    (t as? MinecraftRunTask)
+                                        ?.mutatedJvmArgs?.add(arg)
+                                }
+                            },
+                            { args ->
+                                taskProvider.configure { t ->
+                                    (t as? MinecraftRunTask)
+                                        ?.mutatedJvmArgs?.addAll(args)
+                                }
+                            },
+                            { args ->
+                                taskProvider.configure { t ->
+                                    (t as? MinecraftRunTask)
+                                        ?.mutatedProgramArgs?.addAll(args)
+                                }
+                            }))
             }
         }
 
@@ -783,20 +921,22 @@ internal object RunsWiring {
                         xyz.wagyourtail.unimined.transform.TransformEnvironmentSpec
                             .RunTaskContext(
                                 run.name, run.prod.orElse(false).get(),
-                                run.type.orElse(run.name).get(), testTask
-                            ) { arg ->
-                                // Test.jvmArgs stringifies elements —
-                                // resolve the provider in a doFirst
-                                // (execution, after writer deps ran)
-                                // instead of registering it
-                                testTask.configure { t ->
-                                    t.doFirst { task ->
-                                        (task as? org.gradle.api.tasks
-                                            .testing.Test)
-                                            ?.jvmArgs(arg.get())
+                                run.type.orElse(run.name).get(),
+                                run.environment.orElse(environmentId).get(),
+                                testTask,
+                                { arg ->
+                                    // Test.jvmArgs stringifies elements —
+                                    // resolve the provider in a doFirst
+                                    // (execution, after writer deps ran)
+                                    // instead of registering it
+                                    testTask.configure { t ->
+                                        t.doFirst { task ->
+                                            (task as? org.gradle.api.tasks
+                                                .testing.Test)
+                                                ?.jvmArgs(arg.get())
+                                        }
                                     }
-                                }
-                            })
+                                }))
                 }
             }
         }
@@ -891,4 +1031,24 @@ internal object RunsWiring {
         return project.files(configuration)
     }
 
+}
+
+/** Loader mod-metadata probe for the prod staging partition — a jar
+ *  is mod content when it carries any loader's mod file. Legacy
+ *  annotation-only forge mods (no mcmod.info) predate the production
+ *  eras this partition serves; zip failures count as non-mod. */
+private val modArtifactMetadataEntries = listOf(
+    "META-INF/mods.toml", "META-INF/neoforge.mods.toml",
+    "fabric.mod.json", "quilt.mod.json", "mcmod.info"
+)
+
+private fun isModArtifactJar(file: java.io.File): Boolean {
+    if (!file.isFile || !file.name.endsWith(".jar")) return false
+    return try {
+        java.util.zip.ZipFile(file).use { zip ->
+            modArtifactMetadataEntries.any { zip.getEntry(it) != null }
+        }
+    } catch (e: Exception) {
+        false
+    }
 }

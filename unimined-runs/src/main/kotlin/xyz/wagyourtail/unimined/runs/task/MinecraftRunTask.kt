@@ -64,6 +64,26 @@ abstract class MinecraftRunTask @Inject constructor(
     @get:Classpath
     abstract val nativesClasspath: ConfigurableFileCollection
 
+    /**
+     * Pinned artifact set whose entries win version conflicts on the
+     * launch classpath: any [runtimeClasspath] file whose version-less
+     * artifact key matches a pinned entry — but which is not itself a
+     * pinned file — is dropped. Installer-era forge production uses
+     * this to enforce the installation's library pins: the loader
+     * closure also resolves onto the classpath through maven
+     * transitives at *different* versions (securejarhandler 3.0.9 vs
+     * the installed 3.0.8), and bootstraplauncher hard-fails when an
+     * explicit module is both on the module path and the classpath.
+     * Keys are filename-derived with the digit-run replaced — the
+     * maven-canonical `<artifact>-<version>[-classifier]` shape makes
+     * the transformation consistent across copies, which is all the
+     * matching requires.
+     */
+    @get:InputFiles
+    @get:Optional
+    @get:Classpath
+    abstract val classpathPinnedJars: ConfigurableFileCollection
+
     /** Asset index document for this environment. */
     @get:InputFile
     @get:Optional
@@ -308,7 +328,7 @@ abstract class MinecraftRunTask @Inject constructor(
         if (!useToolchains.get() && requiredJava != null &&
             org.gradle.api.JavaVersion.current() <
                 org.gradle.api.JavaVersion.toVersion(requiredJava)) {
-            project.failProblem("runs/java-floor",
+            xyz.wagyourtail.unimined.api.util.UniminedProblems.fail(logger, objects, "runs/java-floor",
                 "unimined: '$path' requires Java $requiredJava but " +
                 "toolchains are disabled and the build JVM is " +
                 org.gradle.api.JavaVersion.current())
@@ -396,11 +416,26 @@ abstract class MinecraftRunTask @Inject constructor(
             it.name.matches(Regex("""asm-\d.*\.jar""")) ||
                 it.name.startsWith("fabric-loader-")
         }
-        val dedupedClasspath = if (loaderAsm)
+        var dedupedClasspath = if (loaderAsm)
             runtimeFiles.filterNot {
                 it.name.startsWith("asm-all-") || it.name.startsWith("asm-debug-all-")
             }
         else runtimeFiles
+        // pinned-artifact precedence (installer-era forge production):
+        // the installation's pins win over maven-resolved copies of
+        // the same artifact — see classpathPinnedJars. Matching is by
+        // version-less filename key; pinned files keep themselves.
+        val pinnedFiles = classpathPinnedJars.files
+        if (pinnedFiles.isNotEmpty()) {
+            fun versionlessKey(f: java.io.File) =
+                f.name.replace(Regex("""\d+(\.\d+)*"""), "#")
+            val pinnedPaths = pinnedFiles.map { it.absolutePath }.toSet()
+            val pinnedKeys = pinnedFiles.map { versionlessKey(it) }.toSet()
+            dedupedClasspath = dedupedClasspath.filter {
+                it.absolutePath in pinnedPaths ||
+                    versionlessKey(it) !in pinnedKeys
+            }
+        }
 
         val plan = LaunchResolver.resolve(
             document,
@@ -464,12 +499,22 @@ abstract class MinecraftRunTask @Inject constructor(
                 )
 
         if (verify.get()) {
+            // the JVM the launch will actually use — toolchain picks
+            // key on requiredJavaVersion exactly; toolchains-off rides
+            // the build JVM (whose own floor check ran above)
+            val launchJavaVersion = if (useToolchains.get()) {
+                requiredJavaVersion.orNull
+            } else {
+                org.gradle.api.JavaVersion.current()
+                    .majorVersion.toIntOrNull()
+            }
             val findings = LaunchVerifier.verify(
                 mainClass = resolvedMainClass,
                 classpath = dedupedClasspath,
                 jvmArgs = allJvmArgs,
                 javaagents = javaagents.files.toList(),
                 assetIndex = assetIndexFile.orNull?.asFile,
+                javaVersion = launchJavaVersion,
             )
             if (findings.isEmpty()) {
                 println("[unimined:verify] $path OK — " +
@@ -624,7 +669,7 @@ abstract class MinecraftRunTask @Inject constructor(
             LAUNCH_TOKEN.findAll(arg).map { it.groupValues[1] }
         }.distinct().filter { it !in this }
         missing.forEach {
-            project.reportProblem("runs/launch-property",
+            xyz.wagyourtail.unimined.api.util.UniminedProblems.report(logger, objects, "runs/launch-property",
                 "unimined: launch property '\${$it}' unset — " +
                     "substituting \"\"")
         }
@@ -657,7 +702,7 @@ abstract class MinecraftRunTask @Inject constructor(
                 storeOnRefresh = authStoreCredentials.get()
             ).session()
         } catch (e: IllegalStateException) {
-            project.failProblem("runs/auth", "unimined: ${e.message!!}")
+            xyz.wagyourtail.unimined.api.util.UniminedProblems.fail(logger, objects, "runs/auth", "unimined: ${e.message!!}")
         }
     }
 

@@ -9,3 +9,8 @@ perf/**/.gradle/
 perf/**/build/
 perf/**/run/
 perf/.cold-guh/
+!union/
+!union/**
+union/**/.gradle/
+union/**/build/
+union/**/run/

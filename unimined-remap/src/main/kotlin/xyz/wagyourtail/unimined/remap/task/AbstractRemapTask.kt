@@ -31,6 +31,11 @@ import xyz.wagyourtail.unimined.remap.spi.StepSpec
 @DisableCachingByDefault
 abstract class AbstractRemapTask : DefaultTask() {
 
+    /** Service injection — problem reporting at execution must not
+     *  touch `project` (configuration-cache contract). */
+    @get:javax.inject.Inject
+    abstract val objects: org.gradle.api.model.ObjectFactory
+
     /** The artifact to run the pipeline over. */
     @get:InputFile
     @get:Classpath
@@ -122,7 +127,8 @@ abstract class AbstractRemapTask : DefaultTask() {
         if (srcNs == null || tgtNs == null) {
             // standalone remap: autodetect against the mapping tree
             val tree = mappings?.view(xyz.wagyourtail.unimined.mapping.MappingTree::class.java)
-                ?: project.failProblem(
+                ?: xyz.wagyourtail.unimined.api.util.UniminedProblems.fail(
+                    logger, objects,
                     "remap/namespaces",
                     "unimined: $path: sourceNamespace/targetNamespace " +
                     "are required",
@@ -161,7 +167,7 @@ abstract class AbstractRemapTask : DefaultTask() {
                 jarLint.getOrElse(
                     xyz.wagyourtail.unimined.api.spec.CheckLevel.ERROR
                 ),
-                project, logger, path
+                objects, logger, path
             )
         } else {
             xyz.wagyourtail.unimined.remap.internal.JarLint

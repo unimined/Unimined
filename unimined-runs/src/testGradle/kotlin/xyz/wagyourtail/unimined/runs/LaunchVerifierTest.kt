@@ -130,5 +130,81 @@ class LaunchVerifierTest {
         assertEquals(2, findings.count { it.error })
     }
 
+    /** Write a minimal valid class-file header carrying [major]
+     *  (CAFEBABE + minor 0) — the bytecode scan reads exactly these
+     *  8 bytes. */
+    private fun classHeader(major: Int) = byteArrayOf(
+        0xCA.toByte(), 0xFE.toByte(), 0xBA.toByte(), 0xBE.toByte(),
+        0, 0, (major shr 8).toByte(), major.toByte())
+
+    private fun classJar(path: Path, entry: String, major: Int): File =
+        path.toFile().also { f ->
+            f.parentFile?.mkdirs()
+            JarOutputStream(f.outputStream()).use { jos ->
+                jos.putNextEntry(JarEntry(entry))
+                jos.write(classHeader(major))
+                jos.closeEntry()
+            }
+        }
+
+    @Test
+    fun `bytecode above the launch java version fails`() {
+        // major 61 = Java 17 bytecode on a Java 8 (52) launch
+        val mod = classJar(dir.resolve("modern-mod.jar"), "com/example/Mod.class", 61)
+        val main = classJar(dir.resolve("m.jar"), "com/example/Main.class", 52)
+        val findings = LaunchVerifier.verify(
+            mainClass = "com.example.Main",
+            classpath = listOf(main, mod),
+            jvmArgs = emptyList(),
+            javaagents = emptyList(),
+            assetIndex = null,
+            javaVersion = 8,
+        )
+        assertTrue(findings.any {
+            it.error && "modern-mod.jar" in it.message && "Java 17" in it.message
+        }, "too-new bytecode must fail naming the jar and level: $findings")
+    }
+
+    @Test
+    fun `bytecode at or below the launch java version passes`() {
+        val mod = classJar(dir.resolve("mod.jar"), "com/example/Mod.class", 52)
+        val main = classJar(dir.resolve("m2.jar"), "com/example/Main.class", 52)
+        val findings = LaunchVerifier.verify(
+            mainClass = "com.example.Main",
+            classpath = listOf(main, mod),
+            jvmArgs = emptyList(),
+            javaagents = emptyList(),
+            assetIndex = null,
+            javaVersion = 8,
+        )
+        assertTrue(findings.none { "bytecode" in it.message },
+            "matching bytecode must not flag: $findings")
+    }
+
+    @Test
+    fun `multi-release versioned entries are exempt`() {
+        val f = dir.resolve("mr.jar").toFile()
+        JarOutputStream(f.outputStream()).use { jos ->
+            jos.putNextEntry(JarEntry("com/example/Main.class"))
+            jos.write(classHeader(52))
+            jos.closeEntry()
+            // a Java-21 versioned entry — legal on a Java 8 classpath:
+            // the runtime never loads it there
+            jos.putNextEntry(JarEntry("META-INF/versions/21/com/example/Main.class"))
+            jos.write(classHeader(65))
+            jos.closeEntry()
+        }
+        val findings = LaunchVerifier.verify(
+            mainClass = "com.example.Main",
+            classpath = listOf(f),
+            jvmArgs = emptyList(),
+            javaagents = emptyList(),
+            assetIndex = null,
+            javaVersion = 8,
+        )
+        assertTrue(findings.none { "bytecode" in it.message },
+            "multi-release versioned entries must not flag: $findings")
+    }
+
     @TempDir lateinit var dir: Path
 }

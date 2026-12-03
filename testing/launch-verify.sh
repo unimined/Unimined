@@ -37,7 +37,17 @@ GOUT=$(mktemp /tmp/lv-gradle-XXXXXX.out)
 # the success/failure match (a stale latest.log carrying an old success
 # line is a false-positive machine)
 START_TS=$(date +%s)
-./gradlew "$TASK" > "$GOUT" 2>&1 &
+# wrapperless fixtures (generated --no-wrapper, checked-in composite
+# shapes like union) have no in-fixture gradlew — ride the nearest
+# enclosing wrapper with -p instead
+if [ -x "./gradlew" ]; then
+  ./gradlew "$TASK" > "$GOUT" 2>&1 &
+else
+  ROOT="$FIXTURE"
+  while [ "$ROOT" != "/" ] && [ ! -x "$ROOT/gradlew" ]; do ROOT=$(dirname "$ROOT"); done
+  [ -x "$ROOT/gradlew" ] || { echo "FAIL: no gradlew walking up from $FIXTURE"; exit 2; }
+  "$ROOT/gradlew" -p "$FIXTURE" "$TASK" > "$GOUT" 2>&1 &
+fi
 GPID=$!
 
 deadline=$(( $(date +%s) + TIMEOUT ))
@@ -65,6 +75,8 @@ while [ -z "$verdict" ] && [ "$(date +%s)" -lt "$deadline" ]; do
             L=$(newest_log)
             if fresh_log "$L" && grep -qE "$SUCCESS_RE" "$L"; then
                 verdict="VERIFIED"; evidence="task exited; matched in $(basename "$L")"
+            elif grep -qE "$SUCCESS_RE" "$GOUT"; then
+                verdict="VERIFIED"; evidence="task exited; matched on stdout"
             else
                 verdict="FAIL(exit=$rc)"; evidence="task ended w/o success marker; $(tail -3 $GOUT | tr '\n' '|')"
             fi
@@ -82,6 +94,15 @@ while [ -z "$verdict" ] && [ "$(date +%s)" -lt "$deadline" ]; do
             verdict="FAIL(log)"; evidence="$(grep -m2 -E "$FAIL_RE" "$L" | tr '\n' '|') @ $(basename "$L")"
             break
         fi
+    fi
+
+    # stdout fallback — beta/alpha-era games log to the console, not a
+    # run-dir file; their only boot evidence rides gradle's captured
+    # stdout. $GOUT is per-run by construction (fresh mktemp), so no
+    # freshness guard applies
+    if grep -qE "$SUCCESS_RE" "$GOUT" 2>/dev/null; then
+        verdict="VERIFIED"; evidence="$(grep -m2 -E "$SUCCESS_RE" "$GOUT" | tr '\n' '|') @ stdout"
+        break
     fi
 
     # new crash report = hard fail

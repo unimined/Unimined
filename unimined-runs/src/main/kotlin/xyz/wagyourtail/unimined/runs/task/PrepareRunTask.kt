@@ -69,20 +69,58 @@ abstract class PrepareRunTask : DefaultTask() {
         val dir = runDirectory.get().asFile.apply { mkdirs() }
         stageInto.orNull?.let { sub ->
             val target = dir.resolve(sub).apply { mkdirs() }
-            modFiles.filter { it.isFile }.forEach {
-                it.copyTo(target.resolve(it.name), overwrite = true)
-            }
+            stage(target, modFiles, emptyMap(), sub)
         }
         dynLibInto.orNull?.let { sub ->
-            val renames = dynLibRenames.get()
-            val target = dir.resolve(sub).apply { mkdirs() }
-            dynLibFiles.filter { it.isFile }.forEach {
-                it.copyTo(
-                    target.resolve(renames[it.name] ?: it.name),
-                    overwrite = true
-                )
+            stage(target = dir.resolve(sub).apply { mkdirs() },
+                files = dynLibFiles, renames = dynLibRenames.get(), sub = sub)
+        }
+    }
+
+    /**
+     * Copy [files] into [target] under their (possibly renamed) names.
+     * Duplicate staged names fail the run — two different jars shadowing
+     * each other in one loader folder is never the intent. A
+     * `.unimined-staged` manifest records what this task placed; entries
+     * from the previous run that are no longer staged are deleted, while
+     * files the user dropped in manually are left alone.
+     */
+    private fun stage(
+        target: java.io.File,
+        files: org.gradle.api.file.ConfigurableFileCollection,
+        renames: Map<String, String>,
+        sub: String
+    ) {
+        val inputs = files.filter { it.isFile }
+        val stagedNames = inputs.map { renames[it.name] ?: it.name }
+        val duplicates = stagedNames.groupingBy { it }.eachCount()
+            .filterValues { it > 1 }.keys
+        if (duplicates.isNotEmpty()) {
+            throw org.gradle.api.GradleException(
+                "unimined: $path: duplicate staged names in $sub — " +
+                    duplicates.sorted().joinToString() +
+                    " (two different inputs would shadow each other)")
+        }
+        val manifest = target.resolve(".unimined-staged")
+        val previously = if (manifest.isFile) {
+            manifest.readLines().filter { it.isNotBlank() }.toSet()
+        } else emptySet()
+        (previously - stagedNames.toSet()).forEach { stale ->
+            target.resolve(stale).delete()
+        }
+        val byStaged = inputs.associateBy { renames[it.name] ?: it.name }
+        stagedNames.forEach { name ->
+            val source = byStaged.getValue(name)
+            val dest = target.resolve(name)
+            // skip the copy when the staged file already matches —
+            // jar copies are large and the run dir survives builds
+            if (!dest.isFile || dest.length() != source.length() ||
+                dest.lastModified() != source.lastModified()) {
+                source.copyTo(dest, overwrite = true)
+                dest.setLastModified(source.lastModified())
             }
         }
+        manifest.writeText(stagedNames.sorted().joinToString("\n"))
     }
 
 }

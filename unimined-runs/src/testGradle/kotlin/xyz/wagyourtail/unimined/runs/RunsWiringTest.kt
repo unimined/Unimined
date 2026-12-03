@@ -199,6 +199,67 @@ class RunsWiringTest {
     }
 
     @Test
+    fun `prepare task fails on duplicate staged names`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("main") { env ->
+            env.version.set("1.20.1")
+            env.provider.set("fake")
+        }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        val task = project.tasks.findByName("prepareRunClient") as PrepareRunTask
+        val runDir = dir.resolve("run-dupe")
+        task.runDirectory.set(runDir.toFile())
+        // two different source files with the same file name
+        val a = dir.resolve("a/mod.jar").toFile().apply {
+            parentFile.mkdirs(); writeBytes(byteArrayOf(1)) }
+        val b = dir.resolve("b/mod.jar").toFile().apply {
+            parentFile.mkdirs(); writeBytes(byteArrayOf(2)) }
+        task.modFiles.from(a, b)
+        task.stageInto.set("mods")
+
+        assertThrows(org.gradle.api.GradleException::class.java) {
+            task.prepare()
+        }
+    }
+
+    @Test
+    fun `prepare task cleans stale entries but preserves foreign files`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("main") { env ->
+            env.version.set("1.20.1")
+            env.provider.set("fake")
+        }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        val task = project.tasks.findByName("prepareRunClient") as PrepareRunTask
+        val runDir = dir.resolve("run-stale")
+        task.runDirectory.set(runDir.toFile())
+        val first = dir.resolve("first.jar").toFile().apply { writeBytes(byteArrayOf(1)) }
+        task.modFiles.from(first)
+        task.stageInto.set("mods")
+        task.prepare()
+        assertTrue(runDir.resolve("mods/first.jar").toFile().isFile)
+
+        // user-dropped foreign file + a second run replacing the mod set
+        val foreign = runDir.resolve("mods/manual.jar").toFile().apply { writeBytes(byteArrayOf(9)) }
+        val second = dir.resolve("second.jar").toFile().apply { writeBytes(byteArrayOf(2)) }
+        // same task instance — setFrom replaces the staged set the way
+        // deterministic wiring would across builds (from() accumulates)
+        val task2 = project.tasks.findByName("prepareRunClient") as PrepareRunTask
+        task2.modFiles.setFrom(second)
+        task2.prepare()
+
+        assertTrue(runDir.resolve("mods/second.jar").toFile().isFile, "fresh mod staged")
+        assertFalse(runDir.resolve("mods/first.jar").toFile().exists(), "stale entry removed")
+        assertTrue(foreign.isFile, "foreign file preserved")
+    }
+
+    @Test
     fun `prodClient and prodServer materialize prod run tasks`() {
         val project = project()
         val ext = project.extensions.getByType(MinecraftExtension::class.java)
@@ -217,6 +278,192 @@ class RunsWiringTest {
         assertTrue(runs.runs.getByName("prodClient").prod.get())
         assertTrue(runs.runs.getByName("prodServer").prod.get())
         assertEquals("main", runs.runs.getByName("prodClient").environment.get())
+    }
+
+    @Test
+    fun `per-run javaVersion overrides the env floor`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("main") { env ->
+            env.version.set("1.20.1")
+        }
+        val runs = project.extensions.getByType(RunsExtension::class.java)
+        runs.runs.named("client") { run ->
+            run.javaVersion.set(21)
+        }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        val task =
+            project.tasks.findByName("runClient") as MinecraftRunTask
+        assertEquals(21, task.requiredJavaVersion.get())
+        // untouched runs keep the env-derived floor — reading it
+        // would resolve the version json (network) in this harness;
+        // the orElse fallback wiring is the pre-existing path
+    }
+
+    @Test
+    fun `run modArtifact substitutes the prod mod content`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("main") { env ->
+            env.version.set("1.20.1")
+            env.provider.set("fake")
+        }
+        val runs = project.extensions.getByType(RunsExtension::class.java)
+        val chimera = dir.resolve("chimera.jar").toFile().apply { writeBytes(byteArrayOf(1)) }
+        runs.runs.named("prodClient") { run ->
+            run.modArtifact.from(chimera)
+        }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        // the shared substitution provider feeds both prod channels —
+        // observe it through the prepare task's modFiles (resolving the
+        // classpath would trigger artifact transforms this harness
+        // can't isolate)
+        val prepare = project.tasks.findByName("prepareRunProdClient")
+            as PrepareRunTask
+        assertTrue(prepare.modFiles.files.contains(chimera),
+            "substituted artifact should replace the env remap jar")
+    }
+
+    @Test
+    fun `compose edge defaults prod mod content to the chimera artifact`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("main") { env ->
+            env.version.set("1.20.1")
+            env.provider.set("fake")
+        }
+        val fabric = ext.sourceSet("fabric") { env ->
+            env.inheritParent.set(false)
+            env.compose("main")
+        }
+        // stand-in for unimined-mod's chimera assembly — the wiring
+        // keys on the task name only
+        val chimeraOut = dir.resolve("chimera-out.jar").toFile()
+        project.tasks.register("chimeraJar") {
+            it.outputs.file(chimeraOut)
+        }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        val prepare = project.tasks.findByName("prepareRunFabricProdClient")
+            as PrepareRunTask
+        assertTrue(prepare.modFiles.files.contains(chimeraOut),
+            "composed env should ride the chimera artifact, got " +
+                prepare.modFiles.files)
+    }
+
+    @Test
+    fun `merged-incapable era keeps the era jar despite compose edges`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("main") { env ->
+            env.version.set("1.20.1")
+            env.provider.set("fake")
+        }
+        ext.sourceSet("lexforge7") { env ->
+            env.inheritParent.set(false)
+            env.compose("main")
+            // the FG2 runtime-deobf-era shape — forge wiring clears this
+            // capability because no nested-jar mechanism exists and the
+            // runtime serves one input translation namespace
+            env.supportsMergedProductionArtifacts.set(false)
+        }
+        val chimeraOut = dir.resolve("chimera-out.jar").toFile()
+        project.tasks.register("chimeraJar") {
+            it.outputs.file(chimeraOut)
+        }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        val prepare = project.tasks.findByName("prepareRunLexforge7ProdClient")
+            as PrepareRunTask
+        assertFalse(prepare.modFiles.files.contains(chimeraOut),
+            "merged-incapable era must not ride chimera even when composed " +
+                "— the union-complete era jar is the correct artifact")
+    }
+
+    @Test
+    fun `uncomposed env prod mod content stays the era jar`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("main") { env ->
+            env.version.set("1.20.1")
+            env.provider.set("fake")
+        }
+        val chimeraOut = dir.resolve("chimera-out.jar").toFile()
+        project.tasks.register("chimeraJar") {
+            it.outputs.file(chimeraOut)
+        }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        val prepare = project.tasks.findByName("prepareRunProdClient")
+            as PrepareRunTask
+        assertFalse(prepare.modFiles.files.contains(chimeraOut),
+            "uncomposed env must not ride the chimera artifact")
+    }
+
+    @Test
+    fun `compose edge without a declared chimera keeps the era jar`() {
+        // regression pin for the hollow-undeclared-chimera bug: merge
+        // tasks register at verb invocation only, so a composed project
+        // that never declared an assembly must fall through to the era
+        // jar — an undeclared chimera carries no metadata union and the
+        // mod silently never loads
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("main") { env ->
+            env.version.set("1.20.1")
+            env.provider.set("fake")
+        }
+        ext.sourceSet("fabric") { env ->
+            env.inheritParent.set(false)
+            env.compose("main")
+        }
+        // deliberately NO chimeraJar task — the undeclared-assembly shape
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        val prepare = project.tasks.findByName("prepareRunFabricProdClient")
+            as PrepareRunTask
+        assertFalse(prepare.modFiles.files.any { it.name.contains("chimera") },
+            "undeclared chimera must never be routed to")
+        assertTrue(prepare.modFiles.files.isNotEmpty(),
+            "the era jar must substitute when no chimera is declared")
+    }
+
+    @Test
+    fun `modArtifact override wins over compose-edge chimera default`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("main") { env ->
+            env.version.set("1.20.1")
+            env.provider.set("fake")
+        }
+        ext.sourceSet("fabric") { env ->
+            env.inheritParent.set(false)
+            env.compose("main")
+        }
+        project.tasks.register("chimeraJar") {
+            it.outputs.file(dir.resolve("chimera-out.jar").toFile())
+        }
+        val manual = dir.resolve("manual.jar").toFile()
+            .apply { writeBytes(byteArrayOf(1)) }
+        val runs = project.extensions.getByType(RunsExtension::class.java)
+        runs.runs.named("fabricProdClient") { run ->
+            run.modArtifact.from(manual)
+        }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        val prepare = project.tasks.findByName("prepareRunFabricProdClient")
+            as PrepareRunTask
+        assertTrue(prepare.modFiles.files.contains(manual),
+            "explicit override should win over the topology default")
     }
 
     @Test
@@ -1095,6 +1342,126 @@ class RunsWiringTest {
         assertTrue(
             prepare.modFiles.from.any { it === run.modFolderFiles },
             "modFolderFiles must join the staged set")
+    }
+
+    /** Prod on a folder-discovery loader partitions the `*Direct`
+     *  views at execution: jars carrying loader mod metadata
+     *  (mods.toml/fabric.mod.json/…) are mod content and stage into
+     *  the mods folder; plain library jars — maven-transitive deps
+     *  riding the mod buckets — are dropped entirely. In real
+     *  production those libraries never enter the runtime: mods
+     *  embed what they need via jar-in-jar (verified on neoforge:
+     *  YACL embeds gson/json/imageio), classpath copies of
+     *  modularized libs collide with the embedded copies in the
+     *  module layer (duplicate-module ResolutionException), and
+     *  mods-folder copies only drew "not a valid mod file" warnings.
+     *  The staged mod half leaves `-cp` too — forge's
+     *  ClasspathLocator scans the classpath in production and would
+     *  double-register it. */
+    @Test
+    fun `folder-discovery prod stages mod jars and drops library jars`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("main") { e ->
+            e.version.set("1.20.1")
+            e.loader("testforge", "1.0")
+        }
+        fun zipJar(name: String, entry: String?): java.io.File {
+            val f = dir.resolve(name).toFile()
+            java.util.jar.JarOutputStream(f.outputStream()).use { out ->
+                if (entry != null) {
+                    out.putNextEntry(java.util.jar.JarEntry(entry))
+                    out.write("x".toByteArray())
+                    out.closeEntry()
+                }
+            }
+            return f
+        }
+        val modJar = zipJar("shipped-mod.jar", "META-INF/mods.toml")
+        val libJar = zipJar("shipped-lib.jar", null)
+        ext.main.dependencies {
+            it.modImplementation(project.files(modJar))
+            it.modImplementation(project.files(libJar))
+        }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        // the partition is consistent across both channels — the mod
+        // half stages, the library half is dropped
+        val prepare = project.tasks.findByName("prepareRunProdClient")
+            as PrepareRunTask
+        assertEquals("mods", prepare.stageInto.get())
+        val staged = prepare.modFiles.files.map { it.name }
+        assertTrue("shipped-mod.jar" in staged,
+            "mod-metadata jars stage into the mods folder: $staged")
+        assertFalse("shipped-lib.jar" in staged,
+            "plain library jars must not stage — production mods " +
+                "embed their libraries via jar-in-jar: $staged")
+
+        // neither half rides the prod classpath: the mod half would
+        // double-register through ClasspathLocator, the library half
+        // collides with the jarinjar-embedded copies in the module
+        // layer. Resolving the non-configuration `from` providers is
+        // safe — the pass-through views need no MC artifact
+        val task = project.tasks.findByName("runProdClient") as MinecraftRunTask
+        val classpathFiles = task.runtimeClasspath.from
+            .filterIsInstance<org.gradle.api.provider.Provider<*>>()
+            .filter { it !is org.gradle.api.NamedDomainObjectProvider<*> }
+            .flatMap { flattenFiles(it.orNull) }
+            .map { it.name }
+        assertFalse("shipped-mod.jar" in classpathFiles,
+            "folder-staged mod jars must leave the prod classpath: $classpathFiles")
+        assertFalse("shipped-lib.jar" in classpathFiles,
+            "dropped library jars must leave the prod classpath: $classpathFiles")
+    }
+
+    /** Classpath-discovery prod keeps the whole `*Direct` set on the
+     *  classpath unpartitioned — no `modsDir`, so nothing folder-
+     *  stages and the production launcher resolves mod libraries off
+     *  the classpath exactly as in dev. */
+    @Test
+    fun `classpath-discovery prod keeps mod and library jars on the classpath`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("main") { e ->
+            e.version.set("1.20.1")
+            e.loader("testfabric", "1.0")
+        }
+        fun zipJar(name: String, entry: String?): java.io.File {
+            val f = dir.resolve(name).toFile()
+            java.util.jar.JarOutputStream(f.outputStream()).use { out ->
+                if (entry != null) {
+                    out.putNextEntry(java.util.jar.JarEntry(entry))
+                    out.write("x".toByteArray())
+                    out.closeEntry()
+                }
+            }
+            return f
+        }
+        val modJar = zipJar("shipped-mod.jar", "fabric.mod.json")
+        val libJar = zipJar("shipped-lib.jar", null)
+        ext.main.dependencies {
+            it.modImplementation(project.files(modJar))
+            it.modImplementation(project.files(libJar))
+        }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        val task = project.tasks.findByName("runProdClient") as MinecraftRunTask
+        val classpathFiles = task.runtimeClasspath.from
+            .filterIsInstance<org.gradle.api.provider.Provider<*>>()
+            .filter { it !is org.gradle.api.NamedDomainObjectProvider<*> }
+            .flatMap { flattenFiles(it.orNull) }
+            .map { it.name }
+        assertTrue("shipped-mod.jar" in classpathFiles,
+            "mod jars stay on the classpath without folder discovery: $classpathFiles")
+        assertTrue("shipped-lib.jar" in classpathFiles,
+            "library jars stay on the classpath without folder discovery: $classpathFiles")
+
+        // and nothing folder-stages — no modsDir to stage into
+        val prepare = project.tasks.findByName("prepareRunProdClient")
+            as PrepareRunTask
+        assertNull(prepare.stageInto.orNull)
     }
 
     /** No `modsDir` capability → `stageInto` stays unset and nothing
