@@ -342,6 +342,9 @@ abstract class GenerateModMetadataTask
             var scanInjections = emptyMap<String, List<String>>()
             var gametestEntrypoints = emptyList<String>()
             var clientGametestEntrypoints = emptyList<String>()
+            var scannedCommonEntrypoints = emptyList<String>()
+            var scannedClientEntrypoints = emptyList<String>()
+            var scannedServerEntrypoints = emptyList<String>()
 
             if (meta.id == null && interfaceInjectionScan.get()) {
                 // the scan's output channels all key on the mod id —
@@ -391,6 +394,17 @@ abstract class GenerateModMetadataTask
                         )
                     }
                 }
+                emitter.entrypointSuperclass?.let { superclass ->
+                    val (commonEps, clientEps, serverEps) =
+                        ModMetadataScan.entrypointClasses(
+                            classDirs, superclass.replace('.', '/'),
+                            emitter.clientEntrypointInterface?.replace('.', '/'),
+                            emitter.serverEntrypointInterface?.replace('.', '/')
+                        )
+                    scannedCommonEntrypoints = commonEps
+                    scannedClientEntrypoints = clientEps
+                    scannedServerEntrypoints = serverEps
+                }
             }
 
             val interfaceInjections =
@@ -418,8 +432,13 @@ abstract class GenerateModMetadataTask
                 metadata = meta,
                 mixinFiles = mixins.map { it.fileName },
                 discoveredMixinConfigs = discovered.map { it.first },
+                mixinConfigPlugins = mixins.mapNotNull { it.plugin } +
+                        discovered.mapNotNull { it.second.plugin },
                 gametestEntrypoints = gametestEntrypoints,
                 clientGametestEntrypoints = clientGametestEntrypoints,
+                scannedCommonEntrypoints = scannedCommonEntrypoints,
+                scannedClientEntrypoints = scannedClientEntrypoints,
+                scannedServerEntrypoints = scannedServerEntrypoints,
                 interfaceInjections = interfaceInjections,
                 accessFile = accessFile,
                 accessFiles = accessOutputs.map { it.path },

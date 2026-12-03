@@ -234,4 +234,64 @@ class ModMetadataScanTest {
         )
     }
 
+
+    @Test
+    fun `entrypointClasses partitions by sided marker interfaces`() {
+        val dir = Files.createTempDirectory("scan")
+        // fixture shape: extends the loader base, implements the client marker
+        writeClass(
+            dir, "com/example/ClientEntry",
+            classBytes(
+                "com/example/ClientEntry",
+                ifaces = listOf("com/fox2code/foxloader/loader/ClientMod"),
+                superName = "com/fox2code/foxloader/loader/Mod"
+            )
+        )
+        // common entrypoint: base subclass, no marker
+        writeClass(
+            dir, "com/example/CommonEntry",
+            classBytes(
+                "com/example/CommonEntry",
+                superName = "com/fox2code/foxloader/loader/Mod"
+            )
+        )
+        // transitive descendant of a scanned base subclass — still an entrypoint
+        writeClass(
+            dir, "com/example/SubEntry",
+            classBytes("com/example/SubEntry", superName = "com/example/CommonEntry")
+        )
+        // unrelated class ignored
+        writeClass(dir, "com/example/Util", classBytes("com/example/Util"))
+
+        val (common, client, server) = ModMetadataScan.entrypointClasses(
+            listOf(dir.toFile()),
+            "com/fox2code/foxloader/loader/Mod",
+            "com/fox2code/foxloader/loader/ClientMod",
+            "com/fox2code/foxloader/loader/ServerMod"
+        )
+        assertEquals(listOf("com.example.ClientEntry"), client)
+        assertEquals(listOf("com.example.CommonEntry", "com.example.SubEntry"), common)
+        assertEquals(emptyList<String>(), server)
+    }
+
+    @Test
+    fun `entrypointClasses class implementing marker without base still sided`() {
+        val dir = Files.createTempDirectory("scan")
+        writeClass(
+            dir, "com/example/ServerEntry",
+            classBytes(
+                "com/example/ServerEntry",
+                ifaces = listOf("com/fox2code/foxloader/loader/ServerMod")
+            )
+        )
+        val (_, client, server) = ModMetadataScan.entrypointClasses(
+            listOf(dir.toFile()),
+            "com/fox2code/foxloader/loader/Mod",
+            "com/fox2code/foxloader/loader/ClientMod",
+            "com/fox2code/foxloader/loader/ServerMod"
+        )
+        assertEquals(listOf("com.example.ServerEntry"), server)
+        assertEquals(emptyList<String>(), client)
+    }
+
 }

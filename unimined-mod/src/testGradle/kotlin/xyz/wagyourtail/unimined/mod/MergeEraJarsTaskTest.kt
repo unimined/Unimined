@@ -141,4 +141,42 @@ class MergeEraJarsTaskTest {
         val ex = assertThrows(GradleException::class.java) { task.merge() }
         assertTrue(ex.message!!.contains("warn, strict, off"), ex.message)
     }
+
+    @Test
+    fun `all-nested chimera gains a generated outer shell descriptor with nested linkage`() {
+        val task = task()
+        // fabric-only input — every era nests, so no flatten/shared
+        // input carries an outer fabric.mod.json; without the generated
+        // shell fabric-loader cannot see the chimera as a mod at all
+        val fabric = dir.resolve("fabric.jar")
+        zip(
+            fabric,
+            mapOf(
+                "fabric.mod.json" to "{\"id\":\"era\"}",
+                "com/example/Fabric.class" to "fabric"
+            )
+        )
+        task.eraJarFiles.from(fabric.toFile())
+        task.eraInputs.set(listOf(
+            EraJarInput("fabric", "nest", fabric.toAbsolutePath().toString())
+        ))
+        task.nestedId.set("test-inner")
+        task.nestedParent.set("test")
+        task.nestedVersion.set("1.0")
+        task.nestedPath.set("META-INF/jars/nested.jar")
+        task.merge()
+
+        val output = dir.resolve("out/merged-1.0-test.jar").toFile()
+        JarFile(output).use { outer ->
+            val fmjEntry = outer.getEntry("fabric.mod.json")
+            assertNotNull(fmjEntry, "the all-nested chimera must carry an outer descriptor")
+            val fmj = String(outer.getInputStream(fmjEntry).readBytes())
+            assertTrue(fmj.contains("\"id\":\"test\""),
+                "outer identity rides the nested parent linkage: $fmj")
+            assertTrue(fmj.contains("\"file\":\"META-INF/jars/nested.jar\""),
+                "the shell carries the nested linkage: $fmj")
+            // the nested jar itself is still emitted
+            assertNotNull(outer.getEntry("META-INF/jars/nested.jar"))
+        }
+    }
 }

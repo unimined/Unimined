@@ -194,14 +194,28 @@ Era-correct emission per forge-family loader:
 On LaunchWrapper-era forge-family loaders (≤1.12.2), `MixinConfigs` is
 paired with the `TweakClass` manifest attribute — LaunchWrapper only
 registers mixin containers whose manifest names the mixin tweaker.
+Tweaker-carrying jars on this era also emit `ForceLoadAsMod`: the
+tweaker load pulls the jar onto the launch classpath, where FML's
+mods-folder scan would otherwise skip it as a "known library" and the
+mod would never construct. The FG2-era jar-level identity attributes
+(`ModId`, `ModName`, `ModVersion`, `ModDesc`) emit alongside from the
+`mod {}` model — the era's coremod-mod hybrid convention.
 
 FoxLoader is likewise manifest-based, but its attribute family changed
 with ReIndev 2.9's loader rewrite. For FoxLoader 1.x (ReIndev < 2.9),
 the loader-neutral `main` entrypoint kind emits `CommonMod`, while
 `client`/`server` kinds emit `ClientMod`/`ServerMod`; the first mixin
-config emits `CommonMixin`. For FoxLoader 2.x, `main` emits `ModMain`
-and the mixin config emits `ModMixin`. `ModId` and the descriptive
-attributes are common to both eras. Dev runs stage the built env jar in
+config emits the sided attribute matching the environment side
+(`ClientMixin`/`ServerMixin`, `CommonMixin` for merged — the loader
+reads all three). For FoxLoader 2.x, `main` emits `ModMain` and the
+mixin config emits `ModMixin`. `ModId` and the descriptive attributes
+are common to both eras. Entrypoints also derive from the compiled-class
+scan when the `mod { }` model declares none: classes extending
+FoxLoader's `com.fox2code.foxloader.loader.Mod` base are entrypoints,
+and implementing the loader's `ClientMod`/`ServerMod` marker interfaces
+assigns the sided attribute — declared entrypoints always win over
+scanned ones. Hand-written `*.mixins.json` configs discovered in
+resources are referenced alongside generated ones. Dev runs stage the built env jar in
 `mods/`, so no `foxloader.inject-mod` argument is needed (passing both
 would double-register the same mod); FoxLoader 1.x dev runs do receive
 `-Dfoxloader.dev-mode=true` because the conversion pipeline pre-patches

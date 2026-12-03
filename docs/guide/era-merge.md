@@ -15,7 +15,7 @@ exactly and preserves the supplied merge order.
 
     ```kotlin title="build.gradle.kts"
     unimined {
-        mod {
+        packaging {
             chimeraJar {
                 // Optional; omit to use automatic output-environment selection.
                 eras("fabric112", "fabric471", "bta", "forge147")
@@ -46,7 +46,7 @@ exactly and preserves the supplied merge order.
 
     ```groovy title="build.gradle"
     unimined {
-        mod {
+        packaging {
             chimeraJar {
                 eras('fabric112', 'fabric471', 'bta', 'forge147')
 
@@ -75,6 +75,69 @@ exactly and preserves the supplied merge order.
 `mergedEraJar` uses the same settings and produces the `-merged` classifier;
 `chimeraJar` produces `-chimera`. Configuring either verb attaches that task
 to `assemble`.
+
+Assemblies live in the packaging layer: declaring a verb inside
+`packaging { }` registers its task, and production runs read that
+declaration — a composed environment runs the chimera only when it was
+declared (see [run configs](run-configs.md#production-mod-artifacts)).
+The legacy `mod { }` verbs are deprecated delegates to the same model.
+
+## Compression
+
+Packaging compression covers pure size operations — entry storage
+methods and JSON whitespace minification. Class-file rewriting
+(annotation/metadata stripping) is deliberately out of scope: it is a
+semantic bytecode transformation, not compression.
+
+Options cascade from the `packaging { }` level to everything the layer
+produces — merge assemblies inherit and refine rather than replace (opt
+out with `inheritCompression = false`), and per-environment production
+jars (`remap<Env>Jar`) rewrite with the project-wide resolution in a
+post-pipeline pass. A single environment refines its own artifacts with
+`environment.compression.set(...)`; plain deflate is the default and
+skips the rewrite pass entirely. Era-jar rewriting applies the outer
+scope to every entry — embedded nested jars are opaque entries, not
+recursed into. `nestedEntries` is a recursive
+scope applying the same DSL inside nested jars — the size-optimal
+arrangement stores nested internals uncompressed so the outer pass
+compresses them exactly once:
+
+=== "Kotlin"
+
+    ```kotlin title="build.gradle.kts"
+    unimined {
+        packaging {
+            compression {
+                jsonMinify()          // strict-json entries, whitespace-only
+                nestedEntries {
+                    deflate("store")  // nested internals STORED
+                }
+            }
+        }
+    }
+    ```
+
+=== "Groovy"
+
+    ```groovy title="build.gradle"
+    unimined {
+        packaging {
+            compression {
+                jsonMinify()
+                nestedEntries {
+                    deflate('store')
+                }
+            }
+        }
+    }
+    ```
+
+The storage vocabulary is `"deflate"` (default), `"insane"` (maximum
+standard deflate, level 9 — pure size, same zip format; zopfli-grade
+recompression is deliberately external taste), and `"store"`. JSON
+entries that do not parse as strict JSON (json5 dialects, comments)
+always copy verbatim. `nestedEntries` is a no-op on artifacts without
+nested jars.
 
 ## Merge layout
 
@@ -115,10 +178,25 @@ inner jar unless `nested.emitDescriptor` is false:
 - `id`, `version`, and ModMenu parent metadata
 - `jars[]` object entries for every `nestedEntry(...)`/`nestedJar(...)` path
 
+When no flatten/shared input carries an outer `fabric.mod.json` at all
+— the all-nested partition, e.g. a fabric-only chimera — the merge
+emits a minimal shell descriptor itself: identity from the nested
+parent linkage (or the nested id minus any `-inner` suffix) plus the
+`jars[]` reference to the nested jar. Entrypoints deliberately stay in
+the nested per-era descriptors — they are era-specific, and a union
+would dispatch wrong-era classes.
+
 `nestedEntry(path)` only records a metadata entry. `nestedJar(path, source)`
 records the entry and physically embeds `source` at that path. `source` uses
 normal Gradle file semantics, so it may be a file, configuration, or task
 output provider.
+
+When nested content is present, the outer `fabric.mod.json` is patched in
+passing so fabric-loader can discover the inner jar: the merge appends
+`{file: <nested path>}` to its `jars[]` unless an entry already references
+it, preserving hand-authored entries. The patch requires strictly parseable
+JSON — a descriptor carrying comments or json5 syntax copies verbatim and
+the linkage is the author's responsibility.
 
 ## Overlap validation
 

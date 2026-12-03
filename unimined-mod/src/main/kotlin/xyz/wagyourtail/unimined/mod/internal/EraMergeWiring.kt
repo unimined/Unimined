@@ -54,30 +54,49 @@ internal object EraMergeWiring {
     )
 
     fun install(project: Project) {
-        for (flavor in Flavor.entries) {
-            val task = project.tasks.register(flavor.taskName, MergeEraJarsTask::class.java) { t ->
-                t.group = "unimined"
-                t.description = flavor.description
-                t.archiveBaseName.set(project.provider {
-                    project.extensions.findByType(BasePluginExtension::class.java)
-                        ?.archivesName?.get() ?: project.name
-                })
-                t.archiveVersion.set(project.provider { project.version.toString() })
-                t.archiveClassifier.set(flavor.classifier)
-                t.archiveFileName.set(project.provider {
-                    val parts = listOfNotNull(
-                        t.archiveBaseName.orNull?.takeIf { it.isNotEmpty() },
-                        t.archiveAppendix.orNull?.takeIf { it.isNotEmpty() },
-                        t.archiveVersion.orNull?.takeIf { it.isNotEmpty() },
-                        t.archiveClassifier.orNull?.takeIf { it.isNotEmpty() }
-                    )
-                    parts.joinToString("-") + "." + t.archiveExtension.get()
-                })
-                t.destinationDirectory.set(project.layout.buildDirectory.dir("libs"))
+        // assemblies exist because they are declared: the merge tasks
+        // register at verb invocation (mergedEraJar{}/chimeraJar{}), never
+        // unconditionally — the prod routing reads task existence as the
+        // declaration signal, and an undeclared assembly must not exist.
+        // Wiring still defers to afterDslEval (env bindings settle there),
+        // and the verb always runs during DSL eval, so a declared flavor's
+        // task is present by then
+        project.afterDslEval {
+            for (flavor in Flavor.entries) {
+                if (project.tasks.findByName(flavor.taskName) == null) continue
+                wire(project, flavor, project.tasks.named(
+                    flavor.taskName, MergeEraJarsTask::class.java))
             }
-            project.afterDslEval {
-                wire(project, flavor, task)
-            }
+        }
+    }
+
+    private fun registerFlavor(
+        project: Project,
+        flavor: Flavor
+    ): TaskProvider<MergeEraJarsTask> {
+        val existing = project.tasks.findByName(flavor.taskName)
+        if (existing != null) {
+            return project.tasks.named(flavor.taskName, MergeEraJarsTask::class.java)
+        }
+        return project.tasks.register(flavor.taskName, MergeEraJarsTask::class.java) { t ->
+            t.group = "unimined"
+            t.description = flavor.description
+            t.archiveBaseName.set(project.provider {
+                project.extensions.findByType(BasePluginExtension::class.java)
+                    ?.archivesName?.get() ?: project.name
+            })
+            t.archiveVersion.set(project.provider { project.version.toString() })
+            t.archiveClassifier.set(flavor.classifier)
+            t.archiveFileName.set(project.provider {
+                val parts = listOfNotNull(
+                    t.archiveBaseName.orNull?.takeIf { it.isNotEmpty() },
+                    t.archiveAppendix.orNull?.takeIf { it.isNotEmpty() },
+                    t.archiveVersion.orNull?.takeIf { it.isNotEmpty() },
+                    t.archiveClassifier.orNull?.takeIf { it.isNotEmpty() }
+                )
+                parts.joinToString("-") + "." + t.archiveExtension.get()
+            })
+            t.destinationDirectory.set(project.layout.buildDirectory.dir("libs"))
         }
     }
 
@@ -97,7 +116,7 @@ internal object EraMergeWiring {
     }
 
     fun task(project: Project, flavor: Flavor): TaskProvider<MergeEraJarsTask> =
-        project.tasks.named(flavor.taskName, MergeEraJarsTask::class.java)
+        registerFlavor(project, flavor)
 
     /** Attach a configured flavor to the standard `assemble` lifecycle. */
     fun linkAssemble(project: Project, flavor: Flavor) {
@@ -121,9 +140,17 @@ internal object EraMergeWiring {
         }
         val plan = select(spec, mod.eraMergeEnvironments)
 
+        val packaging = project.extensions.findByType(
+            xyz.wagyourtail.unimined.mod.PackagingExtension::class.java)
+
         taskProvider.configure { t ->
             t.mainFirst.set(spec.mainFirst)
             t.overlapValidation.set(spec.overlapValidation)
+            t.compression.set(project.provider {
+                spec.compressionSpec.resolveOver(
+                    if (spec.inheritCompression.get()) packaging?.compressionSpec
+                    else null)
+            })
             t.manifestAttributes.set(spec.manifestSpec.attributes)
             t.nestedPath.set(spec.nestedJar.path.orElse(project.provider {
                 "META-INF/jars/${sanitizedNestedName(project.name)}-nested.jar"

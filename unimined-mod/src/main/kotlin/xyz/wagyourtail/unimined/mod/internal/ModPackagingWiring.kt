@@ -10,6 +10,7 @@ import xyz.wagyourtail.unimined.api.util.registerDeprecatedTaskAlias
 import xyz.wagyourtail.unimined.minecraft.AccessDslSpec
 import xyz.wagyourtail.unimined.minecraft.MinecraftEnvironment
 import xyz.wagyourtail.unimined.minecraft.MinecraftExtension
+import xyz.wagyourtail.unimined.mod.PackagingExtension
 import xyz.wagyourtail.unimined.mod.ModExtension
 import xyz.wagyourtail.unimined.mod.ModMetadataEmitterRegistry
 import xyz.wagyourtail.unimined.mod.task.GenerateModMetadataTask
@@ -29,6 +30,17 @@ internal object ModPackagingWiring {
 
     fun wire(project: Project, environment: MinecraftEnvironment, sourceSet: SourceSet) {
         val environmentId = environment.environmentId
+
+        // packaging-layer compression cascade: the project-wide spec
+        // resolves onto the environment channel as a convention — a
+        // per-env `compression.set(...)` always wins, and production jar
+        // wiring forwards the channel live so edits resolve at execution
+        project.extensions.findByType(PackagingExtension::class.java)?.let { packaging ->
+            environment.compression.convention(project.provider {
+                packaging.compressionSpec.resolveOver(null)
+            })
+        }
+
         // verb<Env>Noun + `gen` abbreviation (repo-wide convention) —
         // `gen<Fabric>ModMetadata`; the pre-convention
         // `generate<Env>ModMetadata` names stay as deprecated aliases

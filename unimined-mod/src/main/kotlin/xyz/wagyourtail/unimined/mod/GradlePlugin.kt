@@ -19,10 +19,13 @@ class GradlePlugin : Plugin<Project> {
 
     override fun apply(target: Project) {
         target.extensions.create("uniminedMod", ModExtension::class.java, target)
+        target.extensions.create("uniminedPackaging", PackagingExtension::class.java, target)
         EraMergeWiring.install(target)
         target.uniminedAdopt("mod", ModExtension::class.java)
+        target.uniminedAdopt("packaging", PackagingExtension::class.java)
         target.pluginManager.withPlugin("xyz.wagyourtail.unimined") {
             target.uniminedAdopt("mod", ModExtension::class.java)
+            target.uniminedAdopt("packaging", PackagingExtension::class.java)
         }
 
         target.pluginManager.withPlugin("xyz.wagyourtail.unimined.minecraft") {

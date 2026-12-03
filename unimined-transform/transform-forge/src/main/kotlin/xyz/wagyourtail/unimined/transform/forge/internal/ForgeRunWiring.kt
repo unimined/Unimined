@@ -51,6 +51,39 @@ import xyz.wagyourtail.unimined.transform.forge.internal.userdev.UserdevRunConfi
  * run mutations per environment+side; `forgeGroups` assembles the
  * shared/intermediary run-group directories.
  */
+/** Options unimined's base run assembly already supplies — stripped
+ *  from loader-template arg lists because jopt-simple rejects a second
+ *  value for single-arg options (MultipleArgumentsForOptionException on
+ *  gameDir, then version, at ArgumentHandler.setArgs). File-level so
+ *  execution-lazy provider chains can reference it without capturing
+ *  wiring closure state (config-cache serializability). */
+private val runOwnedArgs = setOf(
+    "--gameDir", "--version", "--assetsDir",
+    "--assetIndex", "--username", "--uuid",
+    "--accessToken", "--clientId", "--xuid",
+    "--versionType"
+)
+
+/** Strip [runOwnedArgs] entries (with their values) from a template
+ *  arg list — see [runOwnedArgs]. */
+internal fun stripOwnedArgs(args: List<String>): List<String> {
+    val out = mutableListOf<String>()
+    var i = 0
+    while (i < args.size) {
+        val a = args[i]
+        val opt = a.substringBefore('=')
+        if (opt in runOwnedArgs) {
+            i += if ('=' in a ||
+                args.getOrNull(i + 1)
+                    ?.startsWith("--") != false
+            ) 1 else 2
+            continue
+        }
+        out.add(a); i++
+    }
+    return out
+}
+
 internal fun contributeRunMutators(
     project: Project,
     environment: MinecraftEnvironment,
@@ -111,6 +144,34 @@ internal fun contributeRunMutators(
 
     envSpec.runTaskContributions += org.gradle.api.Action<
             TransformEnvironmentSpec.RunTaskContext> { ctx ->
+        // installer-era production launches ride the installed version
+        // json through bootstraplauncher — the writeRunClasspath file
+        // and `-DlegacyClassPath` are dev-runtime machinery
+        // (CommonDevLaunchHandler) nothing in the production launch
+        // reads. The decision is ownership-keyed: run contributions
+        // compose across the inheritance DAG and loaderless origins
+        // pass the attribution filter unconditionally, so passes from
+        // other envs fire for this run too — a gate keyed on the
+        // *registering* env can never win because the writer outcome
+        // ORs across passes (observed on Omnilook2: the main-env pass
+        // registered `classpath-main-neoforgeProdClient.txt` full of
+        // wrong-era content for neoforge's production launch).
+        // `prodInstallTaskName` is ordering-safe here: it is read on
+        // the owning pass only, and the owning env's wiring hook
+        // provably completes before run contributions fire (the
+        // piece-(c) json launch-shape wiring reads the same property
+        // and works).
+        val isOwningPass = ctx.environmentId == environment.environmentId
+        val installerProd = ctx.prod && isOwningPass &&
+            environment.prodInstallTaskName != null
+        // production runs only receive writer machinery from the
+        // owning pass at all — cross-env composition is a dev-launch
+        // semantic; a production launch has exactly one MC version
+        // and inherited slices are never legitimate content (for
+        // FG2-era prod this preserves effective behavior: the JVM's
+        // last-wins already made the owning pass's file the live one)
+        val writerApplies = !installerProd && (!ctx.prod || isOwningPass)
+        if (writerApplies) {
         // `run<Name>` and its junit `test<Name>` twin share one run
         // name → one file → one writer; both depend on it
         val envCap = environment.environmentId.replaceFirstChar(Char::uppercase)
@@ -167,6 +228,103 @@ internal fun contributeRunMutators(
                         .replace("\n", java.io.File.pathSeparator)
                 }
             )
+        }
+        }
+        val prodInstall = environment.prodInstallTaskName
+        if (ctx.prod && prodInstall != null) {
+            // installer-era production: the installation must exist
+            // before the run assembles its classpath — the prod view
+            // parses the installed version json at execution
+            ctx.task.configure { t ->
+                t.dependsOn(prodInstall)
+                // the installation's library pins win version
+                // conflicts: the loader closure also reaches the
+                // classpath through maven transitives at different
+                // versions (observed: securejarhandler 3.0.9 resolved
+                // vs 3.0.8 installed), and bootstraplauncher
+                // hard-fails when an explicit module is both on the
+                // module path and the classpath — production.kt's
+                // replacedFiles filtering, machinery-owned. Reflective
+                // access — transform-forge cannot reference
+                // unimined-runs' task type (dependency points the
+                // other way), same pattern as the FG2 block below
+                (t.property("classpathPinnedJars") as
+                    org.gradle.api.file.ConfigurableFileCollection)
+                    .from(project.configurations.named(
+                        environment.prodRunViewName))
+            }
+            // the production launch shape reads the installed version
+            // json through execution-lazy channels — the file does not
+            // exist at config-cache store time, so the spec-snapshot
+            // mutator channel cannot carry it. The chains ride
+            // task-provider flatMap (serializable, carries the task
+            // dependency) into InstalledVersionJson's static readers —
+            // nothing closure-captured. `-DignoreList`'s `${classpath}`
+            // placeholder erases to empty in substitution: unimined
+            // folder-stages mod content in production, so classpath
+            // mod-scanning exclusion is meaningless here — the jars on
+            // the classpath are all libraries
+            val installTask = project.tasks.named(prodInstall,
+                xyz.wagyourtail.unimined.transform.forge.internal
+                    .installer.ForgeProductionInstallTask::class.java)
+            val jsonProvider = installTask.flatMap { it.installDir }.map { dir ->
+                // the installation carries BOTH the vanilla json and
+                // the loader's — the loader json is the child (it
+                // inheritsFrom the vanilla one), so prefer jsons
+                // carrying inheritsFrom; filesystem order is not
+                // meaningful (validated against real neoforge output:
+                // versions/ holds 1.21.1.json + neoforge-*.json)
+                val jsons = xyz.wagyourtail.unimined.transform.forge.internal
+                    .installer.ForgeProductionInstallTask
+                    .installedVersionJsons(dir.asFile)
+                jsons.firstOrNull { json ->
+                    xyz.wagyourtail.unimined.transform.forge.internal
+                        .installer.InstalledVersionJson.inheritsFrom(json.toPath()) != null
+                } ?: jsons.firstOrNull()
+                    ?: throw org.gradle.api.GradleException(
+                        "forge production installation in ${dir.asFile} " +
+                        "carries no version json — the installer did not " +
+                        "complete")
+            }
+            val mcVersion = environment.version.get()
+            ctx.task.configure { t ->
+                // reflective property access — transform-forge cannot
+                // reference unimined-runs' task type (the dependency
+                // points the other way); same pattern as the FG2
+                // runtimeClasspath override below
+                @Suppress("UNCHECKED_CAST")
+                (t.property("mainClass") as?
+                        org.gradle.api.provider.Property<String>)
+                    ?.set(jsonProvider.map { json ->
+                        xyz.wagyourtail.unimined.transform.forge
+                            .internal.installer.InstalledVersionJson
+                            .mainClass(json.toPath())
+                            ?: throw org.gradle.api.GradleException(
+                                "installed version json $json " +
+                                "carries no mainClass")
+                    })
+            }
+            ctx.lazyProgramArgs(jsonProvider.map { json ->
+                stripOwnedArgs(
+                    xyz.wagyourtail.unimined.transform.forge.internal
+                        .installer.InstalledVersionJson.substitute(
+                            xyz.wagyourtail.unimined.transform.forge
+                                .internal.installer.InstalledVersionJson
+                                .arguments(json.toPath()).first,
+                            libraryDirectory = json.parentFile.parentFile
+                                .parentFile.resolve("libraries").absolutePath,
+                            versionName = mcVersion))
+            })
+            ctx.lazyJvmArgs(jsonProvider.map { json ->
+                xyz.wagyourtail.unimined.transform.forge.internal
+                    .installer.InstalledVersionJson.substitute(
+                        xyz.wagyourtail.unimined.transform.forge
+                            .internal.installer.InstalledVersionJson
+                            .arguments(json.toPath()).second,
+                        libraryDirectory = json.parentFile.parentFile
+                            .parentFile.resolve("libraries").absolutePath,
+                        versionName = mcVersion)
+            })
         }
         if (ctx.prod && resolved.orNull?.profile.isFmlRuntimeDeobfEra()) {
             // FML's `ClassPatchManager` verifies the binpatch
@@ -303,35 +461,20 @@ internal fun contributeRunMutators(
             { classpathPathFor(run.name).toString() }
         run.properties["source_roots"] = { ctx.argValue("{source_roots}") }
         run.properties["mcp_mappings"] = { "unimined.stub" }
-        // strip template args duplicating options unimined already
-        // supplies — jopt-simple rejects a second value for single-arg
-        // options (MultipleArgumentsForOptionException on gameDir, then
-        // version, at ArgumentHandler.setArgs)
-        val owned = setOf(
-            "--gameDir", "--version", "--assetsDir",
-            "--assetIndex", "--username", "--uuid",
-            "--accessToken", "--clientId", "--xuid",
-            "--versionType"
-        )
-        fun stripOwnedArgs(args: List<String>): List<String> {
-            val out = mutableListOf<String>()
-            var i = 0
-            while (i < args.size) {
-                val a = args[i]
-                val opt = a.substringBefore('=')
-                if (opt in owned) {
-                    i += if ('=' in a ||
-                        args.getOrNull(i + 1)
-                            ?.startsWith("--") != false
-                    ) 1 else 2
-                    continue
-                }
-                out.add(a); i++
-            }
-            return out
-        }
         when (r.profile) {
             is ForgeProfile.Userdev -> {
+                if (run.prod && environment.prodInstallTaskName != null) {
+                    // installer-era production: the dev launch shape is
+                    // dev-only — userdev launch targets, the legacy
+                    // classpath file, MOD_CLASSES, the unprotect agent
+                    // all describe a dev-runtime assembly that does not
+                    // exist in the production installation. The real
+                    // shape (main class, args, jvm args) materializes
+                    // from the installed version json through the
+                    // execution-lazy channels in the run-task
+                    // contribution — nothing to apply here
+                    return@Action
+                }
                 val defaultTweak = "net.minecraftforge.fml.common.launcher." +
                         if (run.type == "server") "FMLServerTweaker" else "FMLTweaker"
                 val spec = UserdevRunConfigs.forSide(
@@ -354,7 +497,12 @@ internal fun contributeRunMutators(
                     // dev launches discover mod classes through
                     // MOD_CLASSES dirs — cleanroom's foundation reads
                     // the same env shape upstream FG dev launches use;
-                    // prod discovers the staged `mods/` jar instead
+                    // prod runs register the jar through `-cp` instead:
+                    // modlauncher's ClasspathLocator scans the classpath
+                    // in production too (that's what `-DignoreList`
+                    // exists to filter), and RunsWiring deliberately
+                    // skips folder staging on modGroupsEnv/classpathGroups
+                    // loaders to avoid double registration
                     run.environment["MOD_CLASSES"] =
                         UserdevRunConfigs.groupsString(groupsProvider())
                 }

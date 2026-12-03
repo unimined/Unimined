@@ -512,8 +512,13 @@ internal object FabricEnvironmentWiring {
             // dev launches run the game jar in the dev (e.g. named) namespace;
             // this flag makes the loader widen non-public MC access flags at
             // class-load (PackageAccessFixer) — required since remap-induced
-            // cross-package access violations are inherent to dev jars
-            config.jvmArgs += "-Dfabric.development=true"
+            // cross-package access violations are inherent to dev jars.
+            // Prod runs ship pre-remapped jars in the runtime namespace:
+            // the flag would wrongly activate dev-mode mod discovery and
+            // runtime remapping — production semantics require its absence.
+            if (!config.prod) {
+                config.jvmArgs += "-Dfabric.development=true"
+            }
             // quilt-loader validates its target namespace against the
             // mappings jars on the classpath — fabric-loader silently skips
             // the same check. Those mappings carry the canonical `named`
@@ -531,10 +536,12 @@ internal object FabricEnvironmentWiring {
                 // SystemProperties.DEVELOPMENT = "loader.development"
                 // gates the same PackageAccessFixer install + dev
                 // discovery paths)
-                config.jvmArgs += "-Dloader.development=true"
-                // qmj5: hand-written `quilt.mod.json` may be JSON5 in
-                // dev (loom sets the same flag)
-                config.jvmArgs += "-Dloader.enable_quilt_mod_json5_in_dev_env=true"
+                if (!config.prod) {
+                    config.jvmArgs += "-Dloader.development=true"
+                    // qmj5: hand-written `quilt.mod.json` may be JSON5 in
+                    // dev (loom sets the same flag)
+                    config.jvmArgs += "-Dloader.enable_quilt_mod_json5_in_dev_env=true"
+                }
                 val targetNamespace = if (config.prod) "intermediary" else "named"
                 config.jvmArgs += "-Dloader.experimental.minecraft.targetNamespace=$targetNamespace"
             }

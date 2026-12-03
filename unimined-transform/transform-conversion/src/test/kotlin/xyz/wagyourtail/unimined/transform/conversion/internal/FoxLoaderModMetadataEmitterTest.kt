@@ -24,16 +24,23 @@ class FoxLoaderModMetadataEmitterTest {
         metadata: ModMetadata,
         minecraftVersion: String,
         mixinFiles: List<String> = emptyList(),
+        side: String = "CLIENT",
+        scannedCommon: List<String> = emptyList(),
+        scannedClient: List<String> = emptyList(),
+        scannedServer: List<String> = emptyList(),
     ) = ModMetadataEmitter.EmitContext(
         metadata = metadata,
         mixinFiles = mixinFiles,
         discoveredMixinConfigs = emptyList(),
         gametestEntrypoints = emptyList(),
         clientGametestEntrypoints = emptyList(),
+        scannedCommonEntrypoints = scannedCommon,
+        scannedClientEntrypoints = scannedClient,
+        scannedServerEntrypoints = scannedServer,
         interfaceInjections = emptyMap(),
         environmentId = "reindev",
         minecraftVersion = minecraftVersion,
-        side = "CLIENT",
+        side = side,
         devNamespace = "official",
         prodNamespaces = listOf("official")
     )
@@ -50,9 +57,14 @@ class FoxLoaderModMetadataEmitterTest {
         meta: ModMetadata,
         minecraftVersion: String,
         mixinFiles: List<String> = emptyList(),
+        side: String = "CLIENT",
+        scannedCommon: List<String> = emptyList(),
+        scannedClient: List<String> = emptyList(),
+        scannedServer: List<String> = emptyList(),
     ): Manifest {
         val body = emitter.emit(
-            context(meta, minecraftVersion, mixinFiles)
+            context(meta, minecraftVersion, mixinFiles, side,
+                scannedCommon, scannedClient, scannedServer)
         ).getValue(ModMetadataEmitter.MANIFEST_PATH)
         return Manifest(ByteArrayInputStream(body))
     }
@@ -69,7 +81,8 @@ class FoxLoaderModMetadataEmitterTest {
         assertEquals("testmod", attrs.getValue("ModId"))
         assertEquals("com.example.ClientEntry", attrs.getValue("ClientMod"))
         assertEquals("com.example.ServerEntry", attrs.getValue("ServerMod"))
-        assertEquals("testmod.mixins.json", attrs.getValue("CommonMixin"))
+        assertEquals("testmod.mixins.json", attrs.getValue("ClientMixin"))
+        assertNull(attrs.getValue("CommonMixin"))
         assertNull(attrs.getValue("ModMain"))
         assertNull(attrs.getValue("ModMixin"))
     }
@@ -97,6 +110,58 @@ class FoxLoaderModMetadataEmitterTest {
         assertEquals("testmod.mixins.json", attrs.getValue("ModMixin"))
         assertNull(attrs.getValue("CommonMod"))
         assertNull(attrs.getValue("ClientMod"))
+    }
+
+
+    @Test
+    fun `foxloader 1 merged side falls back to common mixin attribute`() {
+        val manifest = emittedManifest(
+            metadata(), "2.8.1_06", listOf("testmod.mixins.json"), side = "MERGED")
+        val attrs = manifest.mainAttributes
+        assertEquals("testmod.mixins.json", attrs.getValue("CommonMixin"))
+        assertNull(attrs.getValue("ClientMixin"))
+    }
+
+    @Test
+    fun `foxloader 1 scan-derived entrypoints fill undeclared attrs`() {
+        // no `mod {}` entrypoints declared — the compiled-class scan
+        // supplies them (fixture shape: class extends Mod implements ClientMod)
+        val manifest = emittedManifest(
+            metadata(), "2.8.1_06",
+            scannedClient = listOf("com.example.ScannedClient"))
+        val attrs = manifest.mainAttributes
+        assertEquals("com.example.ScannedClient", attrs.getValue("ClientMod"))
+        assertNull(attrs.getValue("CommonMod"))
+    }
+
+    @Test
+    fun `foxloader 1 user-declared entrypoints win over scanned ones`() {
+        val section = LoaderSection().apply {
+            entrypoint("client", "com.example.DeclaredClient")
+        }
+        val manifest = emittedManifest(
+            metadata(section), "2.8.1_06",
+            scannedClient = listOf("com.example.ScannedClient"))
+        assertEquals("com.example.DeclaredClient",
+            manifest.mainAttributes.getValue("ClientMod"))
+    }
+
+    @Test
+    fun `foxloader 1 scan-derived common entrypoint fills common mod`() {
+        val manifest = emittedManifest(
+            metadata(), "2.8.1_06",
+            scannedCommon = listOf("com.example.ScannedCommon"))
+        assertEquals("com.example.ScannedCommon",
+            manifest.mainAttributes.getValue("CommonMod"))
+    }
+
+    @Test
+    fun `foxloader 2 scan-derived entrypoint fills mod main`() {
+        val manifest = emittedManifest(
+            metadata(), "2.9",
+            scannedCommon = listOf("com.example.ScannedMain"))
+        assertEquals("com.example.ScannedMain",
+            manifest.mainAttributes.getValue("ModMain"))
     }
 
 }

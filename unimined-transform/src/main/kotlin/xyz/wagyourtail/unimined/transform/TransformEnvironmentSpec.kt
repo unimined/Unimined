@@ -140,9 +140,21 @@ class TransformEnvironmentSpec internal constructor(
         val name: String,
         val prod: Boolean,
         val type: String,
+        /** Id of the environment the run belongs to — contributions
+         *  inherited across envs compose, so a pass may fire for a run
+         *  owned by a different env; ownership-keyed decisions (e.g.
+         *  whether the run is an installer-era production launch)
+         *  must read this, never the registering env */
+        val environmentId: String,
         val task: org.gradle.api.tasks.TaskProvider<out org.gradle.api.Task>,
         private val lazyJvmArgSink:
-                (org.gradle.api.provider.Provider<String>) -> Unit
+                (org.gradle.api.provider.Provider<String>) -> Unit,
+        private val lazyJvmArgsSink:
+                (org.gradle.api.provider.Provider<out Iterable<String>>) -> Unit =
+            {},
+        private val lazyProgramArgsSink:
+                (org.gradle.api.provider.Provider<out Iterable<String>>) -> Unit =
+            {}
     ) {
 
         /**
@@ -159,6 +171,20 @@ class TransformEnvironmentSpec internal constructor(
          */
         fun lazyJvmArg(arg: org.gradle.api.provider.Provider<String>) =
             lazyJvmArgSink(arg)
+
+        /** List-valued twin of [lazyJvmArg] — one provider carrying
+         *  the whole arg list, for execution-time sources whose arity
+         *  is unknown at configuration (an installed version json's
+         *  jvm args). Same serializability contract. */
+        fun lazyJvmArgs(args: org.gradle.api.provider.Provider<out Iterable<String>>) =
+            lazyJvmArgsSink(args)
+
+        /** Execution-lazy program args — the [lazyJvmArg] contract
+         *  applied to the game's argument list. Exists for launch
+         *  shapes materialized by depended-on tasks (forge's
+         *  installer-era production json). */
+        fun lazyProgramArgs(args: org.gradle.api.provider.Provider<out Iterable<String>>) =
+            lazyProgramArgsSink(args)
     }
 
     /**

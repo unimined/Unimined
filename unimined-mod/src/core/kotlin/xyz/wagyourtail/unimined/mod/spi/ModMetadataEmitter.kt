@@ -45,6 +45,31 @@ interface ModMetadataEmitter {
     val gametestAnnotation: String? get() = null
 
     /**
+     * Binary name of the loader base class whose subclasses are mod
+     * entrypoints for this loader (foxloader's
+     * `com.fox2code.foxloader.loader.Mod`). When set, the metadata task
+     * scans compiled classes for descendants and passes them to
+     * [EmitContext.scannedCommonEntrypoints] — emitters use them as
+     * fallback when the `mod {}` model declares no entrypoints; `null`
+     * disables the scan.
+     */
+    val entrypointSuperclass: String? get() = null
+
+    /**
+     * Binary name of the interface marking a *client-side* mod
+     * entrypoint for this loader — scanned like [entrypointSuperclass]
+     * into [EmitContext.scannedClientEntrypoints]; `null` disables.
+     */
+    val clientEntrypointInterface: String? get() = null
+
+    /**
+     * Binary name of the interface marking a *server-side* mod
+     * entrypoint for this loader — scanned into
+     * [EmitContext.scannedServerEntrypoints]; `null` disables.
+     */
+    val serverEntrypointInterface: String? get() = null
+
+    /**
      * Access-file format this loader's runtime consumes from mod jars —
      * `"aw"` (fabric-family access wideners), `"at"` (forge-family
      * access transformers), `"legacy_at"` (pre-1.8 forge ATs), or
@@ -128,12 +153,27 @@ interface ModMetadataEmitter {
          *  discovered, not generated; emitters list them alongside
          *  [mixinFiles] so hand-written configs are referenced too. */
         val discoveredMixinConfigs: List<String> = emptyList(),
+        /** `plugin` classes declared by the environment's mixin configs —
+         *  generated (`mixins { plugin }`) and discovered (`*.mixins.json`
+         *  in resources) alike. LaunchWrapper-era forge emitters re-use the
+         *  first as the `FMLCorePlugin` coremod classification. */
+        val mixinConfigPlugins: List<String> = emptyList(),
         /** Classes implementing [ModMetadataEmitter.gametestInterface],
          *  discovered by scanning the environment's compiled classes. */
         val gametestEntrypoints: List<String> = emptyList(),
         /** Classes implementing [ModMetadataEmitter.clientGametestInterface],
          *  discovered by the same class scan as [gametestEntrypoints]. */
         val clientGametestEntrypoints: List<String> = emptyList(),
+        /** Classes extending [ModMetadataEmitter.entrypointSuperclass]
+         *  without a sided marker, discovered by the compiled-class scan —
+         *  fallback entrypoints when the `mod {}` model declares none. */
+        val scannedCommonEntrypoints: List<String> = emptyList(),
+        /** Classes implementing [ModMetadataEmitter.clientEntrypointInterface],
+         *  discovered by the same scan. */
+        val scannedClientEntrypoints: List<String> = emptyList(),
+        /** Classes implementing [ModMetadataEmitter.serverEntrypointInterface],
+         *  discovered by the same scan. */
+        val scannedServerEntrypoints: List<String> = emptyList(),
         /**
          * Interface injections declared for the environment —
          * `access { injectInterface(...) }` rules plus, when the env's

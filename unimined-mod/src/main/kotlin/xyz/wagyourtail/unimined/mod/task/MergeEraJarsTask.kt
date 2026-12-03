@@ -1,6 +1,11 @@
 package xyz.wagyourtail.unimined.mod.task
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -32,6 +37,10 @@ import java.io.InputStream
 import java.nio.file.Files
 import java.util.jar.Attributes
 import java.util.jar.Manifest
+import xyz.wagyourtail.unimined.mod.CompressionSpec
+import xyz.wagyourtail.unimined.api.util.DeflateZipWriter
+import xyz.wagyourtail.unimined.api.util.ZipCompression
+import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
@@ -124,6 +133,11 @@ abstract class MergeEraJarsTask : DefaultTask() {
     @get:Input
     abstract val overlapValidation: Property<String>
 
+    /** Resolved compression cascade snapshot — entry storage methods and
+     *  json minification, outer scope plus recursive nested scope. */
+    @get:Input
+    abstract val compression: Property<xyz.wagyourtail.unimined.api.util.CompressionSnapshot>
+
     /** Outer-jar path of the generated nested jar. */
     @get:Input
     abstract val nestedPath: Property<String>
@@ -166,6 +180,7 @@ abstract class MergeEraJarsTask : DefaultTask() {
         mainFirst.convention(true)
         overlapValidation.convention("warn")
         nestedPath.convention("META-INF/jars/nested.jar")
+        compression.convention(xyz.wagyourtail.unimined.api.util.CompressionSnapshot.DEFAULT)
         emitNestedDescriptor.convention(true)
     }
 
@@ -317,26 +332,136 @@ abstract class MergeEraJarsTask : DefaultTask() {
             writeNestedJar(innerFile, innerManifest, eras, eraFiles, innerWinners)
         }
 
+        // outer fabric descriptor nested-linkage: a chimera carrying
+        // nested era content is undiscoverable to fabric-loader unless
+        // the outer descriptor's jars[] references the nested jar, so
+        // the winning outer fabric.mod.json is patched in passing —
+        // hand-authored jars entries are preserved, the generated
+        // reference appends only when absent
+        val outerFmjSubstitution: ByteArray? = if (hasNested) {
+            outerWinners["fabric.mod.json"]?.let { winner ->
+                readWinnerEntryBytes(winner, "fabric.mod.json", sharedRoots, eras, eraFiles)
+                    ?.let { linkNestedInDescriptor(it, nestedPath) }
+            }
+        } else null
+
         output.parentFile.mkdirs()
         if (output.exists()) output.delete()
-        ZipOutputStream(BufferedOutputStream(FileOutputStream(output))).use { zip ->
-            writeManifest(zip, outerManifest)
+        DeflateZipWriter.open(output).use { zip ->
+            writeManifest(zip, outerManifest, compression.get())
             if (mainFirst.get()) {
                 sharedRoots.forEachIndexed { index, root ->
-                    copyWinningRootEntries(root, "shared:$index", outerWinners, zip)
+                    copyWinningRootEntries(root, "shared:$index", outerWinners, zip, compression.get(), outerFmjSubstitution)
                 }
             }
             eras.forEachIndexed { index, row ->
                 if (row.partition == "flatten") {
-                    copyWinningZipEntries(eraFiles[index], "era:$index", outerWinners, zip)
+                    copyWinningZipEntries(eraFiles[index], "era:$index", outerWinners, zip, compression.get(), outerFmjSubstitution)
                 }
             }
             if (hasNested && innerFile != null) {
-                writeEntry(zip, nestedPath)
-                BufferedInputStream(FileInputStream(innerFile)).use { it.copyTo(zip) }
-                zip.closeEntry()
+                writeEntryData(zip, nestedPath, innerFile.readBytes(),
+                    compression.get())
+            }
+            // all-nested partition: no flatten/shared input carried an
+            // outer fabric.mod.json, so fabric-loader cannot even see
+            // this artifact as a mod — emit a minimal shell whose only
+            // job is the nested linkage. Entrypoints stay in the nested
+            // per-era descriptors (they are era-specific; a union would
+            // dispatch wrong-era classes). Identity rides the nested
+            // parent linkage when declared, else the nested id with any
+            // `-inner` suffix stripped.
+            if (hasNested && outerWinners["fabric.mod.json"] == null) {
+                writeEntryData(zip, "fabric.mod.json",
+                    outerShellDescriptor(nestedPath).toString()
+                        .toByteArray(Charsets.UTF_8), compression.get())
             }
         }
+    }
+
+    /**
+     * Minimal outer shell `fabric.mod.json` for the all-nested
+     * partition — identity plus the `jars[]` linkage to the nested jar,
+     * nothing else.
+     */
+    private fun outerShellDescriptor(
+        nestedPath: String
+    ): kotlinx.serialization.json.JsonObject {
+        val version = nestedVersion.orNull ?: throw GradleException(
+            "unimined: ${name}: nested descriptor version is required when nested eras are present"
+        )
+        val rawId = nestedParent.orNull
+            ?: (nestedId.orNull ?: throw GradleException(
+                "unimined: ${name}: nested descriptor id is required when nested eras are present"
+            )).removeSuffix("-inner").removeSuffix("_inner")
+        return buildJsonObject {
+            put("schemaVersion", 1)
+            put("id", rawId)
+            put("version", version)
+            putJsonArray("jars") {
+                add(buildJsonObject { put("file", nestedPath) })
+            }
+        }
+    }
+
+    /**
+     * Read one winning entry's bytes from its owning source —
+     * `shared:<index>` roots or `era:<index>` jars.
+     */
+    private fun readWinnerEntryBytes(
+        winner: String,
+        path: String,
+        sharedRoots: List<File>,
+        eras: List<EraJarInput>,
+        eraFiles: List<File>
+    ): ByteArray? {
+        val index = winner.substringAfter(':', "").toIntOrNull() ?: return null
+        return when {
+            winner.startsWith("shared:") -> {
+                val root = sharedRoots.getOrNull(index) ?: return null
+                if (root.isDirectory) {
+                    root.resolve(path).takeIf { it.isFile }?.readBytes()
+                } else if (root.isFile) {
+                    ZipFile(root).use { z ->
+                        z.getEntry(path)?.let { z.getInputStream(it).readBytes() }
+                    }
+                } else null
+            }
+            winner.startsWith("era:") -> {
+                val file = eraFiles.getOrNull(index) ?: return null
+                ZipFile(file).use { z ->
+                    z.getEntry(path)?.let { z.getInputStream(it).readBytes() }
+                }
+            }
+            else -> null
+        }
+    }
+
+    /**
+     * `jars[]` nested-linkage patch for an outer fabric.mod.json: append
+     * `{file: <nestedPath>}` unless a jars entry already references it.
+     * Returns the patched document, or null when no patch is needed or
+     * the document is not strictly parseable json (copied verbatim —
+     * the loader surfaces malformed descriptors itself).
+     */
+    private fun linkNestedInDescriptor(bytes: ByteArray, nestedPath: String): ByteArray? {
+        val root = try {
+            Json.parseToJsonElement(bytes.toString(Charsets.UTF_8)).jsonObject
+        } catch (e: Exception) {
+            return null
+        }
+        val existing = (root["jars"] as? JsonArray)?.mapNotNull { entry ->
+            ((entry as? JsonObject)?.get("file") as? JsonPrimitive)?.content
+        }.orEmpty()
+        if (nestedPath in existing) return null
+        val patched = buildJsonObject {
+            root.forEach { (k, v) -> put(k, v) }
+            putJsonArray("jars") {
+                (root["jars"] as? JsonArray)?.forEach { add(it) }
+                add(buildJsonObject { put("file", nestedPath) })
+            }
+        }
+        return patched.toString().toByteArray(Charsets.UTF_8)
     }
 
     private fun writeNestedJar(
@@ -346,12 +471,12 @@ abstract class MergeEraJarsTask : DefaultTask() {
         eraFiles: List<File>,
         innerWinners: Map<String, String>
     ) {
-        ZipOutputStream(BufferedOutputStream(FileOutputStream(output))).use { zip ->
-            writeManifest(zip, manifest)
+        DeflateZipWriter.open(output).use { zip ->
+            writeManifest(zip, manifest, compression.get().nested ?: compression.get())
+            val nestedScope = compression.get().nested ?: compression.get()
             if (emitNestedDescriptor.get()) {
-                writeEntry(zip, "fabric.mod.json")
-                zip.write(shellDescriptor().toString().toByteArray(Charsets.UTF_8))
-                zip.closeEntry()
+                writeEntryData(zip, "fabric.mod.json",
+                    shellDescriptor().toString().toByteArray(Charsets.UTF_8), nestedScope)
             }
             val writtenAdditional = mutableSetOf<String>()
             additionalNestedInputs.get().forEach { row ->
@@ -361,13 +486,11 @@ abstract class MergeEraJarsTask : DefaultTask() {
                     ?: throw GradleException(
                         "unimined: ${name}: no existing source for additional nested jar '$target'"
                     )
-                writeEntry(zip, target)
-                BufferedInputStream(FileInputStream(source)).use { it.copyTo(zip) }
-                zip.closeEntry()
+                writeEntryData(zip, target, source.readBytes(), nestedScope)
             }
             eras.forEachIndexed { index, row ->
                 if (row.partition == "nest") {
-                    copyWinningZipEntries(eraFiles[index], "era:$index", innerWinners, zip)
+                    copyWinningZipEntries(eraFiles[index], "era:$index", innerWinners, zip, compression.get().nested ?: compression.get())
                 }
             }
         }
@@ -496,9 +619,13 @@ abstract class MergeEraJarsTask : DefaultTask() {
         root: File,
         sourceId: String,
         winners: Map<String, String>,
-        zip: ZipOutputStream
+        zip: DeflateZipWriter,
+        snapshot: xyz.wagyourtail.unimined.api.util.CompressionSnapshot,
+        fmjSubstitution: ByteArray? = null
     ) {
         if (!root.exists()) return
+        fun substitutable(path: String, read: () -> ByteArray): ByteArray =
+            if (path == "fabric.mod.json" && fmjSubstitution != null) fmjSubstitution else read()
         if (root.isDirectory) {
             val base = root.toPath()
             Files.walk(base).use { stream ->
@@ -508,20 +635,18 @@ abstract class MergeEraJarsTask : DefaultTask() {
                     .sortedBy { it.second }
                     .forEach { (path, entryPath) ->
                         if (!isManifest(entryPath) && winners[entryPath] == sourceId) {
-                            writeEntry(zip, entryPath)
-                            Files.newInputStream(path).use { it.copyTo(zip) }
-                            zip.closeEntry()
+                            writeEntryData(zip, entryPath,
+                                substitutable(entryPath) { Files.readAllBytes(path) }, snapshot)
                         }
                     }
             }
         } else if (isZipName(root.name)) {
-            copyWinningZipEntries(root, sourceId, winners, zip)
+            copyWinningZipEntries(root, sourceId, winners, zip, snapshot, fmjSubstitution)
         } else {
             val entryPath = normalizeEntryPath(root.name)
             if (!isManifest(entryPath) && winners[entryPath] == sourceId) {
-                writeEntry(zip, entryPath)
-                BufferedInputStream(FileInputStream(root)).use { it.copyTo(zip) }
-                zip.closeEntry()
+                writeEntryData(zip, entryPath,
+                    substitutable(entryPath) { root.readBytes() }, snapshot)
             }
         }
     }
@@ -530,7 +655,9 @@ abstract class MergeEraJarsTask : DefaultTask() {
         file: File,
         sourceId: String,
         winners: Map<String, String>,
-        zip: ZipOutputStream
+        zip: DeflateZipWriter,
+        snapshot: xyz.wagyourtail.unimined.api.util.CompressionSnapshot,
+        fmjSubstitution: ByteArray? = null
     ) {
         ZipFile(file).use { input ->
             input.entries().asSequence()
@@ -538,25 +665,41 @@ abstract class MergeEraJarsTask : DefaultTask() {
                 .forEach { entry ->
                     val path = normalizeEntryPath(entry.name)
                     if (!isManifest(path) && winners[path] == sourceId) {
-                        writeEntry(zip, path)
-                        input.getInputStream(entry).use { it.copyTo(zip) }
-                        zip.closeEntry()
+                        val data = if (path == "fabric.mod.json" && fmjSubstitution != null) {
+                            fmjSubstitution
+                        } else {
+                            input.getInputStream(entry).use { it.readBytes() }
+                        }
+                        writeEntryData(zip, path, data, snapshot)
                     }
                 }
         }
     }
 
-    private fun writeManifest(zip: ZipOutputStream, manifest: Manifest) {
-        writeEntry(zip, "META-INF/MANIFEST.MF")
-        manifest.write(zip)
-        zip.closeEntry()
+    private fun writeManifest(
+        zip: DeflateZipWriter,
+        manifest: Manifest,
+        snapshot: xyz.wagyourtail.unimined.api.util.CompressionSnapshot
+    ) {
+        val bytes = java.io.ByteArrayOutputStream().also { manifest.write(it) }
+            .toByteArray()
+        writeEntryData(zip, "META-INF/MANIFEST.MF", bytes, snapshot)
     }
 
-    private fun writeEntry(zip: ZipOutputStream, path: String) {
-        val entry = ZipEntry(normalizeEntryPath(path))
-        entry.time = FIXED_ZIP_TIME
-        zip.putNextEntry(entry)
-    }
+    /**
+     * Write one entry with the compression snapshot applied: `.json`
+     * content whitespace-minifies when enabled and strictly parseable
+     * (non-strict dialects copy verbatim), and `"store"` rewrites the
+     * entry to STORED — uncompressed, with size/crc precomputed as the
+     * zip format requires — so an enclosing pass compresses the bytes
+     * exactly once.
+     */
+    private fun writeEntryData(
+        zip: DeflateZipWriter,
+        path: String,
+        data: ByteArray,
+        snapshot: xyz.wagyourtail.unimined.api.util.CompressionSnapshot
+    ) = ZipCompression.writeEntry(zip, normalizeEntryPath(path), data, snapshot)
 
     private fun orderedUniqueFiles(paths: List<String>): List<File> {
         val seen = linkedSetOf<String>()

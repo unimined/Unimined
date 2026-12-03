@@ -1214,4 +1214,191 @@ class ForgeEnvironmentWiringTest {
         val prodNs: String
     )
 
+
+    @Test
+    fun `userdev-era env registers the installer production shape`() {
+        project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.main.version.set("1.20.1")
+        ext.main.provider.set("fake")
+        serveUserdev("net.minecraftforge:forge:1.20.1-47.3.0")
+        val env = forgeEnv(ext, "forge", "1.20.1", "47.3.0")
+        (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+        // the installation task registers with the env infix
+        assertNotNull(
+            project.tasks.findByName("installForgeForgeProductionClient"),
+            "installer-era env registers the production install task")
+        // the prod view redirects at the installed-libraries conf
+        assertEquals("forgeInstalledRuntimeForge", env.prodRunViewName,
+            "prod classpath view resolves the installation")
+        assertEquals("installForgeForgeProductionClient",
+            env.prodInstallTaskName,
+            "the install task name is published for run dependencies")
+        // FG2-era envs do not take this path — the gates are mutually
+        // exclusive by profile shape (covered indirectly: the dev
+        // package probe in serveDevPackage classifies Binpatches, and
+        // no install task appears for it)
+    }
+
+    @Test
+    fun `fg2 dev-package envs do not register the installer production shape`() {
+        project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.main.version.set("1.12.2")
+        ext.main.provider.set("fake")
+        serveDevPackage("net.minecraftforge:forge:1.12.2-14.23.5.2860",
+            """{"version": "1.12.2"}""")
+        forgeEnv(ext, "forge", "1.12.2", "14.23.5.2860")
+        (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+        assertNull(
+            project.tasks.findByName("installForgeForgeProductionClient"),
+            "FG2-era envs keep the runtime-deobf path — no install task")
+    }
+
+    /** Installer-era production launches ride the installed version
+     *  json through bootstraplauncher — the `write*RunClasspath`
+     *  writer and `-DlegacyClassPath` are dev-runtime machinery
+     *  (CommonDevLaunchHandler) nothing in the production launch
+     *  reads, so prod runs on installer-era envs drop them entirely
+     *  while dev runs keep them. The run additionally depends on the
+     *  install task and pins the installation's library set into
+     *  `classpathPinnedJars`: the loader closure otherwise reaches
+     *  the classpath through maven transitives at *different*
+     *  versions than the installation pins (observed: securejarhandler
+     *  3.0.9 resolved vs 3.0.8 installed — bootstraplauncher
+     *  hard-fails when an explicit module is both on the module path
+     *  and the classpath). */
+    @Test
+    fun `installer-era prod runs drop writer machinery and pin installed libraries`() {
+        project = project().also {
+            it.plugins.apply("xyz.wagyourtail.unimined.runs")
+        }
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.main.version.set("1.20.1")
+        ext.main.provider.set("fake")
+        serveUserdev("net.minecraftforge:forge:1.20.1-47.3.0")
+        forgeEnv(ext, "forge", "1.20.1", "47.3.0")
+        (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+
+        // dev runs keep the writer machinery — the legacy classpath
+        // file is how CommonDevLaunchHandler locates client-extra
+        assertNotNull(
+            project.tasks.findByName("writeForgeRunClasspathForgeClient"),
+            "dev runs keep the classpath writer")
+        // prod runs on installer-era envs drop it entirely — the
+        // production launch reads the installed version json, not
+        // the dev classpath file
+        for (writer in listOf(
+            "writeForgeRunClasspathForgeProdClient",
+            "writeForgeRunClasspathForgeProdServer")) {
+            assertNull(project.tasks.findByName(writer),
+                "installer-era prod runs must not register $writer")
+        }
+
+        val prodRun = project.tasks.findByName("runForgeProdClient")
+                as xyz.wagyourtail.unimined.runs.task.MinecraftRunTask
+        assertTrue(
+            prodRun.dependsOn.any {
+                it.toString().contains("installForgeForgeProductionClient")
+            },
+            "the prod run must depend on the production installation")
+        assertTrue(
+            prodRun.classpathPinnedJars.from.any {
+                (it as? org.gradle.api.NamedDomainObjectProvider<*>)
+                    ?.name == "forgeInstalledRuntimeForge"
+            },
+            "the installation's library pins must feed classpathPinnedJars")
+
+        // dev runs carry no pins — the dedup is a production
+        // installation semantic
+        val devRun = project.tasks.findByName("runForgeClient")
+                as xyz.wagyourtail.unimined.runs.task.MinecraftRunTask
+        assertTrue(devRun.classpathPinnedJars.from.isEmpty(),
+            "dev runs must not carry installer pins")
+    }
+
+    /** The writer/legacyClassPath gate is ownership-keyed: run
+     *  contributions compose across the inheritance DAG, so a pass
+     *  may fire for a run owned by a different env — and per-env
+     *  gating can never win because the writer outcome ORs across
+     *  passes (observed on Omnilook2: passes from other envs
+     *  registered wrong-era classpath files for neoforge's
+     *  production launch). Prod runs receive writer machinery only
+     *  from the pass whose registering env owns the run; dev runs
+     *  keep cross-env composition — inherited mod slices are
+     *  legitimate dev-launch content. Pinned on an FG2-era env,
+     *  where prod runs otherwise keep the writer channel (FML's
+     *  runtime-deobf launch reads the classpath file). */
+    @Test
+    fun `prod writer machinery registers only on the owning pass`() {
+        project = project().also {
+            it.plugins.apply("xyz.wagyourtail.unimined.runs")
+        }
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.main.version.set("1.12.2")
+        ext.main.provider.set("fake")
+        serveDevPackage("net.minecraftforge:forge:1.12.2-14.23.5.2860",
+            """{"version": "1.12.2"}""")
+        forgeEnv(ext, "forge", "1.12.2", "14.23.5.2860")
+        (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+
+        // FG2-era prod keeps the writer on the owning pass — the
+        // wiring fired exactly that pass during evaluation
+        assertNotNull(
+            project.tasks.findByName("writeForgeRunClasspathForgeProdClient"),
+            "FG2-era prod keeps writer machinery on the owning pass")
+
+        // isolate the gate variable: fire the registered contributions
+        // manually for a synthetic prod run name, varying only whether
+        // the pass's context env matches the registering env. The
+        // legacyClassPath sink capture observes the lazy-arg half of
+        // the machinery without resolving execution-time providers.
+        val transform = project.extensions.getByType(
+            xyz.wagyourtail.unimined.transform.TransformExtension::class.java)
+        val contributions =
+            transform.sourceSet("forge").runTaskContributions
+        assertTrue(contributions.isNotEmpty(),
+            "forge wiring must register run task contributions")
+        val runTask = project.tasks.named("runForgeProdClient")
+        fun fire(runName: String, prod: Boolean, ctxEnv: String):
+                List<org.gradle.api.provider.Provider<String>> {
+            val captured =
+                mutableListOf<org.gradle.api.provider.Provider<String>>()
+            contributions.forEach { contribution ->
+                contribution.execute(
+                    xyz.wagyourtail.unimined.transform
+                        .TransformEnvironmentSpec.RunTaskContext(
+                            runName, prod, "client", ctxEnv, runTask,
+                            { arg -> captured += arg }))
+            }
+            return captured
+        }
+
+        // non-owning pass, prod: no writer, no legacyClassPath
+        val crossProd = fire("syntheticProd", true, "someOtherEnv")
+        assertNull(
+            project.tasks.findByName("writeForgeRunClasspathSyntheticProd"),
+            "a non-owning pass must not register writer machinery " +
+                "for prod runs")
+        assertTrue(crossProd.isEmpty(),
+            "a non-owning pass must not contribute -DlegacyClassPath " +
+                "for prod runs")
+
+        // owning pass, same synthetic run: the writer appears with
+        // its legacyClassPath arg
+        val ownProd = fire("syntheticProd", true, "forge")
+        assertNotNull(
+            project.tasks.findByName("writeForgeRunClasspathSyntheticProd"),
+            "the owning pass registers writer machinery for prod runs")
+        assertTrue(ownProd.isNotEmpty(),
+            "the owning pass contributes -DlegacyClassPath for prod runs")
+
+        // non-owning pass, dev: cross-env composition stays — dev
+        // launches legitimately carry inherited slices
+        fire("syntheticDev", false, "someOtherEnv")
+        assertNotNull(
+            project.tasks.findByName("writeForgeRunClasspathSyntheticDev"),
+            "dev runs keep cross-env writer composition")
+    }
+
 }

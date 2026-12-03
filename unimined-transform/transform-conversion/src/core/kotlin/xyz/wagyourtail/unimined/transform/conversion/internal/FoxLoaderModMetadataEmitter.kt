@@ -16,6 +16,13 @@ class FoxLoaderModMetadataEmitter : ModMetadataEmitter {
 
     override val loader = "foxloader"
 
+    /** FoxLoader entrypoints are classes extending the loader's `Mod`
+     *  base — scanned so `mod {}`-declaring projects need no entrypoint
+     *  repetition. */
+    override val entrypointSuperclass = "com.fox2code.foxloader.loader.Mod"
+    override val clientEntrypointInterface = "com.fox2code.foxloader.loader.ClientMod"
+    override val serverEntrypointInterface = "com.fox2code.foxloader.loader.ServerMod"
+
     override fun emit(context: ModMetadataEmitter.EmitContext): Map<String, ByteArray> {
         val meta = context.metadata
         val section = meta.sections[loader]
@@ -43,28 +50,45 @@ class FoxLoaderModMetadataEmitter : ModMetadataEmitter {
             }
             val entrypoints = section?.entrypoints.orEmpty()
             val mainEntrypoint = entrypoints["main"]?.firstOrNull()
-            val mixinConfig = (context.mixinFiles + section?.mixinConfigs.orEmpty())
-                .firstOrNull()
+            // generated configs, then declared, then discovered hand-written
+            // ones — the loader needs the reference regardless of which
+            // channel authored the config document
+            val mixinConfig = (context.mixinFiles + section?.mixinConfigs.orEmpty() +
+                    context.discoveredMixinConfigs).firstOrNull()
             if (foxLoader1(context.minecraftVersion)) {
                 // FoxLoader 1.x (ReIndev < 2.9) predates ModMain/ModMixin:
                 // identity, entrypoints, and mixins ride the sided
                 // Common/Client/Server attribute family. The loader-neutral
                 // `main` kind is FoxLoader's common entrypoint; `client` and
                 // `server` kinds map to their sided attributes.
-                (entrypoints["common"]?.firstOrNull() ?: mainEntrypoint)?.let {
+                (entrypoints["common"]?.firstOrNull() ?: mainEntrypoint
+                    ?: context.scannedCommonEntrypoints.firstOrNull())?.let {
                     add("CommonMod" to it)
                 }
-                entrypoints["client"]?.firstOrNull()?.let {
+                (entrypoints["client"]?.firstOrNull()
+                    ?: context.scannedClientEntrypoints.firstOrNull())?.let {
                     add("ClientMod" to it)
                 }
-                entrypoints["server"]?.firstOrNull()?.let {
+                (entrypoints["server"]?.firstOrNull()
+                    ?: context.scannedServerEntrypoints.firstOrNull())?.let {
                     add("ServerMod" to it)
                 }
-                mixinConfig?.let { add("CommonMixin" to it) }
+                // FoxLoader 1.x reads sided mixin attrs
+                // (ClientMixin/ServerMixin/CommonMixin — verified against
+                // loader 1.3.3 bytecode); the env side picks the attr,
+                // merged/unsided falls back to CommonMixin
+                mixinConfig?.let {
+                    when (context.side) {
+                        "CLIENT" -> add("ClientMixin" to it)
+                        "SERVER" -> add("ServerMixin" to it)
+                        else -> add("CommonMixin" to it)
+                    }
+                }
             } else {
                 // FoxLoader 2.x — ModMain names the class extending
                 // foxloader's `Mod` base, first `main` entry wins.
-                mainEntrypoint?.let { add("ModMain" to it) }
+                (mainEntrypoint ?: context.scannedCommonEntrypoints.firstOrNull())
+                    ?.let { add("ModMain" to it) }
                 // ModMixin is a single config filename (absent → FoxLoader
                 // falls back to `<ModId>.mixins.json`)
                 mixinConfig?.let { add("ModMixin" to it) }

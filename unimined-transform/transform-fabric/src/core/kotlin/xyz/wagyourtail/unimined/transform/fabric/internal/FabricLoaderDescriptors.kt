@@ -65,6 +65,9 @@ internal class FabricLoaderDescriptors : LoaderDescriptorSource {
                 // this sysprop — fabric-loader #585 (loom.mods
                 // parity): groups `::`-separated, files `:`
                 "classpathGroups" to "fabric.classPathGroups",
+                // production mod discovery is folder-based — the
+                // loader only scans `-cp` in dev mode
+                "modsDir" to "mods",
                 // explicit MC artifact discovery — fabric-loader reads
                 // fabric.gameJarPath[.client/.server] before scanning
                 "gameJarPath" to "fabric.gameJarPath",
@@ -121,6 +124,9 @@ internal class FabricLoaderDescriptors : LoaderDescriptorSource {
                 // (SystemProperties.PATH_GROUPS); groups
                 // `::`-separated, files `:`
                 "classpathGroups" to "loader.classPathGroups",
+                // production mod discovery is folder-based — the
+                // loader only scans `-cp` in dev mode
+                "modsDir" to "mods",
                 // quilt-loader forked the same discovery keys under the
                 // unprefixed loader.* namespace
                 "gameJarPath" to "loader.gameJarPath",
@@ -152,6 +158,9 @@ internal class FabricLoaderDescriptors : LoaderDescriptorSource {
                 // this sysprop — fabric-loader #585 (loom.mods
                 // parity): groups `::`-separated, files `:`
                 "classpathGroups" to "fabric.classPathGroups",
+                // production mod discovery is folder-based — the
+                // loader only scans `-cp` in dev mode
+                "modsDir" to "mods",
                 // explicit MC artifact discovery — fabric-loader reads
                 // fabric.gameJarPath[.client/.server] before scanning
                 "gameJarPath" to "fabric.gameJarPath",
@@ -195,6 +204,9 @@ internal class FabricLoaderDescriptors : LoaderDescriptorSource {
                 // this sysprop — fabric-loader #585 (loom.mods
                 // parity): groups `::`-separated, files `:`
                 "classpathGroups" to "fabric.classPathGroups",
+                // production mod discovery is folder-based — the
+                // loader only scans `-cp` in dev mode
+                "modsDir" to "mods",
                 // explicit MC artifact discovery — fabric-loader reads
                 // fabric.gameJarPath[.client/.server] before scanning
                 "gameJarPath" to "fabric.gameJarPath",
@@ -237,6 +249,9 @@ internal class FabricLoaderDescriptors : LoaderDescriptorSource {
                 // this sysprop — fabric-loader #585 (loom.mods
                 // parity): groups `::`-separated, files `:`
                 "classpathGroups" to "fabric.classPathGroups",
+                // production mod discovery is folder-based — the
+                // loader only scans `-cp` in dev mode
+                "modsDir" to "mods",
                 // explicit MC artifact discovery — fabric-loader reads
                 // fabric.gameJarPath[.client/.server] before scanning
                 "gameJarPath" to "fabric.gameJarPath",

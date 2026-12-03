@@ -151,11 +151,12 @@ abstract class ModExtension @Inject constructor(
      * to `assemble`. Returns the registered task for further archive-property
      * customization.
      */
-    fun mergedEraJar(action: Action<EraMergeSpec>): TaskProvider<MergeEraJarsTask> {
-        action.execute(mergedEraJarSpec)
-        EraMergeWiring.linkAssemble(project, EraMergeWiring.Flavor.MERGED_ERA)
-        return EraMergeWiring.task(project, EraMergeWiring.Flavor.MERGED_ERA)
-    }
+    @Deprecated(
+        "assemblies live in the packaging layer — declare them in packaging { } instead",
+        ReplaceWith("project.extensions.getByType(PackagingExtension::class.java).mergedEraJar(action)")
+    )
+    fun mergedEraJar(action: Action<EraMergeSpec>): TaskProvider<MergeEraJarsTask> =
+        project.extensions.getByType(PackagingExtension::class.java).mergedEraJar(action)
 
     /** Groovy DSL overload for [mergedEraJar]. */
     fun mergedEraJar(
@@ -169,11 +170,12 @@ abstract class ModExtension @Inject constructor(
      * `assemble`. Returns the registered task for further archive-property
      * customization.
      */
-    fun chimeraJar(action: Action<EraMergeSpec>): TaskProvider<MergeEraJarsTask> {
-        action.execute(chimeraJarSpec)
-        EraMergeWiring.linkAssemble(project, EraMergeWiring.Flavor.CHIMERA)
-        return EraMergeWiring.task(project, EraMergeWiring.Flavor.CHIMERA)
-    }
+    @Deprecated(
+        "assemblies live in the packaging layer — declare them in packaging { } instead",
+        ReplaceWith("project.extensions.getByType(PackagingExtension::class.java).chimeraJar(action)")
+    )
+    fun chimeraJar(action: Action<EraMergeSpec>): TaskProvider<MergeEraJarsTask> =
+        project.extensions.getByType(PackagingExtension::class.java).chimeraJar(action)
 
     /** Groovy DSL overload for [chimeraJar]. */
     fun chimeraJar(

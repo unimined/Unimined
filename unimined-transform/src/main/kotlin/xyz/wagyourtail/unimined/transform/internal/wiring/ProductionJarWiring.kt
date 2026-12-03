@@ -152,6 +152,10 @@ internal object ProductionJarWiring {
             t.remapClasspath.from(sourceSet.compileClasspath)
             t.remapClasspath.from(splitClientClasspath(project, environment))
             t.jarLint.convention(remap.checks.jarLint)
+            // packaging-layer compression cascade — the env channel is a
+            // live provider chain, so per-env refinement and packaging-level
+            // edits both resolve at execution regardless of wiring order
+            t.compression.set(environment.compression)
             nestedJars?.let { p ->
                 t.nestedJars.from(p.files)
                 t.nestedJarEntries.set(p.entries)
@@ -232,6 +236,9 @@ internal object ProductionJarWiring {
             t.remapClasspath.from(sourceSet.compileClasspath)
             t.remapClasspath.from(splitClientClasspath(project, environment))
             t.jarLint.convention(remap.checks.jarLint)
+            // same packaging compression cascade as the binary artifact —
+            // published sources jars are production outputs too
+            t.compression.set(environment.compression)
         }
         sourcesJar.archiveClassifier.set(
             identity.map { isIdentity ->
@@ -247,6 +254,29 @@ internal object ProductionJarWiring {
                 else "$originalClassifier-dev"
             }
         )
+        // packaging-output inventory: every shipping environment's
+        // production artifact auto-registers on the packaging SPI so
+        // publishing enumerates one uniform surface. The artifact
+        // provider lazily selects remap output vs the plain jar under
+        // identity collapse, carrying the producer dependency through
+        // the chain. Auxiliary environments are not shippable mod
+        // artifacts and stay unregistered.
+        if (!environment.isAuxEnv.getOrElse(false)) {
+            project.extensions.findByType(
+                xyz.wagyourtail.unimined.api.spi.PackagingSpi::class.java
+            )?.registerOutput(
+                xyz.wagyourtail.unimined.api.spi.PackagingOutput(
+                    environmentId,
+                    xyz.wagyourtail.unimined.api.spi.PackagingSpi.KIND_ENV_JAR,
+                    environmentId,
+                    identity.flatMap { isIdentity ->
+                        if (isIdentity) jar.archiveFile
+                        else remapJar.flatMap { it.archiveFile }
+                    }
+                )
+            )
+        }
+
         // identity environments collapse remapJar — the plain jar IS the
         // production artifact, so the JiJ post-pass must land here
         // instead of in the (skipped) JAR pipeline. The doLast reads the

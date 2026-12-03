@@ -34,6 +34,41 @@ obf jar and lets `FMLDeobfTweaker` remap obf→searge at runtime, so
 `prodClient`/`prodServer` there resolve `minecraftRaw` plus the
 runtime-deobf flags instead of the pre-deobfed artifact.
 
+## Production mod artifacts
+
+Which jar a prod run launches with is resolved in order:
+
+1. **Explicit override** — `run.modArtifact.from(...)` non-empty wins
+   unconditionally.
+2. **Chimera** — when the environment carries runtime `compose` edges,
+   the era supports merged production artifacts, and the project
+   defines a `chimeraJar` assembly, prod runs the merged multi-era
+   artifact.
+3. **Era jar** — otherwise the env's own `remap<Env>Jar` output.
+
+Compose content unions into the era jar either way, so the era jar is
+complete in itself; the chimera only adds *cross-era* merging, and only
+where the production runtime can consume it. FG2-era forge
+(≤ 1.12.2) is the structurally-merged-incapable case: there is no
+nested-jar mechanism and the runtime translation namespace is fixed to
+the shipped input jar, so a merged artifact can never carry correct
+content for more than one era — the wiring clears
+`supportsMergedProductionArtifacts` there automatically and compose
+edges do not imply the chimera.
+
+```kotlin
+runs {
+    named("prodClient") {
+        // override: run the chimera explicitly, or any other assembly
+        modArtifact.from(tasks.named("chimeraJar"))
+    }
+}
+```
+
+Wire task outputs rather than plain files so task dependencies infer.
+Dev runs ignore `modArtifact` — dev always runs the compiled sourceSet
+output.
+
 ## Reaching runs
 
 === "Kotlin `build.gradle.kts`"

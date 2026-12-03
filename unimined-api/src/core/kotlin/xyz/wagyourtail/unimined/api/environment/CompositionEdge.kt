@@ -77,8 +77,18 @@ data class CompositionEdge(
     val runtime: Boolean,
     val sections: Set<EnvironmentSection>? = null,
     val packaging: String? = null,
-    val checks: String? = null
+    val checks: String? = null,
+    /**
+     * Whether runtime/jar composition recurses through this edge into
+     * the source's own composed content — decided transitive-by-default
+     * (2026-11-30): a gametest/datagen env composing its parent era must
+     * see the shared root the era itself composes. `false` composes the
+     * source's own output only. Compile access never recurses either
+     * way.
+     */
+    val transitive: Boolean = true
 ) {
+
     companion object {
         /**
          * The membership edge a `common` member carries to its root
@@ -106,13 +116,15 @@ data class CompositionEdge(
             source: EnvironmentReference,
             compile: Boolean = false,
             runtime: Boolean = true,
-            sections: Set<EnvironmentSection>? = null
+            sections: Set<EnvironmentSection>? = null,
+            transitive: Boolean = true
         ): CompositionEdge = CompositionEdge(
             source = source,
             kind = CompositionEdgeKind.COMPOSE,
             compile = compile,
             runtime = runtime,
-            sections = sections
+            sections = sections,
+            transitive = transitive
         )
     }
 }

@@ -30,11 +30,19 @@ abstract class EraMergeSpec @Inject constructor(
     /** Stringly overlap validation: `"warn"`, `"strict"`, or `"off"`; default `"warn"`. */
     abstract val overlapValidation: Property<String>
 
+    /** Whether this assembly inherits the `packaging { }`-level
+     *  compression cascade; default `true`. Set false for genuinely
+     *  divergent assemblies rather than silently replacing options. */
+    abstract val inheritCompression: Property<Boolean>
+
     /** Nested-jar configuration for eras partitioned as `"nest"`. */
     val nestedJar: NestedEraJarSpec = objects.newInstance(NestedEraJarSpec::class.java)
 
     internal val manifestSpec: EraMergeManifestSpec =
         objects.newInstance(EraMergeManifestSpec::class.java)
+
+    internal val compressionSpec: CompressionSpec =
+        objects.newInstance(CompressionSpec::class.java)
 
     internal var explicitEras: Boolean = false
         private set
@@ -44,6 +52,7 @@ abstract class EraMergeSpec @Inject constructor(
     init {
         mainFirst.convention(true)
         overlapValidation.convention("warn")
+        inheritCompression.convention(true)
     }
 
     /** Replace automatic era selection with exactly [names], in merge order. */
@@ -85,6 +94,23 @@ abstract class EraMergeSpec @Inject constructor(
         action: Closure<*>
     ) {
         action.delegatingTo(nestedJar)
+    }
+
+    /**
+     * Refine this assembly's compression — unset values inherit the
+     * `packaging { }`-level cascade; set values win. Opt out of the
+     * cascade entirely with [inheritCompression] false.
+     */
+    fun compression(action: Action<CompressionSpec>) {
+        action.execute(compressionSpec)
+    }
+
+    /** Groovy DSL overload for [compression]. */
+    fun compression(
+        @DelegatesTo(value = CompressionSpec::class, strategy = Closure.DELEGATE_FIRST)
+        action: Closure<*>
+    ) {
+        compression(Action<CompressionSpec> { action.delegatingTo(it) })
     }
 
     /** Configure outer-jar manifest attributes. */

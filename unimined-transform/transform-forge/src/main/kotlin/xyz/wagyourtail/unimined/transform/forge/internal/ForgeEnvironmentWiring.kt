@@ -318,6 +318,11 @@ internal object ForgeEnvironmentWiring {
             // can't leak onto compile classpaths
             if (environment.obfuscated.get() &&
                 r?.profile.isFmlRuntimeDeobfEra()) {
+                // merged multi-era artifacts are structurally unconsumable
+                // here — FML's runtime deobf serves one input namespace and
+                // the era has no jar-in-jar; the era jar is the only correct
+                // production artifact shape
+                environment.supportsMergedProductionArtifacts.set(false)
                 val prodRuntime = project.configurations.create(
                     "forgeProdRuntime" + environment.environmentId
                         .replaceFirstChar(Char::uppercase)
@@ -332,6 +337,108 @@ internal object ForgeEnvironmentWiring {
                         }))
                 )
                 environment.prodRunViewName = prodRuntime.name
+            }
+            // installer-era (FG3+ userdev, 1.13+) production: the dev
+            // classpath is dev-shaped by construction — transformed
+            // jars, userdev launch targets, the legacy classpath file.
+            // Production runs instead ride a real installation: the
+            // installer artifact (same GAV, `:installer` classifier)
+            // forks its own processor chain in
+            // `installForgeProduction<Env>` and the prod view resolves
+            // the installed `libraries/` tree parsed out of the
+            // installed version json — the artifact set a production
+            // launcher uses. The launch-shape replacement (main class,
+            // arguments, ignoreList) is the run-mutator half in
+            // ForgeRunWiring; this block owns only installation +
+            // classpath. FG2-era envs take the universal+side-jar path
+            // above instead — the gates are mutually exclusive by
+            // profile shape.
+            if (environment.obfuscated.get() &&
+                r?.profile is ForgeProfile.Userdev) {
+                val envCap = environment.environmentId
+                    .replaceFirstChar(Char::uppercase)
+                // task-name convention: `main` elides the env infix
+                val envInfix = if (environment.environmentId == "main")
+                    "" else envCap
+                // notation is `g:a:v[:classifier][@ext]` — the installer
+                // shares the base GAV with a fixed classifier
+                val base = r.notation.removeSuffix("@zip")
+                    .removeSuffix("@jar").split(":")
+                val installerCoord =
+                    "${base[0]}:${base[1]}:${base[2]}:installer"
+                // lazy detached resolution — the classifier may not
+                // exist for every userdev-family coordinate, so
+                // failure surfaces at execution with the coordinate
+                // named, never at configuration
+                val installerFile = project.provider {
+                    project.configurations.detachedConfiguration(
+                        project.dependencies.create(installerCoord)
+                    ).apply { isTransitive = false }.files.single()
+                }
+                val installDir = project.layout.buildDirectory
+                    .dir("unimined/forgeInstall${envInfix}Client")
+                val install = project.tasks.register(
+                    "installForge${envInfix}ProductionClient",
+                    xyz.wagyourtail.unimined.transform.forge.internal
+                        .installer.ForgeProductionInstallTask::class.java
+                ) { t ->
+                    t.group = "unimined"
+                    t.description = "Runs the forge installer to produce " +
+                        "the production installation for env '" +
+                        environment.environmentId + "'"
+                    t.installerJar.fileProvider(installerFile)
+                    t.side.set("client")
+                    t.installDir.set(installDir)
+                }
+                val prodRuntime = project.configurations.create(
+                    "forgeInstalledRuntime$envCap"
+                ) {
+                    it.isCanBeConsumed = false
+                    it.isCanBeResolved = true
+                }
+                prodRuntime.dependencies.add(
+                    project.dependencies.create(project.files(
+                        install.flatMap { it.installDir }.map { dir ->
+                            // execution-time read: the install task has
+                            // run by the time anything resolves this —
+                            // parse every installed version json's
+                            // libraries into the libraries-tree files
+                            val libsDir = dir.asFile.resolve("libraries")
+                            xyz.wagyourtail.unimined.transform.forge
+                                .internal.installer
+                                .ForgeProductionInstallTask
+                                .installedVersionJsons(dir.asFile)
+                                .flatMap { json ->
+                                    xyz.wagyourtail.unimined.transform
+                                        .forge.internal.installer
+                                        .InstalledVersionJson
+                                        .libraryPaths(json.toPath())
+                                }
+                                .map { libsDir.resolve(it) }
+                                .plus(
+                                    // the json library list carries only
+                                    // support libraries — the patched
+                                    // game itself (the installer's
+                                    // binpatch output) lives at the
+                                    // loader's own maven path with a
+                                    // `-client` classifier, validated
+                                    // against real neoforge output:
+                                    // libraries/net/neoforged/neoforge/
+                                    // <ver>/neoforge-<ver>-client.jar.
+                                    // Without it the launch has zero
+                                    // game content and bootstraplauncher's
+                                    // service scan finds nothing
+                                    listOf(
+                                        libsDir.resolve(
+                                            "${base[0].replace('.', '/')}/" +
+                                            "${base[1]}/${base[2]}/" +
+                                            "${base[1]}-${base[2]}-client.jar")
+                                    )
+                                )
+                                .filter { it.exists() }
+                        })))
+                environment.prodRunViewName = prodRuntime.name
+                environment.prodInstallTaskName = install.name
             }
             // cleanroom replaces vanilla 1.12.2's platform libs with
             // modern forks (lwjgl3, netty 4.2, oshi-ffm, icu4j, jna 5)

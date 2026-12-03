@@ -91,6 +91,36 @@ abstract class ForgeFamilyMetadataEmitter : ModMetadataEmitter {
         }
         section?.fmlModType?.let { attrs["FMLModType"] = it }
         if (legacyEra(context.minecraftVersion)) {
+            if (mixinRefs.isNotEmpty()) {
+                // LaunchWrapper-era discovery: the MixinTweaker load pulls
+                // the jar onto the launch classpath, where FML's folder
+                // scan then skips it as a "known library" — the mod never
+                // constructs unless the scan is forced. Every tweaker-
+                // carrying mod jar on this era needs the force.
+                attrs["ForceLoadAsMod"] = "true"
+                // Coremod classification: without it the folder scan and
+                // the forced classpath scan register the mod twice —
+                // 1.7.10's FML duplicate detection then drops the mod
+                // entirely (1.12.2 dedups correctly without it). The
+                // mixin config's plugin class is the conventional stand-
+                // in; if it doesn't implement the era's IFMLLoadingPlugin
+                // interface the coremod load error is non-fatal and the
+                // mod scan still runs (proven on Omnilook2's lexforge7).
+                val plugin = context.mixinConfigPlugins.firstOrNull()
+                if (plugin != null) {
+                    attrs["FMLCorePlugin"] = plugin
+                    attrs["FMLCorePluginContainsFMLMod"] = "true"
+                }
+            }
+            // FG2-era identity attributes — the coremod-mod hybrid
+            // convention (`ModId`/`ModName`/… in the manifest). They
+            // duplicate what the @Mod annotation/mcmod.info carry but are
+            // the era's jar-level identity channel; user-declared
+            // manifestAttributes merge after and win.
+            meta.id?.let { attrs["ModId"] = it }
+            meta.name?.let { attrs["ModName"] = it }
+            meta.version?.let { attrs["ModVersion"] = it }
+            meta.description?.let { attrs["ModDesc"] = it }
             val canonical = accessPath?.replace("{modid}", meta.id ?: "mod")
             val extra = context.accessFiles.filterNot { it == canonical }
             if (extra.isNotEmpty()) attrs["FMLAT"] = extra.joinToString(" ")

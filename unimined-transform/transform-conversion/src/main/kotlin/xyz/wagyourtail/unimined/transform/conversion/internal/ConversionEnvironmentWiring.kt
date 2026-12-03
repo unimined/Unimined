@@ -52,6 +52,22 @@ object ConversionEnvironmentWiring {
                 }
             }
 
+        // launchwrapper-era legacy libraries arrive through TWO channels:
+        // the version doc (rewritten by the product's versionDocPatch)
+        // and maven transitives of the loader itself — knot-family poms
+        // drag the lwjgl2 set back in regardless of the doc. Era knowledge
+        // owns both: the probe yields the fixture-proven drop set for
+        // products/versions in the lwjgl3 era, installed as a resolution
+        // filter so user builds stop hand-writing it.
+        ConversionProvider.legacyResolutionDropPrefixes(
+            environment.product.get(), environment.version.get()
+        ).takeIf { it.isNotEmpty() }?.let { prefixes ->
+            environment.libraryFilter { dep ->
+                val coord = "${dep.group}:${dep.name}"
+                prefixes.none { coord.startsWith(it) }
+            }
+        }
+
         // loaders that are fabric-loader forks (bta-babric's
         // `net.fabricmc:fabric-loader:*-bta.N`) launch via knot — the
         // version doc's `net.minecraft.launchwrapper.Launch`/`VanillaTweaker`
@@ -72,8 +88,14 @@ object ConversionEnvironmentWiring {
                     // for mod metadata in development mode
                     // (`ClasspathModCandidateFinder`). Without this the
                     // mod under development is invisible even when its
-                    // classes/resources are already on -cp.
-                    config.jvmArgs += "-Dfabric.development=true"
+                    // classes/resources are already on -cp. Prod runs
+                    // discover through the staged mods folder instead —
+                    // the flag would activate dev-mode discovery and
+                    // runtime-remap semantics in production
+                    // (fabric-family 3.3 gating parity).
+                    if (!config.prod) {
+                        config.jvmArgs += "-Dfabric.development=true"
+                    }
                 }
         }
 
@@ -322,6 +344,19 @@ object ConversionEnvironmentWiring {
             project.configurations.named(name) { conf ->
                 conf.extendsFrom(loader)
             }
+        }
+        // prod runs bypass `sourceSet.runtimeClasspath` — the env
+        // libraries channel is the one extended onto every launch
+        // classpath (dev, prod, remap analysis), and conversion
+        // products are identity-namespace: the loader jar is a
+        // production artifact exactly as in dev (fabric-family
+        // `provider.minecraftLibraries.extendsFrom(fabric)` parity).
+        // Without this a conversion prod launch has no loader on the
+        // classpath at all — KnotClient/ClientMain CNFE at fork.
+        project.configurations.named(
+            environment.minecraftLibrariesConfigurationName
+        ) { conf ->
+            conf.extendsFrom(loader)
         }
     }
 

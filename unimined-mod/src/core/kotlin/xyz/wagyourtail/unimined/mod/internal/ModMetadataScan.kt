@@ -43,7 +43,11 @@ internal object ModMetadataScan {
     data class MixinConfigClasses(
         val packageName: String,
         /** fully-qualified class names across mixins/client/server. */
-        val classes: List<String>
+        val classes: List<String>,
+        /** `plugin` field — the mixin config's IMixinConfigPlugin class,
+         *  when declared. LaunchWrapper-era forge metadata re-uses it as
+         *  the `FMLCorePlugin` coremod classification. */
+        val plugin: String? = null
     )
 
     /**
@@ -62,7 +66,8 @@ internal object ModMetadataScan {
                     (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content
                 }.orEmpty()
             }
-        MixinConfigClasses(pkg, names.map { "$pkg.$it" })
+        MixinConfigClasses(pkg, names.map { "$pkg.$it" },
+            plugin = root["plugin"]?.jsonPrimitive?.takeIf { it.isString }?.content)
     }.getOrNull()
 
     /**
@@ -153,6 +158,58 @@ internal object ModMetadataScan {
                         ?: emptySet()))
         }.map { it.replace('/', '.') }
             .sorted()
+    }
+
+    /**
+     * Mod-main entrypoint scan for loaders whose entrypoint is a class
+     * extending a loader base class with sidedness expressed as marker
+     * interfaces (foxloader: `Mod` base + `ClientMod`/`ServerMod`
+     * markers). Returns (common, client, server) dot-form class lists:
+     * sided-marker implementors land in their sided list (a marker on
+     * the class or inherited through scanned ancestry), remaining
+     * [superclassInternal] descendants in common. Ancestry resolves
+     * inside the scanned set only — same contract as [gametestClasses].
+     */
+    fun entrypointClasses(
+        classesDirs: Collection<File>,
+        superclassInternal: String,
+        clientIfaceInternal: String? = null,
+        serverIfaceInternal: String? = null
+    ): Triple<List<String>, List<String>, List<String>> {
+        val infos = scanClasses(classesDirs)
+        val memo = HashMap<String, Boolean>()
+        fun extendsBase(internal: String): Boolean = memo.getOrPut(internal) {
+            val info = infos[internal] ?: return@getOrPut false
+            info.superName == superclassInternal ||
+                    (info.superName?.let { extendsBase(it) } == true)
+        }
+        fun implementsIface(internal: String, iface: String): Boolean {
+            var current: String? = internal
+            val seen = HashSet<String>()
+            while (current != null && seen.add(current)) {
+                val info = infos[current] ?: return false
+                if (info.interfaces.contains(iface)) return true
+                current = info.superName
+            }
+            return false
+        }
+        val common = mutableListOf<String>()
+        val client = mutableListOf<String>()
+        val server = mutableListOf<String>()
+        for (internal in infos.keys) {
+            val isClient = clientIfaceInternal != null &&
+                    implementsIface(internal, clientIfaceInternal)
+            val isServer = serverIfaceInternal != null &&
+                    implementsIface(internal, serverIfaceInternal)
+            if (!isClient && !isServer && !extendsBase(internal)) continue
+            val dot = internal.replace('/', '.')
+            when {
+                isClient -> client += dot
+                isServer -> server += dot
+                else -> common += dot
+            }
+        }
+        return Triple(common.sorted(), client.sorted(), server.sorted())
     }
 
     /**

@@ -184,6 +184,40 @@ documents publishes no variant; when a producer ships several
 environments' docs, disambiguate with
 `attribute(unimined.environment, "<env>")` on the dependency.
 
+### Assembly opt-in
+
+The per-env default stands — packaging assemblies (chimera/mergedEra/
+forgix merges) never reach maven unless individually opted in. An
+opted-in assembly publishes as its own module, artifactId defaulting
+to `<project>-<kind>` so it never collides with the env modules:
+
+=== "Kotlin `build.gradle.kts`"
+    ```kotlin
+    uniminedPublish {
+        maven {
+            assembly("chimeraJar") {
+                artifactId = "example-chimera"  // optional override
+            }
+        }
+    }
+    ```
+
+=== "Groovy `build.gradle`"
+    ```groovy
+    uniminedPublish {
+        maven {
+            assembly('chimeraJar') {
+                artifactId = 'example-chimera'  // optional override
+            }
+        }
+    }
+    ```
+
+The assembly is the module's main artifact (no classifier), with no
+dependencies on the POM — it is self-contained by construction. Naming
+an output that no declared packaging assembly provides fails the build
+with the known-output list.
+
 ## ModPublisher
 
 `xyz.wagyourtail.unimined.publish-modpublisher` feeds artifacts and
@@ -222,14 +256,39 @@ for what can't be inferred, and anything you set there wins:
     }
     ```
 
-Conventions supplied automatically: `artifact` (the forgix
-`mergedElements` jar when `adapter-forgix` is applied, else the first
-bound env's production jar — `remap<Env>Jar` when it remaps, else
-`jar`), `additionalFiles` (remaining per-loader prod jars), `loaders`
-(bound envs' loader names), `gameVersions` (env versions), and
-`version` (`project.version`). The merged artifact suppresses the
-per-loader jars; aux envs are excluded; dev artifacts are never
-uploadable.
+Conventions supplied automatically: `artifact` (the first declared
+merge assembly when one exists — a `chimeraJar`/`mergedEraJar` from
+`packaging { }` or the forgix `mergeLoaderJars` output, enumerated
+from the packaging inventory — else the first bound env's production
+jar: `remap<Env>Jar` when it remaps, else `jar`), `additionalFiles`
+(remaining per-loader prod jars), `loaders` (bound envs' loader
+names), `gameVersions` (env versions), and `version`
+(`project.version`). A merge assembly suppresses the per-loader jars;
+aux envs are excluded; dev artifacts are never uploadable.
+
+The assembly-wins default is overridable — force the per-env upload
+selection even when an assembly is declared:
+
+=== "Kotlin `build.gradle.kts`"
+    ```kotlin
+    uniminedPublish {
+        uploads {
+            useAssemblies.set(false)
+        }
+    }
+    ```
+
+=== "Groovy `build.gradle`"
+    ```groovy
+    uniminedPublish {
+        uploads {
+            useAssemblies.set(false)
+        }
+    }
+    ```
+
+Maven publications are unaffected by this selection either way —
+they always ride per-environment components.
 
 ### Manual verification (live upload)
 

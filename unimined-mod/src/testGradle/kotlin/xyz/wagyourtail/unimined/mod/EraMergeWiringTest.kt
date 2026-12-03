@@ -49,6 +49,80 @@ class EraMergeWiringTest {
     }
 
     @Test
+    fun `compression cascade inherits packaging level and refines per assembly`() {
+        val objects = org.gradle.testfixtures.ProjectBuilder.builder().build().objects
+        val packaging = objects.newInstance(CompressionSpec::class.java)
+        val assembly = objects.newInstance(CompressionSpec::class.java)
+        packaging.jsonMinify()
+        packaging.nestedEntries(org.gradle.api.Action<CompressionSpec> {
+            it.deflate("store")
+        })
+        val resolved = assembly.resolveOver(packaging)
+        assertTrue(resolved.jsonMinify, "assembly inherits packaging jsonMinify")
+        assertEquals("deflate", resolved.deflateMethod, "outer defaults to deflate")
+        assertNotNull(resolved.nested, "nested scope carries through the cascade")
+        assertEquals("store", resolved.nested!!.deflateMethod)
+        assertTrue(resolved.nested!!.jsonMinify,
+            "nested scope inherits outer effective values")
+    }
+
+    @Test
+    fun `compression assembly refinement wins over the cascade`() {
+        val objects = org.gradle.testfixtures.ProjectBuilder.builder().build().objects
+        val packaging = objects.newInstance(CompressionSpec::class.java)
+        val assembly = objects.newInstance(CompressionSpec::class.java)
+        packaging.nestedEntries(org.gradle.api.Action<CompressionSpec> {
+            it.deflate("store")
+        })
+        assembly.nestedEntries(org.gradle.api.Action<CompressionSpec> {
+            it.deflate("deflate")
+        })
+        val resolved = assembly.resolveOver(packaging)
+        assertEquals("deflate", resolved.nested!!.deflateMethod,
+            "assembly-nested refinement beats packaging-nested")
+    }
+
+    @Test
+    fun `compression validate deflate vocabulary`() {
+        val objects = org.gradle.testfixtures.ProjectBuilder.builder().build().objects
+        val spec = objects.newInstance(CompressionSpec::class.java)
+        assertThrows(IllegalArgumentException::class.java) {
+            spec.deflate("bogus")
+        }
+    }
+
+    @Test
+    fun `packaging verb registers the chimera assembly task`() {
+        // the packaging layer is the assembly declaration home: invoking
+        // the verb registers the task — existence IS the declaration
+        // signal the prod-run topology routing reads
+        val project = project()
+        environments(project)
+        val packaging = project.extensions.getByType(PackagingExtension::class.java)
+        assertNull(project.tasks.findByName("chimeraJar"),
+            "assembly tasks must not exist before declaration")
+        packaging.chimeraJar(Action {})
+        assertNotNull(project.tasks.findByName("chimeraJar"),
+            "the verb must register its assembly task")
+        assertNull(project.tasks.findByName("mergedEraJar"),
+            "other flavors stay undeclared")
+    }
+
+    @Test
+    fun `packaging and legacy mod verbs share one spec model`() {
+        // writes through either path land in the same EraMergeSpec —
+        // the deprecated mod{} verbs delegate rather than duplicate
+        val project = project()
+        environments(project)
+        val mod = project.extensions.getByType(ModExtension::class.java)
+        val packaging = project.extensions.getByType(PackagingExtension::class.java)
+        packaging.chimeraJar(Action { spec -> spec.eras("forge47") })
+        val plan = EraMergeWiring.select(mod.chimeraJarSpec, mod.eraMergeEnvironments)
+        assertEquals(listOf("forge47"), plan.map { it.name },
+            "packaging-path writes must be visible through the mod-owned spec")
+    }
+
+    @Test
     fun `default selection keeps output-producing versioned non-auxiliary environments`() {
         val project = project()
         environments(project)
@@ -158,5 +232,44 @@ class EraMergeWiringTest {
         (overridden as org.gradle.api.internal.project.ProjectInternal).evaluate()
         val task2 = overridden.tasks.named("chimeraJar", xyz.wagyourtail.unimined.mod.task.MergeEraJarsTask::class.java).get()
         assertEquals("META-INF/custom.jar", task2.nestedPath.get())
+    }
+
+    @Test
+    fun `packaging compression cascades onto the environment channel`() {
+        // the project-wide spec resolves onto environment.compression as a
+        // convention — production jar wiring forwards the channel, so this
+        // binding IS the per-env compression cascade's origin
+        val project = project()
+        environments(project)
+        val packaging = project.extensions.getByType(PackagingExtension::class.java)
+        packaging.compression {
+            it.deflate("insane")
+            it.jsonMinify()
+        }
+        (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+        val minecraft = project.extensions.getByType(MinecraftExtension::class.java)
+        val env = minecraft.environments.getByName("fabric112")
+        val resolved = env.compression.get()
+        assertEquals("insane", resolved.deflateMethod,
+            "packaging-level deflate grade must cascade onto the env channel")
+        assertTrue(resolved.jsonMinify,
+            "packaging-level jsonMinify must cascade onto the env channel")
+    }
+
+    @Test
+    fun `per-env compression refinement wins over the packaging cascade`() {
+        val project = project()
+        environments(project)
+        val packaging = project.extensions.getByType(PackagingExtension::class.java)
+        packaging.compression {
+            it.deflate("insane")
+        }
+        val minecraft = project.extensions.getByType(MinecraftExtension::class.java)
+        val env = minecraft.environments.getByName("fabric112")
+        env.compression.set(xyz.wagyourtail.unimined.api.util.CompressionSnapshot(
+            "store", jsonMinify = false, nested = null))
+        (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+        assertEquals("store", env.compression.get().deflateMethod,
+            "an explicit per-env value must beat the packaging-level convention")
     }
 }

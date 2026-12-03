@@ -338,6 +338,26 @@ abstract class UniminedExtension @Inject constructor(private val project: Projec
     }
 
     /** `unimined.mod { }` → the `unimined-mod` extension. */
+    /** `unimined.packaging { }` — artifact assemblies over environment
+     *  outputs (era-merge models today); the packaging layer's DSL home. */
+    fun packaging(action: Action<xyz.wagyourtail.unimined.mod.PackagingExtension>) {
+        action.execute(project.extensions.getByType(
+            xyz.wagyourtail.unimined.mod.PackagingExtension::class.java))
+    }
+
+    /** Groovy DSL overload; delegates the closure to the packaging extension. */
+    fun packaging(
+        @DelegatesTo(value = xyz.wagyourtail.unimined.mod.PackagingExtension::class,
+            strategy = Closure.DELEGATE_FIRST)
+        action: Closure<*>
+    ) {
+        val extension = project.extensions.getByType(
+            xyz.wagyourtail.unimined.mod.PackagingExtension::class.java)
+        action.delegate = extension
+        action.resolveStrategy = Closure.DELEGATE_FIRST
+        action.callDelegate()
+    }
+
     fun mod(action: Action<ModExtension>) {
         action.execute(project.extensions.getByType(ModExtension::class.java))
     }
