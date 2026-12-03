@@ -1845,18 +1845,35 @@ resource roots (<code>*.accesswidener</code>, <code>*.classtweaker</code>/<code>
 <code>accesstransformer.cfg</code>/<code>*_at.cfg</code>) is picked up automatically.
 Roots under the build directory are skipped: they hold task outputs,
 this environment's generated metadata included.</p>
-<p>All declared access files — <code>accessWideners</code>/<code>accessTransformers</code>
-collections, <code>access { }</code> rules, <code>accessFile(...)</code> overrides, and
-the auto-discovered resource files — convert into
-the loader's consumed format and merge into one canonical file at
-the loader's conventional path (<code>{modid}.accesswidener</code>,
+<p><strong>Pass-through</strong>: when the project's <em>only</em> access input is a file
+already in the loader's own consumed format (a <code>.classtweaker</code> on a
+CT-capable fabric loader, an <code>.accesswidener</code> on fabric-family, an AT
+on forge), nothing is merged or rewritten — the file ships untouched
+at its own resource path and the metadata declares <em>that</em> path. This
+matters beyond tidiness: dependent mods read the declared file for
+<code>transitive-*</code> classtweaker directives, which a regenerated
+AW-shape canonical cannot express.</p>
+<p>Anything genuinely needing work — multiple input files, inline
+<code>access { }</code> rules mixed with files, or a foreign-format input —
+converts into the loader's consumed format and merges into one
+canonical file at the loader's conventional path (<code>{modid}.accesswidener</code>,
 <code>META-INF/accesstransformer.cfg</code>), which the metadata then declares
-(<code>accessWidener</code> field, <code>FMLAT</code> manifest attribute). <code>classTweaker</code>
+(<code>accessWidener</code> field, <code>FMLAT</code> manifest attribute). Consumed source
+files are excluded from the jar so only the canonical copy ships.
+<code>classTweaker</code>
 documents merge their AW-compatible directives and keep CT-only
 directives (<code>inject-interface</code>, <code>extend-enum</code>) when the loader
 version can parse them — fabric ≥ <code>0.18.0</code> reads CT content through
 the <code>accessWidener</code> file — otherwise those directives drop with a
 warning.</p>
+<p>The declaration is machinery-owned even for hand-written metadata:
+a project carrying its own <code>fabric.mod.json</code> never writes an
+<code>accessWidener</code> field by hand — the task reads the mod id back out
+of the hand-written descriptor (which also feeds <code>{modid}</code>
+expansion) and merges the reference in. The namespace header on a
+converted file tracks the env's runtime namespace; on unobfuscated
+versions (no separate production mappings exist) the source file's
+own namespace label passes through unchanged.</p>
 <p>The emitted format is always the env loader's consumed one —
 conversion is bidirectional, so a modern AT input on an FG1-era env
 re-emits as legacy <code>*_at.cfg</code> rows, a legacy file on modern forge

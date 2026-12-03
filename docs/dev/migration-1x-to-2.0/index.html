@@ -1460,6 +1460,100 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#porting-in-practice-notes-from-real-ports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Porting in practice — notes from real ports
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Porting in practice — notes from real ports">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#unobfuscated-versions-no-remap-tasks-at-all" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unobfuscated versions: no remap tasks at all
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modern-multiloader-structure-units-and-member-envs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Modern multiloader structure: units and member envs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#loader-less-main-envs-need-their-compile-surface-declared" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loader-less main envs need their compile surface declared
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#manual-access-file-conversion-is-gone-and-so-is-the-canonical-copy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manual access-file conversion is gone — and so is the canonical copy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fabric-api-module-coordinates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fabric-api module coordinates
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hand-written-metadata-stays-authoritative-machinery-fills-gaps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hand-written metadata stays authoritative, machinery fills gaps
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#universalhand-assembled-jars-era-merge-packaging" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Universal/hand-assembled jars → era-merge packaging
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#removed-extension-points-spi-breaking-changes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1768,6 +1862,100 @@
       
     </span>
   </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#porting-in-practice-notes-from-real-ports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Porting in practice — notes from real ports
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Porting in practice — notes from real ports">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#unobfuscated-versions-no-remap-tasks-at-all" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unobfuscated versions: no remap tasks at all
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modern-multiloader-structure-units-and-member-envs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Modern multiloader structure: units and member envs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#loader-less-main-envs-need-their-compile-surface-declared" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loader-less main envs need their compile surface declared
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#manual-access-file-conversion-is-gone-and-so-is-the-canonical-copy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manual access-file conversion is gone — and so is the canonical copy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fabric-api-module-coordinates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fabric-api module coordinates
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hand-written-metadata-stays-authoritative-machinery-fills-gaps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hand-written metadata stays authoritative, machinery fills gaps
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#universalhand-assembled-jars-era-merge-packaging" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Universal/hand-assembled jars → era-merge packaging
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2333,6 +2521,83 @@ fills unmapped overrides from the real class hierarchy; see
 </table>
 <p>The <code>external</code> engine wraps any Fernflower-CLI-compatible artifact;
 <code>vineflower</code> remains the default builtin.</p>
+<h2 id="porting-in-practice-notes-from-real-ports">Porting in practice — notes from real ports<a class="headerlink" href="#porting-in-practice-notes-from-real-ports" title="Permanent link">&para;</a></h2>
+<p>Two production mods were ported end-to-end during 2.0 development
+and their outputs diffed against the 1.x-built artifacts: one
+spanning 18 loaders from alpha-era to modern (the extreme end),
+one fabric+neoforge on unobfuscated modern MC (the ordinary end).
+Both reached artifact parity. The friction points
+below are the ones that actually bit — read them before porting a
+real project.</p>
+<h3 id="unobfuscated-versions-no-remap-tasks-at-all">Unobfuscated versions: no remap tasks at all<a class="headerlink" href="#unobfuscated-versions-no-remap-tasks-at-all" title="Permanent link">&para;</a></h3>
+<p>On versions Mojang ships unobfuscated, there is no production
+namespace distinct from the dev one — so the <code>remap&lt;Loader&gt;Jar</code>
+task family <strong>does not exist</strong>. <code>fabricJar</code>/<code>neoforgeJar</code> <em>are</em> the
+production artifacts. Build logic that wires the jar into shadowing,
+publishing, or downstream tasks must not hard-code
+<code>tasks.named("remapFabricJar")</code>; look the task up dynamically or
+depend on the env jar task directly. (1.x registered pass-through
+remap tasks here — 2.0 deliberately collapses the no-op.)</p>
+<h3 id="modern-multiloader-structure-units-and-member-envs">Modern multiloader structure: units and member envs<a class="headerlink" href="#modern-multiloader-structure-units-and-member-envs" title="Permanent link">&para;</a></h3>
+<p>The 1.x pattern of one unimined env per source set
+(<code>fabric { sourceSet(...) }</code> / <code>neoforge { sourceSet(...) }</code> with
+<code>main</code> as a shared compile env) becomes a <strong>unit</strong>: <code>common("main")</code>
+carries the shared code, and <code>fabric</code>/<code>neoforge</code> are member envs
+holding loader-specific code. Scoped <code>dependencies { }</code> blocks on
+each env carry <code>modImplementation</code>/<code>modCompileOnly</code> — the env the
+dependency belongs to is structural now, not implied by source-set
+wiring. See <a href="../guide/multi-project/">Multiple Source Sets &amp; Projects</a>.</p>
+<h3 id="loader-less-main-envs-need-their-compile-surface-declared">Loader-less main envs need their compile surface declared<a class="headerlink" href="#loader-less-main-envs-need-their-compile-surface-declared" title="Permanent link">&para;</a></h3>
+<p>1.x required every env to declare a loader, so <code>main</code> typically
+declared fabric and silently inherited loader-bundled libraries —
+mixin classes, in particular — onto its compile classpath. In 2.0 a
+loader-less common env is normal, and anything the common code
+compiles against must be declared explicitly
+(<code>compileOnly</code> on the mixin artifact, architectury-style). Symptom
+if you forget: <code>package org.spongepowered.asm.mixin does not exist</code>
+in the common source set.</p>
+<h3 id="manual-access-file-conversion-is-gone-and-so-is-the-canonical-copy">Manual access-file conversion is gone — and so is the canonical copy<a class="headerlink" href="#manual-access-file-conversion-is-gone-and-so-is-the-canonical-copy" title="Permanent link">&para;</a></h3>
+<p>1.x modern-forge setups often hand-maintained an
+<code>accesstransformer.cfg</code> next to the fabric <code>.accesswidener</code>/
+<code>.classtweaker</code>, or ran <code>AccessConvert.aw2at</code> in the build. 2.0
+converts automatically at <code>processResources</code> time — delete the
+hand-maintained twin and the conversion task wiring. Note the
+pass-through rule (<a href="../guide/metadata/#access-files">Access files</a>):
+a single loader-native file ships <em>unchanged</em> and the metadata
+declares the project's own path — dependents scanning your
+<code>transitive-*</code> classtweaker rules see exactly the file you wrote.</p>
+<h3 id="fabric-api-module-coordinates">fabric-api module coordinates<a class="headerlink" href="#fabric-api-module-coordinates" title="Permanent link">&para;</a></h3>
+<p>Fabric versions each fabric-api module independently of the umbrella
+(<code>fabric-api:0.168.1+26.4</code> bundles e.g. <code>fabric-screen-api-v1:6.0.7+…</code>
+— the version schemes share nothing). 1.x's <code>fabricApi</code> project
+extension — which resolved the real module version out of the
+umbrella POM — is renamed in 2.0, since it was never fabric-only:
+<code>unimined.loaderApi(name, version)</code> resolves the umbrella artifact
+set and <code>unimined.loaderApiModule(name, module, version)</code> one module,
+for <code>fabric</code>/<code>quilt</code>/<code>qsl</code>/<code>legacyfabric</code>/<code>stationapi</code>/<code>osl</code> alike,
+and using one also records the api modid into <code>mod { depends }</code>
+(<a href="../guide/dependencies/#loader-apis">Loader apis</a>). Mind the argument
+order when porting: the loader/api name comes first. Beware copying
+1.x build logic verbatim here: a module coordinate at the <em>umbrella</em>
+version never resolves — in 1.x projects it typically sat in
+runtime-only configurations where <code>assemble</code> never noticed.</p>
+<h3 id="hand-written-metadata-stays-authoritative-machinery-fills-gaps">Hand-written metadata stays authoritative, machinery fills gaps<a class="headerlink" href="#hand-written-metadata-stays-authoritative-machinery-fills-gaps" title="Permanent link">&para;</a></h3>
+<p>Projects shipping hand-written <code>fabric.mod.json</code>/<code>mods.toml</code> keep
+working — generated metadata merges rather than replaces. What the
+machinery owns even in that setup: nested-jar linkage (<code>jars[]</code>),
+scan-derived entrypoint/mixin attributes, and the access-file
+declaration. The scans are on by default and fire even for
+hand-written-metadata projects (they feed the manifest either way);
+each family has its own opt-out — <code>discoverEntrypoints</code>,
+<code>discoverMixinConfigs</code> — if one misfires on your shape.</p>
+<h3 id="universalhand-assembled-jars-era-merge-packaging">Universal/hand-assembled jars → era-merge packaging<a class="headerlink" href="#universalhand-assembled-jars-era-merge-packaging" title="Permanent link">&para;</a></h3>
+<p>If your 1.x build hand-assembles a universal jar (nested JiJ blobs,
+hand-written inner descriptors), the 2.0 chimera machinery replaces
+it wholesale: eras partition by proven merge compatibility, isolated
+eras ride nested with machinery-generated descriptors and linkage.
+Expect a <em>different but correct</em> topology, not a byte match. Era
+jars also shrink substantially from the compression cascade with
+identical uncompressed content.</p>
 <h2 id="removed-extension-points-spi-breaking-changes">Removed extension points (SPI breaking changes)<a class="headerlink" href="#removed-extension-points-spi-breaking-changes" title="Permanent link">&para;</a></h2>
 <p>1.x exposed implementation callbacks that 2.0 replaces with the
 step-spec pipeline. There is no direct port — write a <code>*StepSpec</code> or
