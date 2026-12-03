@@ -400,19 +400,31 @@ abstract class ForgeLikeMinecraftTransformer(
         groups.map { entry -> entry.value.flatMap { listOf(it.second.output.resourcesDir) + it.second.output.classesDirs }.joinToString(File.pathSeparator) { "${entry.key.toPath().replace(":", "_")}%%${it!!.absolutePath}" } }.joinToString(File.pathSeparator)
     }
 
+    /**
+     * Whether `--mixin` program args are emitted into run configs for [mixinConfig].
+     * NeoForge >= 1.21.9 nothing consumes that option — mixin configs load only from
+     * `[[mixins]]` in neoforge.mods.toml — and the dedicated server's strict option
+     * parser dies on it (upstream #230).
+     */
+    protected open fun useMixinProgramArgs(): Boolean = true
+
     override fun applyClientRunTransform(config: RunConfig) {
-        project.logger.info("[Unimined/ForgeTransformer] Adding mixin config $mixinConfig to client run config")
         forgeTransformer.applyClientRunTransform(config)
-        for (mixin in mixinConfig) {
-            config.args("--mixin", mixin)
+        if (useMixinProgramArgs()) {
+            project.logger.info("[Unimined/ForgeTransformer] Adding mixin config $mixinConfig to client run config")
+            for (mixin in mixinConfig) {
+                config.args("--mixin", mixin)
+            }
         }
     }
 
     override fun applyServerRunTransform(config: RunConfig) {
-        project.logger.info("[Unimined/ForgeTransformer] Adding mixin config $mixinConfig to server run config")
         forgeTransformer.applyServerRunTransform(config)
-        for (mixin in mixinConfig) {
-            config.args("--mixin", mixin)
+        if (useMixinProgramArgs()) {
+            project.logger.info("[Unimined/ForgeTransformer] Adding mixin config $mixinConfig to server run config")
+            for (mixin in mixinConfig) {
+                config.args("--mixin", mixin)
+            }
         }
     }
 

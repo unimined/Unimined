@@ -36,6 +36,13 @@ open class NeoForgedMinecraftTransformer(project: Project, provider: MinecraftPr
         project.unimined.neoForgedMaven()
     }
 
+    override fun useMixinProgramArgs(): Boolean {
+        // since NeoForge 1.21.9 mixin configs load only from [[mixins]] in
+        // neoforge.mods.toml; FML rejects the unknown --mixin option on the
+        // dedicated server (upstream #230)
+        return provider.minecraftData.mcVersionCompare(provider.version, "1.21.9") < 0
+    }
+
     override fun loader(dep: Any, action: Dependency.() -> Unit) {
         forge.dependencies.add(if ((dep is String && !dep.contains(":")) || dep is Int) {
             if (provider.version == "1.20.1") {
