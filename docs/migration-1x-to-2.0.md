@@ -360,6 +360,99 @@ fills unmapped overrides from the real class hierarchy; see
 The `external` engine wraps any Fernflower-CLI-compatible artifact;
 `vineflower` remains the default builtin.
 
+## Porting in practice — notes from real ports
+
+Two production mods were ported end-to-end during 2.0 development
+and their outputs diffed against the 1.x-built artifacts: one
+spanning 18 loaders from alpha-era to modern (the extreme end),
+one fabric+neoforge on unobfuscated modern MC (the ordinary end).
+Both reached artifact parity. The friction points
+below are the ones that actually bit — read them before porting a
+real project.
+
+### Unobfuscated versions: no remap tasks at all
+
+On versions Mojang ships unobfuscated, there is no production
+namespace distinct from the dev one — so the `remap<Loader>Jar`
+task family **does not exist**. `fabricJar`/`neoforgeJar` *are* the
+production artifacts. Build logic that wires the jar into shadowing,
+publishing, or downstream tasks must not hard-code
+`tasks.named("remapFabricJar")`; look the task up dynamically or
+depend on the env jar task directly. (1.x registered pass-through
+remap tasks here — 2.0 deliberately collapses the no-op.)
+
+### Modern multiloader structure: units and member envs
+
+The 1.x pattern of one unimined env per source set
+(`fabric { sourceSet(...) }` / `neoforge { sourceSet(...) }` with
+`main` as a shared compile env) becomes a **unit**: `common("main")`
+carries the shared code, and `fabric`/`neoforge` are member envs
+holding loader-specific code. Scoped `dependencies { }` blocks on
+each env carry `modImplementation`/`modCompileOnly` — the env the
+dependency belongs to is structural now, not implied by source-set
+wiring. See [Multiple Source Sets & Projects](guide/multi-project.md).
+
+### Loader-less main envs need their compile surface declared
+
+1.x required every env to declare a loader, so `main` typically
+declared fabric and silently inherited loader-bundled libraries —
+mixin classes, in particular — onto its compile classpath. In 2.0 a
+loader-less common env is normal, and anything the common code
+compiles against must be declared explicitly
+(`compileOnly` on the mixin artifact, architectury-style). Symptom
+if you forget: `package org.spongepowered.asm.mixin does not exist`
+in the common source set.
+
+### Manual access-file conversion is gone — and so is the canonical copy
+
+1.x modern-forge setups often hand-maintained an
+`accesstransformer.cfg` next to the fabric `.accesswidener`/
+`.classtweaker`, or ran `AccessConvert.aw2at` in the build. 2.0
+converts automatically at `processResources` time — delete the
+hand-maintained twin and the conversion task wiring. Note the
+pass-through rule ([Access files](guide/metadata.md#access-files)):
+a single loader-native file ships *unchanged* and the metadata
+declares the project's own path — dependents scanning your
+`transitive-*` classtweaker rules see exactly the file you wrote.
+
+### fabric-api module coordinates
+
+Fabric versions each fabric-api module independently of the umbrella
+(`fabric-api:0.168.1+26.4` bundles e.g. `fabric-screen-api-v1:6.0.7+…`
+— the version schemes share nothing). 1.x's `fabricApi` project
+extension — which resolved the real module version out of the
+umbrella POM — is renamed in 2.0, since it was never fabric-only:
+`unimined.loaderApi(name, version)` resolves the umbrella artifact
+set and `unimined.loaderApiModule(name, module, version)` one module,
+for `fabric`/`quilt`/`qsl`/`legacyfabric`/`stationapi`/`osl` alike,
+and using one also records the api modid into `mod { depends }`
+([Loader apis](guide/dependencies.md#loader-apis)). Mind the argument
+order when porting: the loader/api name comes first. Beware copying
+1.x build logic verbatim here: a module coordinate at the *umbrella*
+version never resolves — in 1.x projects it typically sat in
+runtime-only configurations where `assemble` never noticed.
+
+### Hand-written metadata stays authoritative, machinery fills gaps
+
+Projects shipping hand-written `fabric.mod.json`/`mods.toml` keep
+working — generated metadata merges rather than replaces. What the
+machinery owns even in that setup: nested-jar linkage (`jars[]`),
+scan-derived entrypoint/mixin attributes, and the access-file
+declaration. The scans are on by default and fire even for
+hand-written-metadata projects (they feed the manifest either way);
+each family has its own opt-out — `discoverEntrypoints`,
+`discoverMixinConfigs` — if one misfires on your shape.
+
+### Universal/hand-assembled jars → era-merge packaging
+
+If your 1.x build hand-assembles a universal jar (nested JiJ blobs,
+hand-written inner descriptors), the 2.0 chimera machinery replaces
+it wholesale: eras partition by proven merge compatibility, isolated
+eras ride nested with machinery-generated descriptors and linkage.
+Expect a *different but correct* topology, not a byte match. Era
+jars also shrink substantially from the compression cascade with
+identical uncompressed content.
+
 ## Removed extension points (SPI breaking changes)
 
 1.x exposed implementation callbacks that 2.0 replaces with the

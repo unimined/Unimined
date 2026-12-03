@@ -134,18 +134,37 @@ resource roots (`*.accesswidener`, `*.classtweaker`/`.ct`,
 Roots under the build directory are skipped: they hold task outputs,
 this environment's generated metadata included.
 
-All declared access files — `accessWideners`/`accessTransformers`
-collections, `access { }` rules, `accessFile(...)` overrides, and
-the auto-discovered resource files — convert into
-the loader's consumed format and merge into one canonical file at
-the loader's conventional path (`{modid}.accesswidener`,
+**Pass-through**: when the project's *only* access input is a file
+already in the loader's own consumed format (a `.classtweaker` on a
+CT-capable fabric loader, an `.accesswidener` on fabric-family, an AT
+on forge), nothing is merged or rewritten — the file ships untouched
+at its own resource path and the metadata declares *that* path. This
+matters beyond tidiness: dependent mods read the declared file for
+`transitive-*` classtweaker directives, which a regenerated
+AW-shape canonical cannot express.
+
+Anything genuinely needing work — multiple input files, inline
+`access { }` rules mixed with files, or a foreign-format input —
+converts into the loader's consumed format and merges into one
+canonical file at the loader's conventional path (`{modid}.accesswidener`,
 `META-INF/accesstransformer.cfg`), which the metadata then declares
-(`accessWidener` field, `FMLAT` manifest attribute). `classTweaker`
+(`accessWidener` field, `FMLAT` manifest attribute). Consumed source
+files are excluded from the jar so only the canonical copy ships.
+`classTweaker`
 documents merge their AW-compatible directives and keep CT-only
 directives (`inject-interface`, `extend-enum`) when the loader
 version can parse them — fabric ≥ `0.18.0` reads CT content through
 the `accessWidener` file — otherwise those directives drop with a
 warning.
+
+The declaration is machinery-owned even for hand-written metadata:
+a project carrying its own `fabric.mod.json` never writes an
+`accessWidener` field by hand — the task reads the mod id back out
+of the hand-written descriptor (which also feeds `{modid}`
+expansion) and merges the reference in. The namespace header on a
+converted file tracks the env's runtime namespace; on unobfuscated
+versions (no separate production mappings exist) the source file's
+own namespace label passes through unchanged.
 
 The emitted format is always the env loader's consumed one —
 conversion is bidirectional, so a modern AT input on an FG1-era env

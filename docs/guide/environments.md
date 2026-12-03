@@ -564,7 +564,7 @@ declares the unit's mod groups once instead of per member env:
 unimined {
     common(sourceSet = "main") {
         mods {
-            maybeCreate("omnilook").sourceSet("main")
+            maybeCreate("examplemod").sourceSet("main")
         }
         minecraft("fabric") { version("1.21.1"); fabric("...") }
     }
