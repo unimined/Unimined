@@ -299,6 +299,8 @@
       
         
       
+        
+      
     
     
     
@@ -387,6 +389,34 @@
     
   
     First Project
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/concepts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concepts
   
 
     
@@ -1650,9 +1680,11 @@
 
 <h1 id="auth">Auth<a class="headerlink" href="#auth" title="Permanent link">&para;</a></h1>
 <p>Run configurations carry a typed <code>auth { }</code> spec — each run decides
-how its session is produced. 2.0 has no project-global <code>runs.auth</code>:
-per-run, provider-backed, and nothing token-shaped ever lands on the
-configuration model or in the config cache.</p>
+how its session is produced. Unlike 1.x there is no shared global
+<em>session</em>: auth is per-run and provider-backed, so nothing
+token-shaped ever lands on the configuration model or in the config
+cache. You can still declare a shared <em>default spec</em> once —
+<code>runs { auth { } }</code> below — but it only seeds each run's own spec.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Kotlin <code>build.gradle.kts</code></label><label for="__tabbed_1_2">Groovy <code>build.gradle</code></label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">

@@ -299,6 +299,8 @@
       
         
       
+        
+      
     
     
     
@@ -387,6 +389,34 @@
     
   
     First Project
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/concepts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concepts
   
 
     
@@ -1327,17 +1357,6 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#whats-new-in-20" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        What's new in 2.0
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#environment-configuration" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1550,6 +1569,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#whats-new-in-20-the-feature-tour" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What's new in 2.0 — the feature tour
+      
+    </span>
+  </a>
   
 </li>
       
@@ -1733,17 +1763,6 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#whats-new-in-20" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        What's new in 2.0
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#environment-configuration" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1960,6 +1979,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#whats-new-in-20-the-feature-tour" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What's new in 2.0 — the feature tour
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#removed-extension-points-spi-breaking-changes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1994,122 +2024,12 @@
 <p>Unimined 2.0 splits the monolithic <code>unimined { }</code> extension into
 per-domain plugins with their own extensions. Groovy scripts that
 call removed 1.x verbs now get a migration note naming the new
-form; Kotlin DSL scripts fail at compile time — this table maps
-old calls to their 2.0 equivalents.</p>
-<h2 id="whats-new-in-20">What's new in 2.0<a class="headerlink" href="#whats-new-in-20" title="Permanent link">&para;</a></h2>
-<p>Not just moves — the rewrite lands a wave of loader-parity
-features you'll hit while porting (each links to its guide page):</p>
-<p><strong>Environments &amp; products</strong></p>
-<ul>
-<li><strong>Compile-time client split</strong> — <code>splitEnvironmentSourceSets()</code>
-  turns <code>main</code> into a common (client∩server) compile env and binds
-  an aux <code>client</code> env; client runs redirect automatically
-  (<a href="../guide/environments/#split-environment-source-sets">Environments</a>).</li>
-<li><strong>Merged multi-loader envs</strong> — repeat <code>loader(name, version)</code> in
-  one env: the first is the primary (prod/remap/runs), the rest are
-  compile-classpath secondaries — the 1.x <code>merged { }</code> analog
-  (<a href="../guide/multi-project/#merged-several-loaders-on-one-environment">Multi-project</a>).</li>
-<li><strong>Declared-source dists</strong> — <code>legacydist { file/maven/url/producer }</code>
-  for jars with no manifest provider; <code>bta</code>/<code>reindev</code>/<code>nsss</code>/<code>custom</code>
-  dist presets on <code>unimined { }</code> or any env
-  (<a href="../guide/products/#declared-source-dists-legacydist">Products</a>).</li>
-<li><strong>Dev bundles</strong> — <code>devbundle { file(...) }</code> consumes paperweight
-  zips; <code>devBundleExport { }</code> + <code>export&lt;Env&gt;DevBundle</code> <em>produces</em>
-  a self-contained bundle of the env's prod artifact
-  (<a href="../guide/products/#exporting-a-dev-bundle">Products</a>).</li>
-</ul>
-<p><strong>Aux envs &amp; mod groups</strong></p>
-<ul>
-<li><strong><code>datagen()</code> / <code>gametest()</code></strong> — auxiliary source-set envs that
-  inherit the parent's sections; datagen materializes a <code>run&lt;Data&gt;</code>
-  config, gametest wires the loader's JUnit artifact + <code>test</code> task
-  (<a href="../guide/datagen/">Datagen</a>, <a href="../guide/gametest/">Gametests</a>).</li>
-<li><strong><code>mods { }</code> classpath groups</strong> — name which source-set outputs
-  make up each mod on a dev launch; serializes onto
-  <code>fabric.classPathGroups</code> / <code>MOD_CLASSES</code>, subset via
-  <code>run.loadedMods</code> (<a href="../guide/environments/#mod-classpath-groups">Environments</a>).</li>
-</ul>
-<p><strong>Runs</strong></p>
-<ul>
-<li><strong><code>runProdClient</code>/<code>runProdServer</code></strong> — launch the prod-namespace
-  artifact + remapped jar (1.x <code>runObf*</code> parity)
-  (<a href="../guide/run-configs/">Run configs</a>).</li>
-<li><strong>Launch scripts</strong> — <code>genLaunchScript&lt;Name&gt;</code>/<code>genLaunchScripts</code>
-  write runnable <code>run&lt;Name&gt;.sh</code>/<code>.cmd</code> into the run dir
-  (<a href="../guide/run-configs/#launch-scripts">Run configs</a>).</li>
-<li><strong><code>uniminedRuns</code> report</strong> — one line per declared run (task,
-  env, side, type, main class)
-  (<a href="../guide/run-configs/#listing-runs">Run configs</a>); plus
-  <code>-Punimined.run.dryRun=true</code> to print an assembled launch without
-  exec'ing.</li>
-<li><strong>Run surface fill-out</strong> — <code>systemProperties</code>, <code>logLevel</code>/
-  <code>loggingConfigFile</code>, <code>additionalRuntimeClasspath</code> + the
-  <code>run&lt;Name&gt;Dependencies</code> bucket, <code>type</code> (bind a run to a loader's
-  <code>data</code>/<code>junit</code>/<code>gameTestServer</code> launch shape), <code>unitTest</code> +
-  <code>test&lt;Name&gt;</code> JUnit twins, <code>from()</code> run inheritance, <code>ideName</code>/
-  <code>ideFolderName</code>/<code>ideConfigGenerated</code>, <code>singleInstance</code> (IDEA
-  singleton configs) (<a href="../guide/run-configs/#runconfig-fields">Run configs</a>).</li>
-</ul>
-<p><strong>Mappings, remap &amp; access</strong></p>
-<ul>
-<li><strong>UML-backed mapping pipeline</strong> — one <code>mappings { }</code> chain per
-  env; channels span <code>yarn</code>/<code>yarnv1</code>, <code>quilt</code>, <code>mcp</code>, <code>retroMCP</code>,
-  <code>searge</code>, <code>mojmap</code>, <code>feather</code>/<code>calamus</code>/<code>legacyIntermediary</code>/
-  <code>babricIntermediary</code>, <code>legacyYarn</code>/<code>barn</code>/<code>biny</code>/<code>nostalgia</code>,
-  <code>unknownThingy</code>, and Ornithe enrichers
-  (<code>nests</code>/<code>sparrow</code>/<code>raven</code>, auto-contributed on Ornithe envs),
-  <code>parchment</code>, <code>spigot</code>, <code>forgeBuiltinMCP</code>, inline <code>stubs</code>, and the
-  <code>builtin(name)</code> escape hatch (<a href="../guide/mappings/">Mappings</a>).</li>
-<li><strong><code>hierarchyNameFill</code></strong> — tri-state bytecode hierarchy fill that
-  propagates mapped member names to unmapped overrides (auto-on
-  with Ornithe enrichers); <code>customIntermediaries</code> suppresses
-  loader-contributed intermediary hops — both live on <code>mappings { }</code>
-  as <code>Property&lt;Boolean&gt;</code>s: <code>.set(true)</code> in Kotlin, <code>= true</code> still
-  works in Groovy
-  (<a href="../guide/mappings/#bytecode-hierarchy-fill">Mappings</a>).</li>
-<li><strong><code>remap { }</code> step pipeline</strong> — typed step specs per surface
-  (<code>remap</code>, <code>remapAccess</code>, <code>modArtifacts</code>, plus engine verbs
-  <code>unpick</code>/<code>nester</code>/<code>raven</code>/<code>sparrow</code>/<code>condor</code>/<code>preen</code>, <code>jst</code>,
-  <code>sourceRemap</code>, <code>applyClassTweaker</code>, <code>downgrade</code>,
-  <code>expectPlatform</code>); <code>remappedViews</code> remaps arbitrary dependency
-  buckets (<a href="../guide/remap-pipeline/">Remap pipeline</a>).</li>
-<li><strong>Unified <code>access { }</code> DSL</strong> — semantic AW/AT/CT declarations
-  (<code>accessible</code>/<code>extendable</code>/<code>mutable</code> + <code>transitive-*</code> twins,
-  <code>injectInterface</code>, <code>extendEnum</code>, <code>at</code>, file <code>from(...)</code>,
-  <code>fileName</code>/<code>format</code>/<code>validate</code>) emitted in the loader's consumed
-  format; <code>validate&lt;Env&gt;Access</code> checks declared targets without a
-  remap (<a href="../guide/environments/#access-declarations">Environments</a>).</li>
-</ul>
-<p><strong>Packaging &amp; tooling</strong></p>
-<ul>
-<li><strong><code>mod { }</code> metadata</strong> — era-correct emitters per loader
-  (<code>fabric.mod.json</code>, <code>quilt.mod.json</code>, <code>mods.toml</code>, <code>mcmod.info</code>,
-  manifest attrs); <code>include</code> nested jars in <code>fabric</code> or <code>jarjar</code>
-  layout with <code>fmlModType</code> marking and deterministic recompress
-  (<a href="../guide/metadata/">Mod Metadata</a>,
-  <a href="../guide/dependencies/#jar-in-jar-include">Dependencies</a>).</li>
-<li><strong><code>uniminedTools { }</code></strong> — override the build-time tool
-  coordinates (JST, unprotect, mcpcleanup, DiffPatch, jvmdg,
-  classpath-plugin-loader, stitch)
-  (<a href="../guide/dependencies/#tool-coordinates">Dependencies</a>).</li>
-<li><strong>Repo management</strong> — loader mavens auto-register per env;
-  <code>uniminedRepos.&lt;name&gt;.ensure()</code> adds a known repo by name, and a
-  post-DSL diagnostic warns on missing/misordered repos
-  (<a href="../guide/dependencies/#repositories">Dependencies</a>).</li>
-<li><strong>Sources &amp; IDE</strong> — <code>gen&lt;Env&gt;Sources</code>/<code>gen&lt;Env&gt;ModSources</code>
-  (external engines via <code>source { generator(dep) }</code>), opt-in
-  <code>cleanup&lt;Env&gt;Sources</code> decompile-cleanup fixups,
-  <code>genIdeRuns</code>/<code>gen&lt;Env&gt;IdeaRuns</code>/<code>gen&lt;Env&gt;EclipseRuns</code> with stable
-  argfile indirection, and <code>pruneUniminedCache</code> for the shared
-  cache (<a href="../guide/sources/">Sources</a>,
-  <a href="../guide/run-configs/#cache-maintenance">Run configs</a>).</li>
-<li><strong><code>enabled</code> convention</strong> — toggles are <code>Property&lt;Boolean&gt;</code>s with
-  an env &gt; inherited &gt; global &gt; default precedence;
-  <code>runs { enabled.set(false) }</code> disables every run task, per-run
-  <code>enabled</code> gates one — new opt-outs follow this pattern (the
-  legacy <code>disableLvtPatch()</code>/<code>disablePreen()</code>/<code>disableNests()</code>
-  verbs stay for compat).</li>
-</ul>
+form; Kotlin DSL scripts fail at compile time — the tables below map
+old calls to their 2.0 equivalents. Read
+<a href="#porting-in-practice-notes-from-real-ports">Porting in practice</a>
+for the surprises that actually bite, and the
+<a href="#whats-new-in-20-the-feature-tour">feature tour</a> at the end for
+what the rewrite adds beyond parity.</p>
 <h2 id="environment-configuration">Environment configuration<a class="headerlink" href="#environment-configuration" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2598,6 +2518,120 @@ eras ride nested with machinery-generated descriptors and linkage.
 Expect a <em>different but correct</em> topology, not a byte match. Era
 jars also shrink substantially from the compression cascade with
 identical uncompressed content.</p>
+<h2 id="whats-new-in-20-the-feature-tour">What's new in 2.0 — the feature tour<a class="headerlink" href="#whats-new-in-20-the-feature-tour" title="Permanent link">&para;</a></h2>
+<p>Not just moves — the rewrite lands a wave of loader-parity
+features you'll hit while porting (each links to its guide page):</p>
+<p><strong>Environments &amp; products</strong></p>
+<ul>
+<li><strong>Compile-time client split</strong> — <code>splitEnvironmentSourceSets()</code>
+  turns <code>main</code> into a common (client∩server) compile env and binds
+  an aux <code>client</code> env; client runs redirect automatically
+  (<a href="../guide/environments/#split-environment-source-sets">Environments</a>).</li>
+<li><strong>Merged multi-loader envs</strong> — repeat <code>loader(name, version)</code> in
+  one env: the first is the primary (prod/remap/runs), the rest are
+  compile-classpath secondaries — the 1.x <code>merged { }</code> analog
+  (<a href="../guide/multi-project/#merged-several-loaders-on-one-environment">Multi-project</a>).</li>
+<li><strong>Declared-source dists</strong> — <code>legacydist { file/maven/url/producer }</code>
+  for jars with no manifest provider; <code>bta</code>/<code>reindev</code>/<code>nsss</code>/<code>custom</code>
+  dist presets on <code>unimined { }</code> or any env
+  (<a href="../guide/products/#declared-source-dists-legacydist">Products</a>).</li>
+<li><strong>Dev bundles</strong> — <code>devbundle { file(...) }</code> consumes paperweight
+  zips; <code>devBundleExport { }</code> + <code>export&lt;Env&gt;DevBundle</code> <em>produces</em>
+  a self-contained bundle of the env's prod artifact
+  (<a href="../guide/products/#exporting-a-dev-bundle">Products</a>).</li>
+</ul>
+<p><strong>Aux envs &amp; mod groups</strong></p>
+<ul>
+<li><strong><code>datagen()</code> / <code>gametest()</code></strong> — auxiliary source-set envs that
+  inherit the parent's sections; datagen materializes a <code>run&lt;Data&gt;</code>
+  config, gametest wires the loader's JUnit artifact + <code>test</code> task
+  (<a href="../guide/datagen/">Datagen</a>, <a href="../guide/gametest/">Gametests</a>).</li>
+<li><strong><code>mods { }</code> classpath groups</strong> — name which source-set outputs
+  make up each mod on a dev launch; serializes onto
+  <code>fabric.classPathGroups</code> / <code>MOD_CLASSES</code>, subset via
+  <code>run.loadedMods</code> (<a href="../guide/environments/#mod-classpath-groups">Environments</a>).</li>
+</ul>
+<p><strong>Runs</strong></p>
+<ul>
+<li><strong><code>runProdClient</code>/<code>runProdServer</code></strong> — launch the prod-namespace
+  artifact + remapped jar (1.x <code>runObf*</code> parity)
+  (<a href="../guide/run-configs/">Run configs</a>).</li>
+<li><strong>Launch scripts</strong> — <code>genLaunchScript&lt;Name&gt;</code>/<code>genLaunchScripts</code>
+  write runnable <code>run&lt;Name&gt;.sh</code>/<code>.cmd</code> into the run dir
+  (<a href="../guide/run-configs/#launch-scripts">Run configs</a>).</li>
+<li><strong><code>uniminedRuns</code> report</strong> — one line per declared run (task,
+  env, side, type, main class)
+  (<a href="../guide/run-configs/#listing-runs">Run configs</a>); plus
+  <code>-Punimined.run.dryRun=true</code> to print an assembled launch without
+  exec'ing.</li>
+<li><strong>Run surface fill-out</strong> — <code>systemProperties</code>, <code>logLevel</code>/
+  <code>loggingConfigFile</code>, <code>additionalRuntimeClasspath</code> + the
+  <code>run&lt;Name&gt;Dependencies</code> bucket, <code>type</code> (bind a run to a loader's
+  <code>data</code>/<code>junit</code>/<code>gameTestServer</code> launch shape), <code>unitTest</code> +
+  <code>test&lt;Name&gt;</code> JUnit twins, <code>from()</code> run inheritance, <code>ideName</code>/
+  <code>ideFolderName</code>/<code>ideConfigGenerated</code>, <code>singleInstance</code> (IDEA
+  singleton configs) (<a href="../guide/run-configs/#runconfig-fields">Run configs</a>).</li>
+</ul>
+<p><strong>Mappings, remap &amp; access</strong></p>
+<ul>
+<li><strong>UML-backed mapping pipeline</strong> — one <code>mappings { }</code> chain per
+  env; channels span <code>yarn</code>/<code>yarnv1</code>, <code>quilt</code>, <code>mcp</code>, <code>retroMCP</code>,
+  <code>searge</code>, <code>mojmap</code>, <code>feather</code>/<code>calamus</code>/<code>legacyIntermediary</code>/
+  <code>babricIntermediary</code>, <code>legacyYarn</code>/<code>barn</code>/<code>biny</code>/<code>nostalgia</code>,
+  <code>unknownThingy</code>, and Ornithe enrichers
+  (<code>nests</code>/<code>sparrow</code>/<code>raven</code>, auto-contributed on Ornithe envs),
+  <code>parchment</code>, <code>spigot</code>, <code>forgeBuiltinMCP</code>, inline <code>stubs</code>, and the
+  <code>builtin(name)</code> escape hatch (<a href="../guide/mappings/">Mappings</a>).</li>
+<li><strong><code>hierarchyNameFill</code></strong> — tri-state bytecode hierarchy fill that
+  propagates mapped member names to unmapped overrides (auto-on
+  with Ornithe enrichers); <code>customIntermediaries</code> suppresses
+  loader-contributed intermediary hops — both live on <code>mappings { }</code>
+  as <code>Property&lt;Boolean&gt;</code>s: <code>.set(true)</code> in Kotlin, <code>= true</code> still
+  works in Groovy
+  (<a href="../guide/mappings/#bytecode-hierarchy-fill">Mappings</a>).</li>
+<li><strong><code>remap { }</code> step pipeline</strong> — typed step specs per surface
+  (<code>remap</code>, <code>remapAccess</code>, <code>modArtifacts</code>, plus engine verbs
+  <code>unpick</code>/<code>nester</code>/<code>raven</code>/<code>sparrow</code>/<code>condor</code>/<code>preen</code>, <code>jst</code>,
+  <code>sourceRemap</code>, <code>applyClassTweaker</code>, <code>downgrade</code>,
+  <code>expectPlatform</code>); <code>remappedViews</code> remaps arbitrary dependency
+  buckets (<a href="../guide/remap-pipeline/">Remap pipeline</a>).</li>
+<li><strong>Unified <code>access { }</code> DSL</strong> — semantic AW/AT/CT declarations
+  (<code>accessible</code>/<code>extendable</code>/<code>mutable</code> + <code>transitive-*</code> twins,
+  <code>injectInterface</code>, <code>extendEnum</code>, <code>at</code>, file <code>from(...)</code>,
+  <code>fileName</code>/<code>format</code>/<code>validate</code>) emitted in the loader's consumed
+  format; <code>validate&lt;Env&gt;Access</code> checks declared targets without a
+  remap (<a href="../guide/environments/#access-declarations">Environments</a>).</li>
+</ul>
+<p><strong>Packaging &amp; tooling</strong></p>
+<ul>
+<li><strong><code>mod { }</code> metadata</strong> — era-correct emitters per loader
+  (<code>fabric.mod.json</code>, <code>quilt.mod.json</code>, <code>mods.toml</code>, <code>mcmod.info</code>,
+  manifest attrs); <code>include</code> nested jars in <code>fabric</code> or <code>jarjar</code>
+  layout with <code>fmlModType</code> marking and deterministic recompress
+  (<a href="../guide/metadata/">Mod Metadata</a>,
+  <a href="../guide/dependencies/#jar-in-jar-include">Dependencies</a>).</li>
+<li><strong><code>uniminedTools { }</code></strong> — override the build-time tool
+  coordinates (JST, unprotect, mcpcleanup, DiffPatch, jvmdg,
+  classpath-plugin-loader, stitch)
+  (<a href="../guide/dependencies/#tool-coordinates">Dependencies</a>).</li>
+<li><strong>Repo management</strong> — loader mavens auto-register per env;
+  <code>uniminedRepos.&lt;name&gt;.ensure()</code> adds a known repo by name, and a
+  post-DSL diagnostic warns on missing/misordered repos
+  (<a href="../guide/dependencies/#repositories">Dependencies</a>).</li>
+<li><strong>Sources &amp; IDE</strong> — <code>gen&lt;Env&gt;Sources</code>/<code>gen&lt;Env&gt;ModSources</code>
+  (external engines via <code>source { generator(dep) }</code>), opt-in
+  <code>cleanup&lt;Env&gt;Sources</code> decompile-cleanup fixups,
+  <code>genIdeRuns</code>/<code>gen&lt;Env&gt;IdeaRuns</code>/<code>gen&lt;Env&gt;EclipseRuns</code> with stable
+  argfile indirection, and <code>pruneUniminedCache</code> for the shared
+  cache (<a href="../guide/sources/">Sources</a>,
+  <a href="../guide/run-configs/#cache-maintenance">Run configs</a>).</li>
+<li><strong><code>enabled</code> convention</strong> — toggles are <code>Property&lt;Boolean&gt;</code>s with
+  an env &gt; inherited &gt; global &gt; default precedence;
+  <code>runs { enabled.set(false) }</code> disables every run task, per-run
+  <code>enabled</code> gates one — new opt-outs follow this pattern (the
+  legacy <code>disableLvtPatch()</code>/<code>disablePreen()</code>/<code>disableNests()</code>
+  verbs stay for compat).</li>
+</ul>
 <h2 id="removed-extension-points-spi-breaking-changes">Removed extension points (SPI breaking changes)<a class="headerlink" href="#removed-extension-points-spi-breaking-changes" title="Permanent link">&para;</a></h2>
 <p>1.x exposed implementation callbacks that 2.0 replaces with the
 step-spec pipeline. There is no direct port — write a <code>*StepSpec</code> or

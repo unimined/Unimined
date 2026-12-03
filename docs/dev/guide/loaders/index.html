@@ -299,6 +299,8 @@
       
         
       
+        
+      
     
     
     
@@ -387,6 +389,34 @@
     
   
     First Project
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/concepts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concepts
   
 
     
@@ -1854,8 +1884,11 @@ see <a href="../dependencies/">Dependencies</a>.</p>
 <p><strong>Mappings</strong> — the env's <code>mappings { }</code> chain (quilt:
    <code>quilt(build)</code> named layer — <code>intermediary</code> is contributed
    automatically; forge: <code>official()</code>/<code>mcp(...)</code>/<code>searge()</code>; see
-   <a href="../mappings/">Mappings</a>). Nested envs inherit the <code>main</code> env's
-   declarations — override per env as needed.</p>
+   <a href="../mappings/">Mappings</a>). Envs nested <em>inside</em> another env's
+   block (and the <code>datagen()</code>/<code>gametest()</code> aux verbs) inherit the
+   parent's declarations automatically — sibling envs do not;
+   <code>combineWith("main")</code> is the explicit opt-in there. See
+   <a href="../multi-project/">Multiple Source Sets &amp; Projects</a>.</p>
 </li>
 <li>
 <p><strong>Metadata</strong> — the env's <code>mod { }</code> block emits the loader's
@@ -1865,9 +1898,9 @@ see <a href="../dependencies/">Dependencies</a>.</p>
 </li>
 <li>
 <p><strong>Sources</strong> — env code lives in <code>src/&lt;env&gt;/</code> (created with the
-   source set); shared code stays in <code>main</code> — aux/sibling envs
-   inherit the parent's classpath via <code>combineWith</code> or implicit
-   parent inheritance.</p>
+   source set); shared code stays in <code>main</code> — a sibling env sees it
+   only through an explicit <code>combineWith("main")</code> (or, for
+   lexically-nested/aux envs, implicit parent inheritance).</p>
 </li>
 <li>
 <p><strong>Runs</strong> — <code>&lt;env&gt;Client</code>/<code>&lt;env&gt;Server</code> register automatically;
