@@ -1,6 +1,9 @@
 package xyz.wagyourtail.unimined.loadermerge.task
 
+import xyz.wagyourtail.unimined.api.util.CompressionSnapshot
+import xyz.wagyourtail.unimined.api.util.ZipCompression
 import xyz.wagyourtail.unimined.api.util.failProblem
+import org.gradle.api.provider.Property
 import org.gradle.work.DisableCachingByDefault
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
@@ -39,6 +42,13 @@ abstract class MergeLoaderJarsTask : DefaultTask() {
     /** Merged output artifact. */
     @get:OutputFile
     abstract val outputJar: RegularFileProperty
+
+    /** Packaging compression cascade resolution — post-processes the
+     *  merged artifact in place. Absent when the mod plugin is not
+     *  applied; [CompressionSnapshot.DEFAULT] is a no-op fast path. */
+    @get:Input
+    @get:Optional
+    abstract val compression: Property<CompressionSnapshot>
 
     /**
      * Forgix engine jars (`loaderMergeForgix` configuration) — resolved
@@ -90,6 +100,10 @@ abstract class MergeLoaderJarsTask : DefaultTask() {
             )
         }
         check(out.exists()) { "forgix produced no output at $out" }
+        // packaging compression cascade — post-everything rewrite so the
+        // engine's output layout is what gets compressed, matching the
+        // per-env production jar treatment
+        compression.orNull?.let { ZipCompression.rewriteJarInPlace(out, it) }
     }
 
 }

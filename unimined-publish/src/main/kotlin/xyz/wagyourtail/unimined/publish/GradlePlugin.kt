@@ -35,6 +35,7 @@ class GradlePlugin : Plugin<Project> {
         )
         ext.javaPublication.convention(false)
         ext.mavenPublications.convention(true)
+        ext.uploads.useAssemblies.convention(true)
         target.uniminedAdopt("publish", PublishExtension::class.java)
         target.pluginManager.withPlugin("xyz.wagyourtail.unimined") {
             target.uniminedAdopt("publish", PublishExtension::class.java)
@@ -53,6 +54,11 @@ class GradlePlugin : Plugin<Project> {
         target.afterDslEval {
             if (ext.mavenPublications.get() && ext.javaPublication.get()) {
                 MavenPublicationWiring.addJavaPublication(target)
+            }
+            // assembly opt-ins ride the same gate as env publications —
+            // mavenPublications=false means no maven plumbing at all
+            if (ext.mavenPublications.get()) {
+                MavenPublicationWiring.addAssemblyPublications(target, ext)
             }
         }
 

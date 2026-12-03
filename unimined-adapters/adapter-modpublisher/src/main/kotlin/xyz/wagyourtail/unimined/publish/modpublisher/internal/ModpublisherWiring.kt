@@ -45,9 +45,18 @@ internal object ModpublisherWiring {
                                             "task for env '${env.environmentId}'"))
                 }
         }
+        // the pinned selection default: a declared merge assembly is
+        // the upload artifact when one exists, else per-env prod jars —
+        // `uniminedPublish { uploads { useAssemblies.set(false) } }`
+        // forces the per-env selection even when an assembly is declared
+        val useAssemblies = project.provider {
+            project.extensions.findByType(
+                xyz.wagyourtail.unimined.publish.PublishExtension::class.java
+            )?.uploads?.useAssemblies?.getOrElse(true) ?: true
+        }
         val selected = project.provider {
             ArtifactSelection.select(
-                mergedArtifact?.orNull,
+                if (useAssemblies.get()) mergedArtifact?.orNull else null,
                 perLoader.get()
             )
         }

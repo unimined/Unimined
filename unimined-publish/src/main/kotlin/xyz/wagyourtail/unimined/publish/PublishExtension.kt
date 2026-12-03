@@ -16,7 +16,9 @@ import org.gradle.api.provider.Property
  * }
  * ```
  */
-abstract class PublishExtension {
+abstract class PublishExtension @javax.inject.Inject constructor(
+    objects: org.gradle.api.model.ObjectFactory
+) {
 
     /**
      * Also publish the ordinary `components.java` component — off by
@@ -39,6 +41,105 @@ abstract class PublishExtension {
      * ```
      */
     abstract val mavenPublications: Property<Boolean>
+
+    /**
+     * Upload-platform (ModPublisher-type) artifact selection. Pinned
+     * defaults: a declared merge assembly (chimera/mergedEra/forgix
+     * loader-merge, enumerated from the packaging inventory) is the
+     * upload artifact when one exists; otherwise the per-environment
+     * production jars. Maven publishing is unaffected — it always
+     * rides per-environment artifacts.
+     */
+    val uploads: UploadsSpec = objects.newInstance(UploadsSpec::class.java)
+
+    /** Configure upload-platform artifact selection. */
+    fun uploads(action: Action<UploadsSpec>) = action.execute(uploads)
+
+    /** Groovy DSL overload for [uploads]. */
+    fun uploads(
+        @DelegatesTo(value = UploadsSpec::class, strategy = groovy.lang.Closure.DELEGATE_FIRST)
+        action: groovy.lang.Closure<*>
+    ) {
+        uploads(Action<UploadsSpec> {
+            action.delegate = it
+            action.resolveStrategy = groovy.lang.Closure.DELEGATE_FIRST
+            action.callDelegate()
+        })
+    }
+
+    /**
+     * Maven publication selection overrides. The pinned default always
+     * stands — maven rides per-environment components and packaging
+     * assemblies never reach it — unless individual assemblies are
+     * explicitly opted in here:
+     *
+     * ```kotlin
+     * uniminedPublish {
+     *     maven {
+     *         assembly("chimeraJar") {
+     *             artifactId = "example-chimera"
+     *         }
+     *     }
+     * }
+     * ```
+     */
+    val maven: MavenSpec = objects.newInstance(MavenSpec::class.java)
+
+    /** Configure maven publication selection. */
+    fun maven(action: Action<MavenSpec>) = action.execute(maven)
+
+    /** Groovy DSL overload for [maven]. */
+    fun maven(
+        @DelegatesTo(value = MavenSpec::class, strategy = groovy.lang.Closure.DELEGATE_FIRST)
+        action: groovy.lang.Closure<*>
+    ) {
+        maven(Action<MavenSpec> {
+            action.delegate = it
+            action.resolveStrategy = groovy.lang.Closure.DELEGATE_FIRST
+            action.callDelegate()
+        })
+    }
+
+    /** Maven selection settings — assembly opt-ins keyed by packaging
+     *  output name (`chimeraJar`, `mergedEraJar`, `mergeLoaderJars`). */
+    abstract class MavenSpec {
+        /** Opted-in assemblies, keyed by packaging output name. */
+        val assemblies = linkedMapOf<String, AssemblyPublication>()
+
+        /** Opt a packaging assembly into maven publication. */
+        fun assembly(name: String, action: Action<AssemblyPublication>) {
+            assemblies.getOrPut(name) { AssemblyPublication(name) }
+                .also { action.execute(it) }
+        }
+
+        /** Groovy DSL overload. */
+        fun assembly(
+            name: String,
+            @DelegatesTo(AssemblyPublication::class) action: groovy.lang.Closure<*>
+        ) {
+            assembly(name, Action {
+                action.delegate = it
+                action.resolveStrategy = groovy.lang.Closure.DELEGATE_FIRST
+                action.callDelegate()
+            })
+        }
+
+        /** Per-assembly publication coordinates — nulls default to the
+         *  project group/version and `<project>-<kind>` artifactId. */
+        class AssemblyPublication(val name: String) {
+            var groupId: String? = null
+            var artifactId: String? = null
+            var version: String? = null
+        }
+    }
+
+    /** Upload-platform selection settings. */
+    abstract class UploadsSpec {
+        /** Upload merge assemblies when declared (default true). Set
+         *  false to upload per-environment production jars even when
+         *  an assembly exists. */
+        abstract val useAssemblies: Property<Boolean>
+    }
 
     /**
      * Per-environment publication settings — artifactId/groupId and

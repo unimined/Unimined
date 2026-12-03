@@ -84,4 +84,42 @@ class ModpublisherE2ETest {
             "per-loader jar should still convention the artifact")
     }
 
+
+    @Test
+    fun `declared chimera assembly becomes the upload artifact through the packaging spi`() {
+        val p = project()
+        p.plugins.apply("xyz.wagyourtail.unimined.mod")
+        p.plugins.apply("xyz.wagyourtail.unimined.publish")
+        val packaging = p.extensions.getByType(
+            xyz.wagyourtail.unimined.mod.PackagingExtension::class.java)
+        packaging.chimeraJar(org.gradle.api.Action {})
+        p.evaluate()
+        val pub = publisher(p)
+        val chimeraFile = packaging.outputs.getValue("chimeraJar")
+            .artifact.get().asFile
+        assertEquals(chimeraFile, pub.artifact.get(),
+            "a declared merge assembly must win the upload selection " +
+                    "through the SPI — not just forgix mergedElements")
+    }
+
+    @Test
+    fun `useAssemblies false forces per-env selection despite a declared assembly`() {
+        val p = project()
+        p.plugins.apply("xyz.wagyourtail.unimined.mod")
+        p.plugins.apply("xyz.wagyourtail.unimined.publish")
+        val packaging = p.extensions.getByType(
+            xyz.wagyourtail.unimined.mod.PackagingExtension::class.java)
+        packaging.chimeraJar(org.gradle.api.Action {})
+        val publish = p.extensions.getByType(
+            xyz.wagyourtail.unimined.publish.PublishExtension::class.java)
+        publish.uploads.useAssemblies.set(false)
+        p.evaluate()
+        val pub = publisher(p)
+        val chimeraFile = packaging.outputs.getValue("chimeraJar")
+            .artifact.get().asFile
+        assertTrue(pub.artifact.get() != chimeraFile,
+            "the override must drop the assembly from the selection")
+        assertTrue((pub.artifact.get() as java.io.File).name.contains("jar"),
+            "per-env prod jar selected instead: ${pub.artifact.get()}")
+    }
 }

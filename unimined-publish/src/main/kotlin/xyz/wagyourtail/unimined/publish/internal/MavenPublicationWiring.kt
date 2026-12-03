@@ -54,6 +54,46 @@ internal object MavenPublicationWiring {
     }
 
     /**
+     * Create `MavenPublication`s for packaging assemblies explicitly
+     * opted in through `uniminedPublish { maven { assembly(...) } }`.
+     * The pinned default — maven rides per-env components only — stands
+     * unless the user opts in; an opted-in assembly publishes as a
+     * plain artifact-carrying publication (no component/variants — the
+     * assembly is self-contained) with coordinates defaulting to the
+     * project's group/version and `<project>-<kind>` artifactId so it
+     * never collides with the env modules.
+     */
+    fun addAssemblyPublications(project: Project, ext: PublishExtension) {
+        if (ext.maven.assemblies.isEmpty()) return
+        val spi = project.extensions.findByType(
+            xyz.wagyourtail.unimined.api.spi.PackagingSpi::class.java)
+        val publishing = project.extensions.getByType(PublishingExtension::class.java)
+        for ((name, pub) in ext.maven.assemblies) {
+            val output = spi?.outputs?.get(name) ?: project.failProblem(
+                "publish/assembly-unknown",
+                "unimined: publish: maven assembly opt-in '" + name + "' names " +
+                        "no declared packaging output — known outputs: " +
+                        (spi?.outputs?.keys?.sorted()?.joinToString()
+                            ?: "<none — is the mod plugin applied?>"),
+                "declare the assembly in `packaging { }` first, or fix the name"
+            )
+            publishing.publications.maybeCreate(name, MavenPublication::class.java)
+                .apply {
+                    // the assembly IS the module's main artifact — strip
+                    // the classifier the archive-file naming would carry
+                    // over, or consumers depending on the module plain
+                    // would resolve nothing
+                    artifact(output.artifact) { artifact ->
+                        artifact.classifier = ""
+                    }
+                    pub.groupId?.let { groupId = it }
+                    artifactId = pub.artifactId ?: "${project.name}-${output.kind}"
+                    pub.version?.let { version = it }
+                }
+        }
+    }
+
+    /**
      * Create the `java` MavenPublication for `components.java` — the
      * `javaPublication()` opt-in (plan §11: never automatic). Runs in
      * `afterEvaluate` ahead of user `afterEvaluate` blocks so

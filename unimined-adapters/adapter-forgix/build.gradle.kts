@@ -16,6 +16,8 @@ dependencies {
 
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
+    "testGradleImplementation"(project(":unimined-mod"))
+    "testGradleImplementation"(project(":unimined-transform"))
     "testGradleImplementation"(gradleTestKit())
     "testGradleImplementation"(libs.junit.jupiter)
     "testGradleImplementation"(libs.forgix)

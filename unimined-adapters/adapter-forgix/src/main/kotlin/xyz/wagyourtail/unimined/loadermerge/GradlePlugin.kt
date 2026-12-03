@@ -8,6 +8,8 @@ import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.attributes.Usage
 import org.gradle.api.provider.Provider
+import xyz.wagyourtail.unimined.api.spi.PackagingOutput
+import xyz.wagyourtail.unimined.api.spi.PackagingSpi
 import xyz.wagyourtail.unimined.api.util.uniminedAdopt
 import xyz.wagyourtail.unimined.api.util.uniminedTools
 import xyz.wagyourtail.unimined.loadermerge.task.MergeLoaderJarsTask
@@ -162,6 +164,28 @@ class GradlePlugin : Plugin<Project> {
                         )
                     }
             })
+        }
+
+        // packaging-layer integration: the merged artifact is a packaging
+        // output like the chimera — it registers on the SPI so downstream
+        // consumers (publishing) enumerate one uniform surface, and it
+        // rides the project-wide compression cascade. Both degrade
+        // gracefully when the mod plugin is absent: standalone merges
+        // simply stay uncompressed and unregistered.
+        project.pluginManager.withPlugin("xyz.wagyourtail.unimined.mod") {
+            project.extensions.findByType(PackagingSpi::class.java)?.let { spi ->
+                val mergeTask = project.tasks.named(
+                    "mergeLoaderJars", MergeLoaderJarsTask::class.java)
+                mergeTask.configure { t ->
+                    t.compression.set(project.provider {
+                        spi.resolveProjectCompression()
+                    })
+                }
+                spi.registerOutput(PackagingOutput(
+                    "mergeLoaderJars", PackagingSpi.KIND_LOADER_MERGE, null,
+                    mergeTask.flatMap(MergeLoaderJarsTask::outputJar)
+                ))
+            }
         }
     }
 

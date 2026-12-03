@@ -31,7 +31,7 @@ class PublishFunctionalTest {
 
     private fun repo() = dir.resolve("repo")
 
-    private fun writeProject() {
+    private fun writeProject(extraBuildScript: String = "") {
         Files.writeString(
             dir.resolve("settings.gradle"),
             "rootProject.name = 'testmod'\n"
@@ -71,6 +71,8 @@ class PublishFunctionalTest {
                     maven { url = uri('${repo()}') }
                 }
             }
+
+            $extraBuildScript
             """.trimIndent()
         )
         val javaDir = dir.resolve("src/main/java/com/example")
@@ -171,4 +173,37 @@ class PublishFunctionalTest {
         }
     }
 
+
+    @Test
+    fun `opted-in assembly publishes as its own maven module`() {
+        writeProject("""
+            unimined {
+                packaging {
+                    chimeraJar { }
+                }
+            }
+            uniminedPublish {
+                maven {
+                    assembly('chimeraJar') { }
+                }
+            }
+        """.trimIndent())
+        val result = publish()
+        assertTrue(
+            result.output.contains("BUILD SUCCESSFUL"),
+            "publish failed:\n${result.output}"
+        )
+        // the assembly publishes under the kind-suffixed default
+        // artifactId — never colliding with the per-env modules
+        val base = repo().resolve("com/example/testmod-chimera/1.0.0")
+        assertTrue(Files.exists(base.resolve("testmod-chimera-1.0.0.jar")),
+            "missing chimera jar — contents: " +
+                    (base.toFile().list()?.sorted()?.joinToString() ?: "<no dir>"))
+        assertTrue(Files.exists(base.resolve("testmod-chimera-1.0.0.pom")),
+            "missing chimera pom")
+        // per-env modules still publish alongside — the pinned default
+        // (maven = per-env always) is unaffected by the opt-in
+        assertTrue(Files.exists(repo().resolve("com/example/testmod/1.0.0/testmod-1.0.0.jar")),
+            "per-env main module must still publish")
+    }
 }

@@ -39,8 +39,17 @@ class GradlePlugin : Plugin<Project> {
             }
         }
 
-        // mergedElements artifact — materializes only when the forgix
-        // adapter AND forgix itself are applied; resolved lazily
+        // assembly detection rides the packaging inventory: any
+        // registered merge assembly (chimera/mergedEra/forgix
+        // loader-merge — first declared wins) is the upload artifact.
+        // The legacy mergedElements configuration lookup stays as the
+        // fallback for forgix-without-mod-plugin projects, which never
+        // register on the SPI.
+        var spiHolder: xyz.wagyourtail.unimined.api.spi.PackagingSpi? = null
+        target.pluginManager.withPlugin("xyz.wagyourtail.unimined.mod") {
+            spiHolder = target.extensions.findByType(
+                xyz.wagyourtail.unimined.api.spi.PackagingSpi::class.java)
+        }
         var mergedArtifact: org.gradle.api.provider.Provider<File>? = null
         target.pluginManager.withPlugin("xyz.wagyourtail.unimined.adapter-forgix") {
             mergedArtifact = target.provider {
@@ -48,9 +57,20 @@ class GradlePlugin : Plugin<Project> {
                     ?.outgoing?.artifacts?.firstOrNull()?.file
             }
         }
+        val assemblyArtifact = target.provider {
+            val spi = spiHolder
+            val fromSpi = spi?.outputs?.values?.firstOrNull {
+                it.kind in setOf(
+                    xyz.wagyourtail.unimined.api.spi.PackagingSpi.KIND_LOADER_MERGE,
+                    xyz.wagyourtail.unimined.api.spi.PackagingSpi.KIND_CHIMERA,
+                    xyz.wagyourtail.unimined.api.spi.PackagingSpi.KIND_MERGED_ERA
+                )
+            }?.artifact?.orNull?.asFile
+            fromSpi ?: mergedArtifact?.orNull
+        }
 
         target.pluginManager.withPlugin("com.hypherionmc.modutils.modpublisher") {
-            ModpublisherWiring.wire(target, bound, mergedArtifact)
+            ModpublisherWiring.wire(target, bound, assemblyArtifact)
         }
     }
 

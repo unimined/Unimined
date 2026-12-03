@@ -126,4 +126,45 @@ class LoaderMergeTest {
         }
     }
 
+
+    @Test
+    fun `merged output registers on the packaging spi when the mod plugin is present`() {
+        val project = ProjectBuilder.builder().build()
+        project.pluginManager.apply("java")
+        project.pluginManager.apply(
+            xyz.wagyourtail.unimined.minecraft.GradlePlugin::class.java)
+        project.plugins.apply(GradlePlugin::class.java)
+        project.plugins.apply("xyz.wagyourtail.unimined.mod")
+
+        val spi = project.extensions.getByType(
+            xyz.wagyourtail.unimined.mod.PackagingExtension::class.java)
+        val output = spi.outputs["mergeLoaderJars"]
+        org.junit.jupiter.api.Assertions.assertNotNull(output,
+            "the merged artifact must join the packaging inventory: ${spi.outputs.keys}")
+        org.junit.jupiter.api.Assertions.assertEquals(
+            xyz.wagyourtail.unimined.api.spi.PackagingSpi.KIND_LOADER_MERGE,
+            output!!.kind)
+    }
+
+    @Test
+    fun `merged output rides the packaging compression cascade`() {
+        val project = ProjectBuilder.builder().build()
+        project.pluginManager.apply("java")
+        project.pluginManager.apply(
+            xyz.wagyourtail.unimined.minecraft.GradlePlugin::class.java)
+        project.plugins.apply(GradlePlugin::class.java)
+        project.plugins.apply("xyz.wagyourtail.unimined.mod")
+
+        val packaging = project.extensions.getByType(
+            xyz.wagyourtail.unimined.mod.PackagingExtension::class.java)
+        packaging.compression {
+            it.deflate("insane")
+            it.jsonMinify()
+        }
+        val task = project.tasks.getByName("mergeLoaderJars") as MergeLoaderJarsTask
+        val resolved = task.compression.get()
+        org.junit.jupiter.api.Assertions.assertEquals("insane", resolved.deflateMethod,
+            "the merge task must resolve the project-wide packaging compression")
+        org.junit.jupiter.api.Assertions.assertTrue(resolved.jsonMinify)
+    }
 }

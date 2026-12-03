@@ -11,6 +11,8 @@ dependencies {
     compileOnly("com.hypherionmc.modutils:modpublisher:2.2.4")
 
     testImplementation(project(":unimined-adapters:adapter-forgix"))
+    testImplementation(project(":unimined-mod"))
+    testImplementation(project(":unimined-transform"))
     // real Forgix for the mergedElements wiring test — the adapter's
     // forgix surface is compileOnly
     testImplementation(libs.forgix)
