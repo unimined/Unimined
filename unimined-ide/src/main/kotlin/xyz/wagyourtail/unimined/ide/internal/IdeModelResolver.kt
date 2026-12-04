@@ -7,7 +7,7 @@ import org.gradle.api.file.FileCollection
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.SourceSet
 import xyz.wagyourtail.unimined.api.util.UniminedCache
-import xyz.wagyourtail.unimined.api.util.failProblem
+import xyz.wagyourtail.unimined.api.util.reportProblem
 import xyz.wagyourtail.unimined.ide.ClasspathEntry
 import xyz.wagyourtail.unimined.ide.ClasspathGroup
 import xyz.wagyourtail.unimined.ide.IdeClasspathModel
@@ -51,7 +51,15 @@ internal object IdeModelResolver {
 
     /** One run → [IdeRunModel]. Classpath mirrors `run<Name>`: dev =
      *  `sourceSet.runtimeClasspath`; prod = raw MC view + declared
-     *  libraries + `*Direct` mod views + remapJar output. */
+     *  libraries + `*Direct` mod views + remapJar output.
+     *
+     *  Degrade contract: when the env exposes no launch metadata (no
+     *  loader or no Minecraft version configured — a blank or
+     *  incomplete project), the provider resolves *absent* after
+     *  logging a warning instead of failing — IDE sync must survive
+     *  unlaunchable envs. Callers must read it with `orNull` and skip
+     *  nulls; the `run<Name>` execution path keeps its hard failure
+     *  in `RunsWiring`. */
     fun resolveRun(
         project: Project,
         environment: MinecraftEnvironment,
@@ -66,7 +74,26 @@ internal object IdeModelResolver {
         // group tag each classpath file by which known collection it
         // resolves from — loader jars & provider extras land in the
         // residual bucket, displayed under LOADER
-        return project.provider {
+        return project.provider outer@{
+            // degrade before any classpath/artifact resolution work:
+            // an env without launch capability (blank/incomplete
+            // project) skips emission — a warning, not a sync failure
+            val artifacts = minecraft.artifacts(environmentId).get()
+            val metadata = artifacts.launch
+            if (metadata == null) {
+                project.reportProblem(
+                    "ide/launch-metadata",
+                    "unimined: no IDE run config emitted for " +
+                        "'${run.name}' in env '$environmentId' — the " +
+                        "environment exposes no launch metadata (no " +
+                        "loader or no Minecraft version configured?)",
+                    "skipping is safe — expected for a blank or " +
+                        "incomplete project; configure the env's " +
+                        "version/loader to enable launches. `run<Name>` " +
+                        "for the env still errors if invoked."
+                )
+                return@outer null
+            }
             val mut = mutated.get()
             // mods{} declared groups — dev-launch parity with
             // run<Name>: the selection joins the launch classpath and
@@ -110,11 +137,6 @@ internal object IdeModelResolver {
             // monolithic launchwrapper-era ASM jars drop when a
             // modern `asm-<v>` artifact is present
             val deduped = dedupeAsm(files.toList())
-            val artifacts = minecraft.artifacts(environmentId).get()
-            val metadata = artifacts.launch
-                ?: project.failProblem("ide/launch-metadata",
-                    "unimined: env '$environmentId' exposes no launch " +
-                        "metadata")
             val document = VersionData.parse(VersionChain.resolve(
                 metadata.versionJson(metadata.rootId),
                 metadata::versionJson))

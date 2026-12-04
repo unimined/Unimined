@@ -272,6 +272,11 @@ includes the shared assets dir.
 `.launch` files for every declared run — regenerate after editing
 `runs { }`.
 
+Envs with no launch capability — no loader or no Minecraft version
+configured, e.g. a blank or incomplete project — emit no run configs:
+the gen tasks skip them with a warning rather than failing IDE sync.
+Launching `run<Name>` for such an env still errors.
+
 ## Auth
 
 See [Auth](auth.md) — `auth { microsoft() }` per run or

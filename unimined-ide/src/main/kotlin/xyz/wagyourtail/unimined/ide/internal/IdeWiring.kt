@@ -5,6 +5,8 @@ import org.gradle.api.tasks.SourceSet
 import xyz.wagyourtail.unimined.minecraft.MinecraftEnvironment
 import xyz.wagyourtail.unimined.minecraft.MinecraftExtension
 import xyz.wagyourtail.unimined.api.util.registerDeprecatedTaskAlias
+import xyz.wagyourtail.unimined.api.util.reportProblem
+import xyz.wagyourtail.unimined.ide.IdeRunModel
 import xyz.wagyourtail.unimined.runs.RunsExtension
 import xyz.wagyourtail.unimined.transform.TransformExtension
 import xyz.wagyourtail.unimined.ide.task.GenerateIdeRunsTask
@@ -36,14 +38,39 @@ internal object IdeWiring {
         // `ideConfigGenerated=false` drops the run before model
         // resolution so suppressed runs cost nothing.
         val models = project.provider {
-            runsExtension.runs
+            val included = runsExtension.runs
                 .filter { includeRun(project, it, environmentId) }
-                .map { run ->
+            when {
+                included.isEmpty() -> emptyList<IdeRunModel>()
+                // env-level degrade: launch metadata is per-env, so one
+                // absent check skips every run of a loaderless/
+                // versionless env — a single warning per task instead
+                // of one per run, and no classpath resolution work is
+                // wasted on models that can't emit. IDE sync must
+                // survive blank/incomplete projects; `run<Name>`
+                // keeps its hard failure in RunsWiring
+                minecraft.artifacts(environmentId).get().launch == null -> {
+                    project.reportProblem(
+                        "ide/launch-metadata",
+                        "unimined: no IDE run configs emitted for env " +
+                            "'$environmentId' — the environment exposes " +
+                            "no launch metadata (no loader or no " +
+                            "Minecraft version configured?)",
+                        "skipping is safe — expected for a blank or " +
+                            "incomplete project; configure the env's " +
+                            "version/loader to enable launches. " +
+                            "`run<Name>` for the env still errors if " +
+                            "invoked."
+                    )
+                    emptyList<IdeRunModel>()
+                }
+                else -> included.mapNotNull { run ->
                     IdeModelResolver.resolveRun(
                         project, environment, run, sourceSet,
                         minecraft, transform
-                    ).get()
+                    ).orNull
                 }
+            }
         }
 
         // verb<Env>Noun naming: `gen<Fabric>IdeaRuns` — main keeps
