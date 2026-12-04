@@ -79,7 +79,7 @@ internal object EraMergeWiring {
             return project.tasks.named(flavor.taskName, MergeEraJarsTask::class.java)
         }
         return project.tasks.register(flavor.taskName, MergeEraJarsTask::class.java) { t ->
-            t.group = "unimined"
+            t.group = "build"
             t.description = flavor.description
             t.archiveBaseName.set(project.provider {
                 project.extensions.findByType(BasePluginExtension::class.java)

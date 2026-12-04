@@ -81,7 +81,7 @@ internal fun contributeDevSources(
     val taskName = if (environmentId == "main") "genForgeSources"
     else "gen${envCap}ForgeSources"
     val task = project.tasks.register(taskName, ForgeSourcesTask::class.java) { t ->
-        t.group = "unimined"
+        t.group = "unimined generation"
         t.description =
             "Runs the userdev mcpconfig chain for '$environmentId' sources"
         t.userdevJar.set(project.layout.file(resolved.map { it.jar.toFile() }))

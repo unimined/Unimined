@@ -190,7 +190,7 @@ internal object GenModSourcesWiring {
         }
 
         project.tasks.register(taskName, GenModSourcesTask::class.java) { t ->
-            t.group = "unimined"
+            t.group = "unimined generation"
             t.description =
                 "Decompiles the '$environmentId' environment's mod dependencies into sources jars"
             t.sourceJars.from(sourcesViews)

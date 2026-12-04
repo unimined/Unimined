@@ -166,7 +166,7 @@ internal object NilWiring {
                 p.provider { "official" }
             )
             val scanTask = p.tasks.register(scanTaskName, NilMappingsScanTask::class.java) { t ->
-                t.group = "unimined"
+                t.group = "unimined generation"
                 t.description = "Scans the '$envId' classes and generates META-INF/nil/mappings.json"
                 // The env jar is the runtime discovery unit. The same-named
                 // mods{} group is the same logical mod on nil as well —

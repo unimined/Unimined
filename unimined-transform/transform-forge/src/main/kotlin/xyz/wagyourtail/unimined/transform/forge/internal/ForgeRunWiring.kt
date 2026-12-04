@@ -183,7 +183,7 @@ internal fun contributeRunMutators(
         val writer = project.tasks.findByName(writerName)
             ?.let { project.tasks.named(writerName, WriteRunClasspath::class.java) }
             ?: project.tasks.register(writerName, WriteRunClasspath::class.java) { t ->
-                t.group = "unimined"
+                t.group = "unimined runs"
                 t.description = "Writes the legacy classpath file for " +
                         "run '${ctx.name}' (env '${environment.environmentId}')"
                 t.classpath.from(project.provider {

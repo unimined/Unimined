@@ -599,7 +599,7 @@ abstract class RemapExtension @Inject constructor(
         action.execute(spec)
         val taskName = "remap${name.replaceFirstChar(Char::uppercase)}Artifact"
         return project.tasks.register(taskName, RemapArtifactTask::class.java) { t ->
-            t.group = "unimined"
+            t.group = "build"
             t.description = "Remaps the '$name' artifact between namespaces"
             t.inputArtifact.set(spec.input)
             t.outputArtifact.set(spec.output)

@@ -21,7 +21,7 @@ class GradlePlugin : Plugin<Project> {
         // provider resolves IdeSyncTasks contributions lazily so
         // plugins applying after this one still get wired
         target.tasks.register("genIdeRuns") { t ->
-            t.group = "unimined"
+            t.group = "unimined ide"
             t.description =
                 "Generate all IDE launch files (idea, vscode, eclipse)"
             t.dependsOn("genVsCodeRuns")
@@ -35,7 +35,7 @@ class GradlePlugin : Plugin<Project> {
         target.tasks.register(
             "genVsCodeRuns", GenerateIdeRunsTask::class.java
         ) { t ->
-            t.group = "unimined"
+            t.group = "unimined ide"
             t.description =
                 "Generate VSCode .vscode/launch.json for all " +
                         "environments"

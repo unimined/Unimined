@@ -62,7 +62,7 @@ internal object GenSourcesWiring {
             taskName,
             xyz.wagyourtail.unimined.source.task.DecompCleanupTask::class.java
         ) { t ->
-            t.group = "unimined"
+            t.group = "unimined generation"
             t.description = "Rewrites decompiler artifacts in the " +
                     "'${sourceSet.name}' java sources (GL constants " +
                     "and friends) — modifies files in place"
@@ -133,7 +133,7 @@ internal object GenSourcesWiring {
                 sourcesSurfaceName,
                 RemapArtifactTask::class.java
             ) { t ->
-                t.group = "unimined"
+                t.group = "unimined generation"
                 t.description =
                     "Sources-surface pipeline for the '$environmentId' decompiled sources"
                 t.inputArtifact.set(input)
@@ -192,7 +192,7 @@ internal object GenSourcesWiring {
 
         val sourceSteps = remap.pipelineSteps(environmentId, RemapSurface.SOURCES).get()
         task.configure { t ->
-            t.group = "unimined"
+            t.group = "unimined generation"
             t.description = "Decompiles the '$environmentId' Minecraft artifact into a sources jar"
             t.outputJar.set(
                 if (sourceSteps.isEmpty()) repoSlot
@@ -208,7 +208,7 @@ internal object GenSourcesWiring {
             "gen${if (environmentId == "main") "" else "${environmentId.cap()}"}Linemapped",
             LinemappedJarTask::class.java
         ) { t ->
-            t.group = "unimined"
+            t.group = "unimined generation"
             t.binaryJar.set(input)
             t.sourcesJar.fileValue(repoSlot)
             t.linemappedJar.fileValue(
@@ -233,7 +233,7 @@ internal object GenSourcesWiring {
                 sourcesSurfaceName,
                 RemapArtifactTask::class.java
             ) { t ->
-                t.group = "unimined"
+                t.group = "unimined generation"
                 t.description =
                     "Sources-surface pipeline for the '$environmentId' decompiled sources"
                 t.inputArtifact.set(task.flatMap { it.outputJar })
@@ -281,7 +281,7 @@ internal object GenSourcesWiring {
             "remap${envInfix}DecompileSurface",
             RemapArtifactTask::class.java
         ) { t ->
-            t.group = "unimined"
+            t.group = "unimined generation"
             t.description =
                 "Decompile-surface fork of the '$environmentId' dev artifact"
             t.inputArtifact.set(devJar)

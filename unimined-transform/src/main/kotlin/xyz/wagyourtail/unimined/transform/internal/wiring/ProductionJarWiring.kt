@@ -110,7 +110,7 @@ internal object ProductionJarWiring {
             "remap${jarTaskName.cap()}",
             RemapJarTask::class.java
         ) { t ->
-            t.group = "unimined"
+            t.group = "build"
             t.description = "Assembles and remaps the '$jarTaskName' contents to the production namespace"
             t.onlyIf("the production namespace differs from the dev namespace") {
                 !identity.get()
@@ -207,7 +207,7 @@ internal object ProductionJarWiring {
             "remap${sourcesJarTaskName.cap()}",
             RemapJarTask::class.java
         ) { t ->
-            t.group = "unimined"
+            t.group = "build"
             t.description = "Assembles and remaps the 'sourcesJar' contents " +
                     "to the production namespace"
             t.onlyIf("the production namespace differs from the dev namespace") {

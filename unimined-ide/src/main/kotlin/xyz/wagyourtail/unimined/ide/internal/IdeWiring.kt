@@ -85,7 +85,7 @@ internal object IdeWiring {
             "gen${suffix}IdeaRuns",
             GenerateIdeRunsTask::class.java
         ) { t ->
-            t.group = "unimined"
+            t.group = "unimined ide"
             t.description =
                 "Generate IntelliJ run configurations for " +
                         "environment '$environmentId'"
@@ -106,7 +106,7 @@ internal object IdeWiring {
             "gen${suffix}EclipseRuns",
             GenerateIdeRunsTask::class.java
         ) { t ->
-            t.group = "unimined"
+            t.group = "unimined ide"
             t.description =
                 "Generate Eclipse JDT .launch files for " +
                         "environment '$environmentId'"

@@ -75,7 +75,7 @@ internal object ModPackagingWiring {
             .file("generated/unimined/mod/$environmentId.merged.txt")
 
         val task = project.tasks.register(taskName, GenerateModMetadataTask::class.java) { t ->
-            t.group = "unimined"
+            t.group = "unimined generation"
             t.description =
                 "Generates mod metadata and mixin configs for the '$environmentId' environment"
             t.environmentId.set(environmentId)

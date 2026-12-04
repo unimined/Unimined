@@ -329,7 +329,7 @@ internal object PublishVariantWiring {
         val selector = project.tasks.register(
             "uniminedProd$kind", Sync::class.java
         ) { t ->
-            t.group = "unimined"
+            t.group = "publishing"
             t.description = "Selects the production '$kind' artifact " +
                     "for env '$envId' (remapped output, or the dev " +
                     "output when the env does not remap)"
