@@ -1,8 +1,10 @@
 # Run Configs
 
-`runs { }` is top-level. Every environment gets auto-registered run
+`runs { }` is top-level. Valid environments get auto-registered run
 configurations, each materializing a `run<Name>` task plus IDE run
-configurations from `genIdeRuns`.
+configurations from `genIdeRuns`. Defaults are backfilled after the
+build script's Minecraft/run DSL is final, so version, side, loader,
+and declaration order all read their final values.
 
 ## Auto-registered runs
 
@@ -18,7 +20,51 @@ declare the userdev run types — `data`, `clientData`, `serverData`,
 `gameTestServer`, `junit` — which materialize as `runData`,
 `runGameTestServer`, … (`<env>Data` on non-main envs) with no
 `runs.create` needed. A run type the resolved profile doesn't
-declare launches the plain environment launch.
+declare launches the plain environment launch. Loader-contributed
+run types are inherently valid for their loader and do not use the
+client/server validity gate below.
+
+## Validity-aware default registration
+
+The client/server defaults are backfilled only when they are meaningful
+for the environment's **final** DSL state:
+
+- no `version` → no implicit `client`/`server`/`*Prod*` runs (this is
+  the normal shape of a versionless composition root);
+- `side = CLIENT` → only `client` and `prodClient` (or the env-prefixed
+  pair);
+- `side = SERVER` → only `server` and `prodServer`;
+- `MERGED`, `COMMON`, or unset → both pairs.
+
+Derived sides count the same as user-assigned sides. In particular,
+`splitEnvironmentSourceSets()` makes `main` `COMMON` (both run pairs;
+client runs redirect onto the split client env) and makes the derived
+`client` env `CLIENT` (only its own env-scoped client pair).
+
+Explicit declarations are different: they always materialize. Declaring
+`runs { client { } }` on a versionless env still creates `runClient`,
+which fails at execution for lack of launch metadata just like any
+incomplete explicit run. The validity gate only suppresses *implicit*
+backfill.
+
+### Configure-or-declare (upsert)
+
+Run blocks are order-independent. `client`, `server`, `prodClient`,
+and `prodServer` are upsert verbs for the main environment; `named(name)`
+is the upsert for every run name. If the run already exists the block
+configures it. If it does not exist yet, unimined declares it lazily,
+completes matching default-run conventions (`environment`, `type`, and
+`prod` for prod variants) after DSL evaluation, and then applies your
+block — explicit values win whether `runs { }` appears before or after
+`minecraft { }`. Declaring an exact env-scoped default name such as
+`fabricClient` also binds it to `fabric`, even when the declaration
+appears before that environment.
+
+In Groovy, env-scoped and custom names can use the same bare-block form
+(`fabricClient { }`). Kotlin is statically typed, so names other than
+the four main-run verbs use `named("fabricClient") { }`. `create(name)`
+remains strict creation for custom runs; use `named` when the name may
+be a default run.
 
 The `prod*` variants launch against `minecraftProd` — Minecraft in
 the namespace shipped mod jars are remapped to — with your `remapJar`
@@ -75,7 +121,10 @@ output.
     ```kotlin
     unimined {
         runs {
-            named("client") {           // creates if absent
+            client {                    // configure-or-declare
+                jvmArgs.add("-Xmx4G")
+            }
+            named("fabricClient") {     // upsert for env-scoped names
                 jvmArgs.add("-Xmx4G")
             }
             create("ciClient") {        // a custom variant
@@ -95,7 +144,10 @@ output.
     ```groovy
     unimined {
         runs {
-            named("client") {           // creates if absent
+            client {                    // configure-or-declare
+                jvmArgs.add("-Xmx4G")
+            }
+            fabricClient {              // dynamic env-scoped upsert
                 jvmArgs.add("-Xmx4G")
             }
             create("ciClient") {        // a custom variant

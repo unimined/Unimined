@@ -2,6 +2,7 @@ package xyz.wagyourtail.unimined.runs
 
 import groovy.lang.Closure
 import groovy.lang.DelegatesTo
+import groovy.lang.MissingMethodException
 import org.gradle.api.Action
 import org.gradle.api.NamedDomainObjectContainer
 import org.gradle.api.Project
@@ -13,9 +14,11 @@ import javax.inject.Inject
 
 /**
  * The `runs { }` DSL: a container of named run configurations. Loader
- * plugins and environment binding contribute the defaults — `client` and
- * `server` entries for every Minecraft environment — and users can add
- * custom variants (`run` tasks materialize as `run<Name>`).
+ * plugins contribute their run types, and validity-aware post-DSL
+ * backfill contributes environment defaults (`client`/`server` and
+ * their prod variants where the env can launch them). Users can upsert
+ * those defaults or add custom variants (`run` tasks materialize as
+ * `run<Name>`).
  */
 abstract class RunsExtension @Inject constructor(objects: ObjectFactory) {
 
@@ -76,6 +79,78 @@ abstract class RunsExtension @Inject constructor(objects: ObjectFactory) {
      *  realized element — guards against double application when a
      *  `configFirst` is declared after the run realized. */
     internal val configFirstApplied = mutableMapOf<String, Int>()
+
+    /**
+     * User upsert actions waiting for the run object they configure.
+     * Actions are deliberately not attached to the lazy registration:
+     * `runs.all` realizes registrations while the build script is still
+     * evaluating, and applying user configuration there would put it
+     * before the post-DSL default-run backfill. Draining this queue
+     * after that backfill makes `runs { client { } }` observe the same
+     * defaults whether it appears before or after `minecraft { }`.
+     */
+    internal val deferredRunConfigurations =
+        mutableMapOf<String, MutableList<Action<RunConfig>>>()
+
+    /** Configure [run] with [actions], then fold an explicit
+     *  environment change into the eager binding map. Comparing before
+     *  and after the whole action queue avoids mistaking the default
+     *  convention for user intent; if the final value differs from the
+     *  value the action started with, the difference came from the
+     *  user's configuration. */
+    private fun executeUserConfigurations(
+        name: String,
+        run: RunConfig,
+        actions: List<Action<RunConfig>>
+    ) {
+        val before = run.environment.orNull
+        var index = 0
+        while (index < actions.size) {
+            actions[index++].execute(run)
+        }
+        val after = run.environment.orNull
+        if (after != before) {
+            if (after == null) runEnvironments.remove(name)
+            else runEnvironments[name] = after
+        }
+    }
+
+    /**
+     * Configure-or-declare implementation behind `named` and the named
+     * run verbs. Existing runs configure immediately; absent runs are
+     * registered lazily and their actions drain in declaration order
+     * from [applyDeferredRunConfigurations], after default registrations
+     * have supplied their conventions.
+     */
+    internal fun configureOrDeclare(name: String, action: Action<RunConfig>) {
+        deferredRunConfigurations[name]?.let { pending ->
+            pending += action
+            return
+        }
+        val existing = runs.findByName(name)
+        if (existing != null) {
+            executeUserConfigurations(name, existing, listOf(action))
+        } else {
+            deferredRunConfigurations[name] = mutableListOf(action)
+            // no configuration action here — see deferredRunConfigurations
+            runs.register(name)
+        }
+    }
+
+    /** Apply every queued upsert action in declaration order. Called
+     *  once defaults have been backfilled at the end of DSL evaluation. */
+    internal fun applyDeferredRunConfigurations() {
+        // A user action may itself upsert another run; keep draining so
+        // causally-discovered actions are not stranded on their lazy
+        // registrations.
+        while (deferredRunConfigurations.isNotEmpty()) {
+            for (name in deferredRunConfigurations.keys.toList()) {
+                val actions = deferredRunConfigurations.remove(name) ?: continue
+                val run = runs.findByName(name) ?: continue
+                executeUserConfigurations(name, run, actions)
+            }
+        }
+    }
 
     /**
      * Default auth for every run — `runs { auth { microsoft() } }`
@@ -154,17 +229,77 @@ abstract class RunsExtension @Inject constructor(objects: ObjectFactory) {
         action: Closure<*>
     ) = configFirst(name, Action { rc -> action.delegatingTo(rc) })
 
-    /** Configure a run by name — creates it if absent. */
-    fun named(name: String, action: Action<RunConfig>) {
-        runs.maybeCreate(name).let(action::execute)
-    }
+    /**
+     * Configure a run by name — creates a lazy declaration if absent.
+     * This is the upsert API: declaration order does not matter with
+     * respect to environment default runs. Defaults land as conventions
+     * first and the user action drains after them, so explicit values in
+     * [action] win in either order. Use [create] for strict creation
+     * that fails when the name already exists.
+     */
+    fun named(name: String, action: Action<RunConfig>) =
+        configureOrDeclare(name, action)
 
     /** Groovy DSL overload — `runs { named("client") { ... } }`. */
     fun named(
         name: String,
         @DelegatesTo(value = RunConfig::class, strategy = Closure.DELEGATE_FIRST)
         action: Closure<*>
-    ) = action.delegatingTo(runs.maybeCreate(name))
+    ) = configureOrDeclare(name, Action<RunConfig> { rc ->
+        action.delegatingTo(rc)
+    })
+
+    /** Configure or declare the main environment's `client` run. */
+    fun client(action: Action<RunConfig>) = named("client", action)
+
+    /** Groovy DSL overload — `runs { client { ... } }`. */
+    fun client(
+        @DelegatesTo(value = RunConfig::class, strategy = Closure.DELEGATE_FIRST)
+        action: Closure<*>
+    ) = named("client", action)
+
+    /** Configure or declare the main environment's `server` run. */
+    fun server(action: Action<RunConfig>) = named("server", action)
+
+    /** Groovy DSL overload — `runs { server { ... } }`. */
+    fun server(
+        @DelegatesTo(value = RunConfig::class, strategy = Closure.DELEGATE_FIRST)
+        action: Closure<*>
+    ) = named("server", action)
+
+    /** Configure or declare the main environment's `prodClient` run. */
+    fun prodClient(action: Action<RunConfig>) = named("prodClient", action)
+
+    /** Groovy DSL overload — `runs { prodClient { ... } }`. */
+    fun prodClient(
+        @DelegatesTo(value = RunConfig::class, strategy = Closure.DELEGATE_FIRST)
+        action: Closure<*>
+    ) = named("prodClient", action)
+
+    /** Configure or declare the main environment's `prodServer` run. */
+    fun prodServer(action: Action<RunConfig>) = named("prodServer", action)
+
+    /** Groovy DSL overload — `runs { prodServer { ... } }`. */
+    fun prodServer(
+        @DelegatesTo(value = RunConfig::class, strategy = Closure.DELEGATE_FIRST)
+        action: Closure<*>
+    ) = named("prodServer", action)
+
+    /**
+     * Groovy dynamic run verb — a closure call not resolved to a member
+     * (`fabricClient { }`, `ciServer { }`) is the same upsert as
+     * `named(name)`. Non-closure calls remain missing-method errors.
+     * Kotlin is statically typed, so env-scoped/custom names use
+     * `named("fabricClient") { }` there.
+     */
+    fun methodMissing(name: String, args: Any): Any? {
+        val argArray = args as Array<*>
+        if (argArray.size == 1 && argArray[0] is Closure<*>) {
+            @Suppress("UNCHECKED_CAST")
+            return named(name, argArray[0] as Closure<*>)
+        }
+        throw MissingMethodException(name, javaClass, argArray)
+    }
 
     /** Declare a custom run configuration. */
     fun create(name: String, action: Action<RunConfig>) {

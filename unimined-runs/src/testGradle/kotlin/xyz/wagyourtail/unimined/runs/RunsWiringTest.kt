@@ -4,6 +4,7 @@ import org.gradle.testfixtures.ProjectBuilder
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import xyz.wagyourtail.unimined.api.spec.Side
 import xyz.wagyourtail.unimined.minecraft.MinecraftExtension
 import xyz.wagyourtail.unimined.runs.task.MinecraftRunTask
 import xyz.wagyourtail.unimined.runs.task.isLaunchWrapperEraLaunch
@@ -21,8 +22,10 @@ class RunsWiringTest {
     @TempDir
     lateinit var dir: Path
 
-    private fun project() = ProjectBuilder.builder()
-        .withProjectDir(dir.toFile())
+    private fun project(
+        projectDir: java.io.File = dir.toFile()
+    ) = ProjectBuilder.builder()
+        .withProjectDir(projectDir)
         .build()
         .also { project ->
             project.plugins.apply("java")
@@ -106,6 +109,239 @@ class RunsWiringTest {
     }
 
     @Test
+    fun `versionless environment gets no default runs`() {
+        val project = project()
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        val runs = project.extensions.getByType(RunsExtension::class.java)
+        for (name in listOf("client", "server", "prodClient", "prodServer")) {
+            assertNull(runs.runs.findByName(name), "$name should not be backfilled")
+            assertNull(project.tasks.findByName(
+                "run${name.replaceFirstChar(Char::uppercase)}"))
+        }
+    }
+
+    @Test
+    fun `client pinned environment gets only client default runs`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("main") { env ->
+            env.version.set("1.20.1")
+            env.side.set(Side.CLIENT)
+        }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        val runs = project.extensions.getByType(RunsExtension::class.java)
+        assertNotNull(runs.runs.findByName("client"))
+        assertNotNull(runs.runs.findByName("prodClient"))
+        assertNull(runs.runs.findByName("server"))
+        assertNull(runs.runs.findByName("prodServer"))
+        assertNotNull(project.tasks.findByName("runClient"))
+        assertNotNull(project.tasks.findByName("runProdClient"))
+        assertNull(project.tasks.findByName("runServer"))
+        assertNull(project.tasks.findByName("runProdServer"))
+    }
+
+    @Test
+    fun `server pinned environment gets only server default runs`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("main") { env ->
+            env.version.set("1.20.1")
+            env.side.set(Side.SERVER)
+        }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        val runs = project.extensions.getByType(RunsExtension::class.java)
+        assertNull(runs.runs.findByName("client"))
+        assertNull(runs.runs.findByName("prodClient"))
+        assertNotNull(runs.runs.findByName("server"))
+        assertNotNull(runs.runs.findByName("prodServer"))
+    }
+
+    @Test
+    fun `merged and common sides keep both default run pairs`() {
+        for ((index, side) in listOf(Side.MERGED, Side.COMMON).withIndex()) {
+            val project = project(
+                dir.resolve("side-$index").toFile().apply { mkdirs() })
+            val ext = project.extensions.getByType(MinecraftExtension::class.java)
+            ext.sourceSet("main") { env ->
+                env.version.set("1.20.1")
+                env.side.set(side)
+            }
+            (project as org.gradle.api.internal.project.ProjectInternal)
+                .evaluate()
+
+            val runs = project.extensions.getByType(RunsExtension::class.java)
+            for (name in listOf("client", "server", "prodClient", "prodServer")) {
+                assertNotNull(runs.runs.findByName(name),
+                    "$side should keep $name")
+            }
+        }
+    }
+
+    @Test
+    fun `explicit declaration materializes even when the env side excludes that default`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("main") { env ->
+            env.version.set("1.20.1")
+            env.side.set(Side.SERVER)
+        }
+        val runs = project.extensions.getByType(RunsExtension::class.java)
+        runs.client { it.width.set(854) }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        assertEquals(854, runs.runs.getByName("client").width.get())
+        assertNotNull(project.tasks.findByName("runClient"))
+        assertNull(runs.runs.findByName("prodClient"),
+            "explicit client must not imply the prodClient default")
+    }
+
+    @Test
+    fun `user client upsert survives backfill and materializes on a versionless env`() {
+        val project = project()
+        val runs = project.extensions.getByType(RunsExtension::class.java)
+        runs.client { run ->
+            run.width.set(854)
+            run.jvmArgs.add("-Xmx4G")
+        }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        val client = runs.runs.getByName("client")
+        assertEquals(854, client.width.get())
+        assertEquals(listOf("-Xmx4G"), client.jvmArgs.get())
+        assertEquals("main", client.environment.get())
+        assertEquals("client", client.type.get())
+        assertNotNull(project.tasks.findByName("runClient"),
+            "explicit declarations materialize even without a version")
+        assertNull(runs.runs.findByName("server"),
+            "an explicit client must not trigger unrelated default backfill")
+    }
+
+    @Test
+    fun `client upsert is independent of minecraft declaration order`() {
+        fun configure(runsFirst: Boolean, projectDir: java.io.File): Pair<RunConfig, org.gradle.api.Task?> {
+            val project = project(projectDir)
+            val ext = project.extensions.getByType(MinecraftExtension::class.java)
+            val runs = project.extensions.getByType(RunsExtension::class.java)
+            val configureRuns = {
+                runs.client { run ->
+                    run.width.set(854)
+                    run.jvmArgs.add("-Xmx4G")
+                }
+            }
+            val configureMinecraft = {
+                ext.sourceSet("main") { env -> env.version.set("1.20.1") }
+            }
+            if (runsFirst) {
+                configureRuns()
+                configureMinecraft()
+            } else {
+                configureMinecraft()
+                configureRuns()
+            }
+            (project as org.gradle.api.internal.project.ProjectInternal)
+                .evaluate()
+            return runs.runs.getByName("client") to project.tasks.findByName("runClient")
+        }
+
+        val beforeDir = dir.resolve("runs-before").toFile().apply { mkdirs() }
+        val afterDir = dir.resolve("runs-after").toFile().apply { mkdirs() }
+        val (beforeRun, beforeTask) = configure(true, beforeDir)
+        val (afterRun, afterTask) = configure(false, afterDir)
+
+        for (run in listOf(beforeRun, afterRun)) {
+            assertEquals(854, run.width.get())
+            assertEquals(listOf("-Xmx4G"), run.jvmArgs.get())
+            assertEquals("main", run.environment.get())
+            assertEquals("client", run.type.get())
+        }
+        assertNotNull(beforeTask)
+        assertNotNull(afterTask)
+    }
+
+    @Test
+    fun `predeclared env scoped default binds to its env and receives default conventions`() {
+        val project = project()
+        val runs = project.extensions.getByType(RunsExtension::class.java)
+        // declared before the env exists — the name is still the env's
+        // default-run slot, not a main-bound custom run
+        runs.named("fabricClient") { run -> run.width.set(854) }
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("fabric") { env -> env.version.set("1.20.1") }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        val run = runs.runs.getByName("fabricClient")
+        assertEquals(854, run.width.get())
+        assertEquals("fabric", run.environment.get())
+        assertEquals("client", run.type.get())
+        assertEquals("fabric", runs.effectiveEnvironment(project, run))
+        assertNotNull(project.tasks.findByName("runFabricClient"))
+    }
+
+    @Test
+    fun `upsert environment override retargets task ownership`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.sourceSet("main") { env -> env.version.set("1.20.1") }
+        ext.sourceSet("fabric") { env -> env.version.set("1.20.1") }
+        val runs = project.extensions.getByType(RunsExtension::class.java)
+        runs.named("custom") { run ->
+            run.environment.set("fabric")
+            run.width.set(854)
+        }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        assertEquals("fabric", runs.effectiveEnvironment(
+            project, runs.runs.getByName("custom")))
+        assertEquals(854, runs.runs.getByName("custom").width.get())
+        assertNotNull(project.tasks.findByName("runCustom"),
+            "the fabric env pass must claim the retargeted run")
+    }
+
+    @Test
+    fun `explicit prod override wins over completed prod default`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        val runs = project.extensions.getByType(RunsExtension::class.java)
+        runs.prodClient { run -> run.prod.set(false) }
+        ext.sourceSet("main") { env -> env.version.set("1.20.1") }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        assertFalse(runs.runs.getByName("prodClient").prod.get())
+    }
+
+    @Test
+    fun `composition root without version gets no runs while members do`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.common("main") { common ->
+            common.minecraft("fabric") { env -> env.version.set("1.20.1") }
+        }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        val runs = project.extensions.getByType(RunsExtension::class.java)
+        assertNull(runs.runs.findByName("client"),
+            "the versionless composition root must not get a client run")
+        assertNull(runs.runs.findByName("server"),
+            "the versionless composition root must not get a server run")
+        assertNotNull(runs.runs.findByName("fabricClient"))
+        assertNotNull(runs.runs.findByName("fabricServer"))
+        assertNotNull(project.tasks.findByName("runFabricClient"))
+        assertNotNull(project.tasks.findByName("runFabricServer"))
+    }
+
+    @Test
     fun `custom run config materializes a task`() {
         val project = project()
         val ext = project.extensions.getByType(MinecraftExtension::class.java)
@@ -141,7 +377,7 @@ class RunsWiringTest {
 
         val agentFile = dir.resolve("agent.jar").toFile().apply { writeBytes(byteArrayOf(0)) }
         val runs = project.extensions.getByType(RunsExtension::class.java)
-        runs.runs.getByName("client").javaagents.from(agentFile)
+        runs.client { run -> run.javaagents.from(agentFile) }
 
         // transform-mutator path: specs add typed paths, wiring maps
         // them onto `mutatedJavaagents` for -javaagent: rendering
@@ -288,7 +524,7 @@ class RunsWiringTest {
             env.version.set("1.20.1")
         }
         val runs = project.extensions.getByType(RunsExtension::class.java)
-        runs.runs.named("client") { run ->
+        runs.named("client") { run ->
             run.javaVersion.set(21)
         }
         (project as org.gradle.api.internal.project.ProjectInternal)
@@ -312,7 +548,7 @@ class RunsWiringTest {
         }
         val runs = project.extensions.getByType(RunsExtension::class.java)
         val chimera = dir.resolve("chimera.jar").toFile().apply { writeBytes(byteArrayOf(1)) }
-        runs.runs.named("prodClient") { run ->
+        runs.named("prodClient") { run ->
             run.modArtifact.from(chimera)
         }
         (project as org.gradle.api.internal.project.ProjectInternal)
@@ -338,6 +574,7 @@ class RunsWiringTest {
         }
         val fabric = ext.sourceSet("fabric") { env ->
             env.inheritParent.set(false)
+            env.version.set("1.20.1")
             env.compose("main")
         }
         // stand-in for unimined-mod's chimera assembly — the wiring
@@ -366,6 +603,7 @@ class RunsWiringTest {
         }
         ext.sourceSet("lexforge7") { env ->
             env.inheritParent.set(false)
+            env.version.set("1.20.1")
             env.compose("main")
             // the FG2 runtime-deobf-era shape — forge wiring clears this
             // capability because no nested-jar mechanism exists and the
@@ -422,6 +660,7 @@ class RunsWiringTest {
         }
         ext.sourceSet("fabric") { env ->
             env.inheritParent.set(false)
+            env.version.set("1.20.1")
             env.compose("main")
         }
         // deliberately NO chimeraJar task — the undeclared-assembly shape
@@ -446,6 +685,7 @@ class RunsWiringTest {
         }
         ext.sourceSet("fabric") { env ->
             env.inheritParent.set(false)
+            env.version.set("1.20.1")
             env.compose("main")
         }
         project.tasks.register("chimeraJar") {
@@ -454,7 +694,7 @@ class RunsWiringTest {
         val manual = dir.resolve("manual.jar").toFile()
             .apply { writeBytes(byteArrayOf(1)) }
         val runs = project.extensions.getByType(RunsExtension::class.java)
-        runs.runs.named("fabricProdClient") { run ->
+        runs.named("fabricProdClient") { run ->
             run.modArtifact.from(manual)
         }
         (project as org.gradle.api.internal.project.ProjectInternal)
@@ -612,6 +852,8 @@ class RunsWiringTest {
 
         val runs = project.extensions.getByType(RunsExtension::class.java)
         runs.named("myDatagen") { it.type.set("data") }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
         assertEquals("data", runs.runs.getByName("myDatagen").type.get())
         // name-convention parity: unset type resolves to the run name
         assertEquals("client", runs.runs.getByName("client").type.get())
@@ -652,6 +894,8 @@ class RunsWiringTest {
             env.version.set("1.20.1")
         }
 
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
         val task = project.tasks.findByName("uniminedRuns")
         assertTrue(task is RunsReportTask)
         task as RunsReportTask
@@ -677,6 +921,8 @@ class RunsWiringTest {
         runs.create("solo") {
             it.from(runs.runs.named("client"))
         }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
 
         assertTrue(runs.runs.getByName("client").singleInstance.get())
         assertTrue(runs.runs.getByName("solo").singleInstance.get())
@@ -1270,6 +1516,8 @@ class RunsWiringTest {
             run.downloadAssets.set(false)
         }
         runs.create("derived") { it.from(runs.runs.named("server")) }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
 
         val derived = runs.runs.getByName("derived")
         assertEquals("stop\n", derived.stdin.get())

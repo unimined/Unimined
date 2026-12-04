@@ -60,7 +60,7 @@ abstract class PrepareRunTask : DefaultTask() {
     abstract val dynLibRenames: org.gradle.api.provider.MapProperty<String, String>
 
     init {
-        group = "unimined"
+        group = "unimined runs"
         dynLibRenames.convention(emptyMap())
     }
 

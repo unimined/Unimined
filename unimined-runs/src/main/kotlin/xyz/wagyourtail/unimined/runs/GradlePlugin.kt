@@ -2,6 +2,7 @@ package xyz.wagyourtail.unimined.runs
 
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import xyz.wagyourtail.unimined.api.util.afterDslEval
 import xyz.wagyourtail.unimined.api.util.uniminedAdopt
 import xyz.wagyourtail.unimined.minecraft.MinecraftExtension
 import xyz.wagyourtail.unimined.runs.internal.RunsWiring
@@ -24,12 +25,25 @@ class GradlePlugin : Plugin<Project> {
             target.uniminedAdopt("runs", RunsExtension::class.java)
         }
 
+        // Validity-aware defaults and user upsert configuration are
+        // finalized once, ahead of every per-env run callback registered
+        // below. One project-level hook is important: a predeclared
+        // `<env>Client` must gain its env binding before ANY env's task-
+        // claiming callback runs, or `main` could claim it first.
+        target.afterDslEval {
+            target.extensions.findByType(MinecraftExtension::class.java)
+                ?.environments?.forEach { environment ->
+                    RunsWiring.backfillDefaultRuns(environment, extension)
+                }
+            extension.applyDeferredRunConfigurations()
+        }
+
         // `genLaunchScripts` — aggregate the per-run
         // `genLaunchScript<Name>` script emitters (MDG
         // `createLaunchScripts` parity); RunsWiring dependsOn's each
         // script task as runs materialize
         target.tasks.register("genLaunchScripts") { t ->
-            t.group = "unimined"
+            t.group = "unimined runs"
             t.description = "Emit runnable .sh/.cmd launch scripts " +
                 "for every unimined run config"
         }
@@ -39,7 +53,7 @@ class GradlePlugin : Plugin<Project> {
         // container lazily so env-bound runs registered after apply
         // still appear
         target.tasks.register("uniminedRuns", RunsReportTask::class.java) { t ->
-            t.group = "unimined"
+            t.group = "unimined runs"
             t.description = "Report the declared unimined run " +
                 "configurations (task, env, side, type, main class)"
             t.reportLines.set(target.provider {

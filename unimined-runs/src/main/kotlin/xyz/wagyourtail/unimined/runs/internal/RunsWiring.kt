@@ -18,6 +18,7 @@ import xyz.wagyourtail.unimined.mclauncher.Natives
 import xyz.wagyourtail.unimined.mclauncher.OperatingSystem
 import xyz.wagyourtail.unimined.mclauncher.VersionChain
 import xyz.wagyourtail.unimined.mclauncher.VersionData
+import xyz.wagyourtail.unimined.api.spec.Side
 import xyz.wagyourtail.unimined.minecraft.MinecraftEnvironment
 import xyz.wagyourtail.unimined.minecraft.MinecraftExtension
 import xyz.wagyourtail.unimined.minecraft.ModGroups
@@ -56,7 +57,7 @@ internal object RunsWiring {
             val encrypt = project.providers.gradleProperty("unimined.auth.encrypt")
                 .orNull?.toBoolean() == true
             project.tasks.register("loginMicrosoft") { t ->
-                t.group = "unimined"
+                t.group = "unimined runs"
                 t.description = "Microsoft device-code login — stores " +
                     "credentials for `auth { microsoft() }` runs"
                 t.doLast {
@@ -79,55 +80,6 @@ internal object RunsWiring {
             }
         }
 
-        // default client/server runs — `client`/`server` for the `main`
-        // environment, `<env>Client`/`<env>Server` for others
-        // `register` (not `maybeCreate`) keeps environment binding set
-        // before `.all` callbacks realize the element — callbacks from
-        // other environments then see the bound value and skip
-        val clientName = if (environmentId == "main") "client" else "${environmentId}Client"
-        val serverName = if (environmentId == "main") "server" else "${environmentId}Server"
-        if (extension.runs.findByName(clientName) == null) {
-            extension.runEnvironments[clientName] = environmentId
-            extension.runs.register(clientName) {
-                it.environment.convention(environmentId)
-                // `type` conventions to the run name — env-scoped names
-                // (`lexforge7Client`) aren't the run kind; loader run
-                // mutators gate on `client`/`server` and would skip
-                // the launch config entirely otherwise
-                it.type.convention("client")
-            }
-        }
-        if (extension.runs.findByName(serverName) == null) {
-            extension.runEnvironments[serverName] = environmentId
-            extension.runs.register(serverName) {
-                it.environment.convention(environmentId)
-                it.type.convention("server")
-            }
-        }
-        // prod-namespace variants — runProdClient/runProdServer launch
-        // the compiled/remapped mod jar against the raw (production-
-        // namespace) MC artifact, 1.x runObfClient/runObfServer parity
-        val prodClientName =
-            if (environmentId == "main") "prodClient" else "${environmentId}ProdClient"
-        val prodServerName =
-            if (environmentId == "main") "prodServer" else "${environmentId}ProdServer"
-        if (extension.runs.findByName(prodClientName) == null) {
-            extension.runEnvironments[prodClientName] = environmentId
-            extension.runs.register(prodClientName) {
-                it.environment.convention(environmentId)
-                it.prod.convention(true)
-                it.type.convention("client")
-            }
-        }
-        if (extension.runs.findByName(prodServerName) == null) {
-            extension.runEnvironments[prodServerName] = environmentId
-            extension.runs.register(prodServerName) {
-                it.environment.convention(environmentId)
-                it.prod.convention(true)
-                it.type.convention("server")
-            }
-        }
-
         // datagen/gametest child envs — materialize runs from the
         // PARENT's loader descriptor capabilities (combineWith excludes
         // LOADER, so the child carries none of its own). Deferred to
@@ -143,20 +95,16 @@ internal object RunsWiring {
         val natives = nativesConfiguration(project, environment, minecraft)
 
         extension.runs.all { run ->
-            // prefer the eager intended-env record — run.environment's
-            // "main" convention resolves before register actions apply
-            // on other envs' wire passes and would falsely match
-            val bound = extension.runEnvironments[run.name]
-                ?: run.environment.orNull
-            if (bound == null) {
-                run.environment.convention(environmentId)
-            }
             val taskName = "run${run.name.replaceFirstChar(Char::uppercase)}"
-            // claiming defers to post-DSL — `splitEnvironmentSourceSets`
-            // retargets client-side runs bound to `main` onto its split
+            // This callback only installs a post-DSL claim. The
+            // plugin-level finalizer runs first and performs default
+            // completion/binding plus the user-upsert drain, so the
+            // effective environment read below sees final DSL state.
+            // Deferring is also what lets `splitEnvironmentSourceSets`
+            // retarget client-side runs bound to `main` onto its split
             // client env (the common env's intersection jar can't
-            // launch a client), and the DSL's final state is the only
-            // reliable basis for which env pass owns the task
+            // launch a client); every env installs this callback and
+            // only the effective owner materializes the task.
             project.afterDslEval {
                 if (extension.effectiveEnvironment(project, run)
                         != environmentId) return@afterDslEval
@@ -166,6 +114,99 @@ internal object RunsWiring {
                     project, environment, run, sourceSet,
                     minecraft, transform, natives)
             }
+        }
+    }
+
+    /**
+     * Backfill this environment's default runs once the DSL is final.
+     *
+     * Validity is deliberately read here rather than at environment
+     * binding: version/loader/side verbs execute after binding, and
+     * composition-only roots intentionally remain versionless. A
+     * versionless environment gets no implicit runs. CLIENT-pinned
+     * environments get only the client pair, SERVER-pinned environments
+     * only the server pair, and MERGED/COMMON/unset environments both;
+     * each pair is the dev run plus its prod-namespace variant.
+     *
+     * Exact-name declarations that already exist are *completed*, not
+     * overwritten: the environment binding is registration metadata and
+     * the default values are conventions, so explicit user `.set`s win.
+     * Completion also applies to a user-declared run whose side/version
+     * would have made the automatic default invalid — explicit intent
+     * still materializes and fails at execution if the env cannot
+     * launch it.
+     */
+    internal fun backfillDefaultRuns(
+        environment: MinecraftEnvironment,
+        extension: RunsExtension
+    ) {
+        val environmentId = environment.environmentId
+        val hasVersion = environment.version.orNull != null
+        val side = environment.side.orNull
+        val includeClient = hasVersion && side != Side.SERVER
+        val includeServer = hasVersion && side != Side.CLIENT
+        completeDefaultRun(
+            extension, defaultRunName(environmentId, "client"),
+            environmentId, includeClient
+        ) { run ->
+            run.environment.convention(environmentId)
+            // `type` conventions to the run kind — env-scoped
+            // names (`lexforge7Client`) aren't the userdev key;
+            // loader mutators gate on `client`/`server`
+            run.type.convention("client")
+        }
+        completeDefaultRun(
+            extension, defaultRunName(environmentId, "server"),
+            environmentId, includeServer
+        ) { run ->
+            run.environment.convention(environmentId)
+            run.type.convention("server")
+        }
+        completeDefaultRun(
+            extension, defaultRunName(environmentId, "prodClient"),
+            environmentId, includeClient
+        ) { run ->
+            run.environment.convention(environmentId)
+            run.prod.convention(true)
+            run.type.convention("client")
+        }
+        completeDefaultRun(
+            extension, defaultRunName(environmentId, "prodServer"),
+            environmentId, includeServer
+        ) { run ->
+            run.environment.convention(environmentId)
+            run.prod.convention(true)
+            run.type.convention("server")
+        }
+    }
+
+    /** `client`/`server` naming for `main`, `<env>Client`-style otherwise. */
+    private fun defaultRunName(environmentId: String, kind: String): String =
+        if (environmentId == SourceSet.MAIN_SOURCE_SET_NAME) kind
+        else environmentId + kind.replaceFirstChar(Char::uppercase)
+
+    /**
+     * Apply default registration effects to [name] without replacing a
+     * user declaration. `findByName` is intentional: upsert declarations
+     * must be realized here so their pending user actions can drain after
+     * these conventions. Binding is recorded whether the run was created
+     * by this backfill or merely completed, mirroring what eager default
+     * registration used to record.
+     */
+    private fun completeDefaultRun(
+        extension: RunsExtension,
+        name: String,
+        environmentId: String,
+        createIfMissing: Boolean,
+        configure: (RunConfig) -> Unit
+    ) {
+        val existing = extension.runs.findByName(name)
+        if (existing != null) {
+            extension.runEnvironments[name] = environmentId
+            configure(existing)
+        } else if (createIfMissing) {
+            extension.runEnvironments[name] = environmentId
+            extension.runs.register(name) { run -> configure(run) }
         }
     }
 
@@ -240,13 +281,12 @@ internal object RunsWiring {
             ModGroups.selected(
                 environment, run.loadedMods.orNull.orEmpty(), run.prod.get())
         }
-        // the loader descriptor is a provider — `registerRunTask`
-        // fires inside runs.all when the auto-registered env runs
-        // realize, which precedes the env's own `loader()` configure;
-        // reading loaderSpec at execution is what resolves it then.
-        // Only strings (the capability channel names) and the
-        // serialized group value reach task state — the descriptor
-        // itself never does (it isn't CC-serializable).
+        // the loader descriptor is a provider. Task registration is
+        // already post-DSL, but reading loaderSpec here would still make
+        // task configuration depend on loader finalization and capture a
+        // non-CC-serializable object; resolving at execution keeps only
+        // strings (capability channel names) and serialized group values
+        // in task state.
         val runDescriptor = project.provider {
             environment.loaderSpec.orNull?.let {
                 xyz.wagyourtail.unimined.transform.loader
@@ -476,7 +516,7 @@ internal object RunsWiring {
                 project.layout.projectDirectory.file("verification-results.md"))
             run.beforeRunDeps.forEach { task.dependsOn(it) }
             beforeRunTasks.forEach { task.dependsOn(it) }
-            task.group = "unimined"
+            task.group = "unimined runs"
             task.description = "Launch Minecraft " +
                     (environment.version.orNull ?: "<unset>") +
                     " (${run.name}, env '$environmentId')"
@@ -808,9 +848,12 @@ internal object RunsWiring {
             runDescriptor.orNull?.capabilities?.get("gametestJunit")
         run.unitTest.convention(run.type.orElse(run.name)
             .map { junitArgsProperty != null && it == "junit" })
-        // `runs.all` fires before `register`ed runs apply their
-        // configure action — `type` still reads as the name then, so
-        // materialized junit runs resolve through the eager channel
+        // Loader run types are themselves contributed post-DSL. When
+        // their registration realizes, `runs.all` can fire ahead of the
+        // registration's configure action and the nested task-claim can
+        // run in that same wave — `type` may still read as the run name
+        // here, so materialized junit runs resolve through the eager
+        // channel recorded before registration.
         val declaredType = project.extensions
             .getByType(RunsExtension::class.java)
             .runDeclaredTypes[run.name]

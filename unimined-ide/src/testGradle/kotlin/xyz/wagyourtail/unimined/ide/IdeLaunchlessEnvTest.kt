@@ -51,11 +51,12 @@ class IdeLaunchlessEnvTest {
         // loader: the blank-project shape from the user report
         project.extensions.getByType(MinecraftExtension::class.java)
             .sourceSet("main")
-        evaluate(project)
 
-        // runs still auto-register — the degrade is at IDE emission,
-        // not run declaration
+        // validity-aware defaults do not register on a versionless env;
+        // an explicit declaration is what exercises the IDE degrade here
         val runs = project.extensions.getByType(RunsExtension::class.java)
+        runs.client { }
+        evaluate(project)
         assertTrue(runs.runs.findByName("client") != null)
 
         for (taskName in listOf("genIdeaRuns", "genEclipseRuns", "genVsCodeRuns")) {
@@ -95,9 +96,10 @@ class IdeLaunchlessEnvTest {
         val project = project()
         val ext = project.extensions.getByType(MinecraftExtension::class.java)
         val env = ext.sourceSet("main")
+        val runs = project.extensions.getByType(RunsExtension::class.java)
+        runs.client { }
         evaluate(project)
 
-        val runs = project.extensions.getByType(RunsExtension::class.java)
         val run = runs.runs.getByName("client")
         val sourceSet = project.extensions.getByType(
             org.gradle.api.tasks.SourceSetContainer::class.java)
