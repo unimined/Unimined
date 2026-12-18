@@ -33,7 +33,9 @@ object UniminedProblems {
         details: String? = null,
         severity: Severity = Severity.WARNING
     ) {
-        if (GradleVersion.current().baseVersion >= PROBLEMS_MIN) {
+        if (GradleVersion.current().baseVersion >= PROBLEMS_MIN &&
+            ProblemsApi.SUPPORTED
+        ) {
             ProblemsApi.report(objects, id, summary, details, severity)
         }
         logger.warn(
@@ -84,6 +86,43 @@ object UniminedProblems {
      *  on Gradle ≥ 8.6 — the class is never touched below the floor. */
     private object ProblemsApi {
 
+        /**
+         * The incubating API shifted shape across releases, so no
+         * single version gate covers it — probe the exact methods
+         * this impl links instead:
+         *  - 8.6–8.10: `Problems.forNamespace` era, the reporter has
+         *    only `reporting`/`throwing` — no problem ids at all
+         *  - 8.11: `getReporter()` replaces `forNamespace`
+         *  - 8.13: `report(ProblemId, …)` and `ProblemId.create` land
+         *  - 9.9.0: `Problems.getGroups()` root registry lands
+         * Below 8.13 [SUPPORTED] is false and the report degrades to
+         * the logger line every caller still emits. Linkage errors
+         * are throwables too — a missing `ProblemId` class on the
+         * oldest releases must not escape the probe.
+         */
+        val SUPPORTED: Boolean = try {
+            org.gradle.api.problems.Problems::class.java
+                .getMethod("getReporter")
+            org.gradle.api.problems.ProblemReporter::class.java
+                .getMethod(
+                    "report",
+                    org.gradle.api.problems.ProblemId::class.java,
+                    org.gradle.api.Action::class.java
+                )
+            true
+        } catch (t: Throwable) {
+            false
+        }
+
+        /** `Problems.getGroups()` exists only on Gradle 9.9+. */
+        private val HAS_GROUPS: Boolean = try {
+            org.gradle.api.problems.Problems::class.java
+                .getMethod("getGroups")
+            true
+        } catch (t: Throwable) {
+            false
+        }
+
         fun report(
             objects: ObjectFactory,
             id: String,
@@ -102,15 +141,34 @@ object UniminedProblems {
             problems.reporter.report(
                 org.gradle.api.problems.ProblemId.create(
                     "unimined/$id", summary,
-                    // `others` root → namespaced second-level group;
-                    // the 2-arg ProblemGroup.create is deprecated
-                    problems.groups.others.group("unimined")
+                    uniminedGroup(problems)
                 )
             ) { spec ->
                 spec.details(details ?: summary)
                     .severity(sev)
             }
         }
+
+        /**
+         * The `unimined` group — namespaced under the `others` root
+         * where the root-group registry exists (Gradle 9.9+), the
+         * deprecated static factory below that: pre-9.9 the 2-arg
+         * `ProblemGroup.create` is the only way to build a group, and
+         * it exists on every release with the reporter API. The 9.9+
+         * branch links `getGroups()` lazily — it never executes (and
+         * so never resolves) on runtimes without it.
+         */
+        private fun uniminedGroup(
+            problems: org.gradle.api.problems.Problems
+        ): org.gradle.api.problems.ProblemGroup =
+            if (HAS_GROUPS) {
+                // `others` root → namespaced second-level group
+                problems.groups.others.group("unimined")
+            } else {
+                @Suppress("DEPRECATION")
+                org.gradle.api.problems.ProblemGroup
+                    .create("unimined", "Unimined")
+            }
 
         /** Service-injection carrier — `Problems` isn't an extension;
          *  Gradle injects it into `objects.newInstance` classes. */
