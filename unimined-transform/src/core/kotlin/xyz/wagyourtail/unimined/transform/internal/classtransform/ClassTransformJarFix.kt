@@ -45,12 +45,21 @@ object ClassTransformJarFix {
         manager.addCustomAnnotationHandler(CSuperOverrideAnnotationHandler(), HandlerPosition.PRE)
         manager.addCustomAnnotationHandler(CSurgeryStubStripHandler(), HandlerPosition.PRE)
         manager.addCustomAnnotationHandler(CSurgeryAnnotationHandler(), HandlerPosition.POST)
-        for (tx in transformers.keys) manager.addTransformer(tx)
+        // Exists-gate before registration, not only before transform.
+        // Transformer registration validates annotation method patterns
+        // against every @CTransformer name; retaining absent aliases (or
+        // an era-selected empty list) makes classtransform validate the
+        // wrong-era shape and produce CONTINUE-mode noise even though no
+        // target will ever be transformed. The ObjectHolderRegistry
+        // FG2/ModLauncher split depends on this filtering.
+        val effectiveTransformers = transformers.mapValues { (_, entries) ->
+            entries.filter { fs.getPath(it).exists() }
+        }.filterValues { it.isNotEmpty() }
+        for (tx in effectiveTransformers.keys) manager.addTransformer(tx)
 
-        for (entries in transformers.values) {
+        for (entries in effectiveTransformers.values) {
             for (file in entries) {
                 val path = fs.getPath(file)
-                if (!path.exists()) continue
                 val name = file.removeSuffix(".class").replace('/', '.')
                 manager.transform(name, path.readBytes())?.let {
                     path.writeBytes(fixInterfaceInvokes(it, provider))

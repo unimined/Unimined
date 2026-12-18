@@ -50,18 +50,22 @@ class CombinePackagingTest {
 
     /** Write one marker file into the env source set's classes and
      *  resources output dirs so jar contents are observable. */
-    private fun writeOutputs(project: org.gradle.api.Project, envId: String) {
+    private fun writeOutputs(
+        project: org.gradle.api.Project,
+        envId: String,
+        outputId: String = envId
+    ) {
         val output = sourceSets(project).getByName(envId).output
         output.classesDirs.files.forEach { classes ->
             Files.write(
-                classes.toPath().resolve("com/example/$envId/Entry.class")
+                classes.toPath().resolve("com/example/$outputId/Entry.class")
                     .also { Files.createDirectories(it.parent) },
                 byteArrayOf(1)
             )
         }
         output.resourcesDir?.let { res ->
             Files.write(
-                res.toPath().resolve("$envId.txt")
+                res.toPath().resolve("$outputId.txt")
                     .also { Files.createDirectories(it.parent) },
                 byteArrayOf(2)
             )
@@ -111,6 +115,54 @@ class CombinePackagingTest {
         assertTrue(entries.contains("main.txt"), "main resources: $entries")
         assertTrue(entries.contains("com/example/fabric/Entry.class"), "own classes: $entries")
         assertTrue(entries.contains("fabric.txt"), "own resources: $entries")
+    }
+
+    @Test
+    fun `main env jar embeds combined output`() {
+        // Regression: `main` reuses the Java plugin's jar, so the
+        // non-main envJar wiring used to skip it entirely — shadow
+        // combined outputs (the common cross-project shared-code shape)
+        // silently dropped out of the very artifact consumers run.
+        val project = project()
+        val ext = minecraft(project)
+        val api = sourceSets(project).create("api")
+        ext.main.combineWith(api)
+        writeOutputs(project, "main")
+        writeOutputs(project, "api")
+
+        val entries = jarEntries(project, "jar")
+        assertTrue(entries.contains("com/example/api/Entry.class"), "api classes: $entries")
+        assertTrue(entries.contains("api.txt"), "api resources: $entries")
+        assertTrue(entries.contains("com/example/main/Entry.class"), "own classes: $entries")
+        assertTrue(entries.contains("main.txt"), "own resources: $entries")
+    }
+
+    @Test
+    fun `main env jar embeds cross-project combined output`() {
+        // zume/baritone shape: the consumed source set lives in a
+        // sibling project that has Java but no minecraft env of its own.
+        val rootDir = dir.resolve("root").also(Files::createDirectories)
+        val apiDir = dir.resolve("api").also(Files::createDirectories)
+        val project = ProjectBuilder.builder()
+            .withProjectDir(rootDir.toFile()).build().also {
+                it.plugins.apply("java")
+                it.plugins.apply(GradlePlugin::class.java)
+            }
+        val apiProject = ProjectBuilder.builder()
+            .withParent(project)
+            .withProjectDir(apiDir.toFile()).build()
+        apiProject.plugins.apply("java")
+
+        val ext = minecraft(project)
+        ext.main.combineWith(apiProject, sourceSets(apiProject).getByName("main"))
+        writeOutputs(project, "main")
+        writeOutputs(apiProject, "main", "api")
+
+        val entries = jarEntries(project, "jar")
+        assertTrue(entries.contains("com/example/api/Entry.class"), "api classes: $entries")
+        assertTrue(entries.contains("api.txt"), "api resources: $entries")
+        assertTrue(entries.contains("com/example/main/Entry.class"), "own classes: $entries")
+        assertTrue(entries.contains("main.txt"), "own resources: $entries")
     }
 
     @Test

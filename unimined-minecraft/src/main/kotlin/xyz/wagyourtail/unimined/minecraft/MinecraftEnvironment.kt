@@ -2599,7 +2599,21 @@ abstract class MinecraftEnvironment @Inject internal constructor(
      *  [defaultRemapJar] is set — metadata/JiJ pipeline steps ride
      *  whichever artifact is the publish output. */
     private fun wireEnvJar(sourceSet: SourceSet) {
-        if (environmentId == "main") return
+        if (environmentId == "main") {
+            // `main` reuses the Java plugin's existing jar rather than
+            // registering an env-specific one. That jar still has to
+            // honor shadow-mode combine edges — cross-project shared
+            // code (zume's :api, baritone-style api source sets) ships
+            // inside the environment artifact exactly as it does for
+            // non-main envs. matching+configureEach also covers plugin
+            // application orders where `jar` registers after this bind.
+            project.tasks.matching {
+                it.name == sourceSet.jarTaskName && it is org.gradle.jvm.tasks.Jar
+            }.configureEach {
+                (it as org.gradle.jvm.tasks.Jar).from(packagedCombinedOutputs)
+            }
+            return
+        }
         val jarName = sourceSet.getJarTaskName()
         if (project.tasks.findByName(jarName) != null) return
         project.tasks.register(jarName, org.gradle.jvm.tasks.Jar::class.java) { jar ->

@@ -3,6 +3,8 @@ package xyz.wagyourtail.unimined.mod.internal
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.gradle.api.Project
+import org.gradle.api.file.FileCopyDetails
+import org.gradle.api.file.FileVisitDetails
 import org.gradle.api.tasks.SourceSet
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.jvm.tasks.Jar
@@ -282,12 +284,41 @@ internal object ModPackagingWiring {
                         ?: emptySet()
                 }
                 pr.eachFile { details ->
-                    if (details.file.absolutePath in merged.get()) {
+                    val mergedPaths = merged.get()
+                    if (mergedPaths.isNotEmpty() &&
+                        copySourceFile(details)?.absolutePath in mergedPaths
+                    ) {
                         details.exclude()
                     }
                 }
             }
     }
+
+    /**
+     * Best-effort source file behind a copy detail. Gradle's public
+     * [FileCopyDetails.getFile] is deliberately unsupported whenever
+     * resource filtering is active, but the exclusion list is recorded
+     * as absolute source paths. Fall back to the underlying visit details
+     * in that case; this is the only identity information that can
+     * distinguish a generated resource from a same-path manual resource.
+     */
+    internal fun copySourceFile(details: FileCopyDetails): java.io.File? =
+        runCatching { details.file }.getOrElse {
+            runCatching {
+                var type: Class<*>? = details.javaClass
+                while (type != null) {
+                    val field = runCatching {
+                        type.getDeclaredField("fileDetails")
+                    }.getOrNull()
+                    if (field != null) {
+                        field.isAccessible = true
+                        return@runCatching (field.get(details) as? FileVisitDetails)?.file
+                    }
+                    type = type.superclass
+                }
+                null
+            }.getOrNull()
+        }
 
     private fun String.cap(): String = replaceFirstChar(Char::uppercase)
 
