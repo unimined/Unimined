@@ -349,15 +349,20 @@ class ForgeEnvironmentWiringTest {
     }
 
     @Test
-    fun `apply registers all forge-family mavens`() {
+    fun `selected forge loader registers only its own maven`() {
         project = project()
+        val minecraft = project.extensions.getByType(MinecraftExtension::class.java)
+        minecraft.main.version.set("1.20.1")
+        minecraft.main.loader("forge", "47.2.0")
+        (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+
         val urls = project.repositories
             .filterIsInstance<org.gradle.api.artifacts.repositories.MavenArtifactRepository>()
             .map { it.url.toString() }
         assertTrue(urls.any { it.startsWith("https://maven.minecraftforge.net") })
-        assertTrue(urls.any { it.startsWith("https://maven.neoforged.net") })
-        assertTrue(urls.any { it.startsWith("https://repo.cleanroommc.com") })
-        assertTrue(urls.any { it.startsWith("https://maven.arcseekers.com") })
+        assertFalse(urls.any { it.startsWith("https://maven.neoforged.net") })
+        assertFalse(urls.any { it.startsWith("https://repo.cleanroommc.com") })
+        assertFalse(urls.any { it.startsWith("https://maven.arcseekers.com") })
     }
 
     @Test

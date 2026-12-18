@@ -50,12 +50,35 @@ internal class FabricLoaderDescriptors : LoaderDescriptorSource {
         column
     )
 
+    /**
+     * Fabric maven serves more than `net.fabricmc`: fabric-loader's
+     * embedded installer metadata declares ASM, MixinExtras, and the
+     * fabric fork of jimfs there. Limit it to those owned/republished
+     * shapes so it cannot answer for unrelated project dependencies.
+     * Non-fabric forks (quilt/babric/ornithe) still need this repo
+     * because they consume upstream intermediary and loader libraries.
+     */
+    private val fabricMaven = LoaderRepo.Maven(
+        "https://maven.fabricmc.net/",
+        includeGroupRegex =
+            "net\\.fabricmc(\\..*)?|org\\.ow2\\.asm|io\\.github\\.llamalad7",
+        includeModules = setOf("com.google.jimfs" to "jimfs")
+    )
+
+    /** Legacy-Fabric artifacts plus its patched LWJGL2 and historical
+     *  upstream-GAV loader publications. */
+    private val legacyFabricMaven = LoaderRepo.Maven(
+        "https://repo.legacyfabric.net/legacyfabric",
+        includeGroupRegex =
+            "net\\.legacyfabric(\\..*)?|net\\.fabricmc|org\\.lwjgl\\.lwjgl"
+    )
+
     override fun descriptors(): List<LoaderDescriptor> = listOf(
         LoaderDescriptor(
             id = "fabric",
             family = "fabric",
             transformPlugin = "xyz.wagyourtail.unimined.transform.fabric",
-            repos = listOf(LoaderRepo.Maven("https://maven.fabricmc.net/")),
+            repos = listOf(fabricMaven),
             loaderCoords = { _, v -> "net.fabricmc:fabric-loader:$v" },
             prodNamespace = "intermediary",
             intermediaryCoords = { mc -> "net.fabricmc:intermediary:$mc:v2" },
@@ -110,7 +133,15 @@ internal class FabricLoaderDescriptors : LoaderDescriptorSource {
             id = "quilt",
             family = "fabric",
             transformPlugin = "xyz.wagyourtail.unimined.transform.fabric",
-            repos = listOf(LoaderRepo.Maven("https://maven.quiltmc.org/repository/release")),
+            repos = listOf(
+                LoaderRepo.Maven(
+                    "https://maven.quiltmc.org/repository/release",
+                    includeGroupRegex = "org\\.quiltmc(\\..*)?"
+                ),
+                // quilt consumes fabric intermediary and upstream
+                // fabric-loader installer libraries
+                fabricMaven
+            ),
             loaderCoords = { _, v -> "org.quiltmc:quilt-loader:$v" },
             prodNamespace = "intermediary",
             // quilt rides fabric intermediary — quilt-mappings is
@@ -146,7 +177,7 @@ internal class FabricLoaderDescriptors : LoaderDescriptorSource {
             id = "legacyfabric",
             family = "fabric",
             transformPlugin = "xyz.wagyourtail.unimined.transform.fabric",
-            repos = listOf(LoaderRepo.Maven("https://repo.legacyfabric.net/legacyfabric")),
+            repos = listOf(legacyFabricMaven, fabricMaven),
             // legacyfabric publishes under the upstream GAV on their own maven
             loaderCoords = { _, v -> "net.fabricmc:fabric-loader:$v" },
             prodNamespace = "legacyIntermediary",
@@ -183,10 +214,16 @@ internal class FabricLoaderDescriptors : LoaderDescriptorSource {
             family = "fabric",
             transformPlugin = "xyz.wagyourtail.unimined.transform.fabric",
             repos = listOf(
-                LoaderRepo.Maven("https://maven.glass-launcher.net/babric/"),
+                LoaderRepo.Maven(
+                    "https://maven.glass-launcher.net/babric/",
+                    includeGroupRegex = "babric|org\\.lwjgl\\.lwjgl"
+                ),
                 // `replaceLwjgl` GAV (`org.lwjgl.lwjgl:lwjgl:2.9.4+
                 // legacyfabric.8`) is published on legacyfabric's maven
-                LoaderRepo.Maven("https://repo.legacyfabric.net/legacyfabric")
+                legacyFabricMaven,
+                // upstream loader/intermediary artifacts and installer
+                // libraries remain fabric-hosted
+                fabricMaven
             ),
             // 1.x BabricMinecraftTransformer: babric publishes its
             // loader fork under the `babric` group, not `net.fabricmc`
@@ -230,11 +267,17 @@ internal class FabricLoaderDescriptors : LoaderDescriptorSource {
             family = "fabric",
             transformPlugin = "xyz.wagyourtail.unimined.transform.fabric",
             repos = listOf(
-                LoaderRepo.Maven("https://maven.ornithemc.net/releases"),
+                LoaderRepo.Maven(
+                    "https://maven.ornithemc.net/releases",
+                    includeGroupRegex = "net\\.ornithemc(\\..*)?"
+                ),
                 // ornithe reuses legacyfabric's patched lwjgl GAV
                 // (org.lwjgl:* -> 2.9.4+legacyfabric.8), which ornithe's
                 // own maven does not host
-                LoaderRepo.Maven("https://repo.legacyfabric.net/legacyfabric"),
+                legacyFabricMaven,
+                // loader/intermediary installer libraries are upstream
+                // fabric artifacts
+                fabricMaven
             ),
             // 1.x OrnitheFabricMinecraftTransformer inherits legacyfabric's
             // loader() — upstream fabric-loader, not an ornithe artifact

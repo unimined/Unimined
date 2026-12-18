@@ -17,6 +17,35 @@ import xyz.wagyourtail.unimined.transform.internal.versionAtLeast
  */
 internal class ForgeLoaderDescriptors : LoaderDescriptorSource {
 
+    /**
+     * Forge maven serves forge/mcp artifacts plus forge-specific `_mc`
+     * Scala/Akka republishes and cpw.mods launcher modules. Restrict it
+     * to those shapes — as a broad proxy it otherwise receives (and can
+     * answer) lookups for unrelated project dependencies.
+     */
+    private val forgeMaven = LoaderRepo.Maven(
+        "https://maven.minecraftforge.net/",
+        metadata = LoaderRepo.MetadataMode.POM_AND_ARTIFACT,
+        includeGroupRegex =
+            "net\\.minecraftforge(\\..*)?|de\\.oceanlabs\\.mcp(\\..*)?" +
+            "|org\\.scala-lang(\\..*)?|com\\.typesafe(\\..*)?" +
+            "|cpw\\.mods(\\..*)?|org\\.spongepowered|net\\.minecraft" +
+            // forge's eventbus depends on its own typetools fork —
+            // net.jodah:typetools:0.8.x exists only on this maven
+            // (upstream typetools on central stops at 0.6.x)
+            "|net\\.jodah"
+    )
+
+    /**
+     * Groups the cleanroom org publishes across its mavens — the loader
+     * itself plus its boot runtime (`top.outlands:foundation`) and the
+     * author's support libraries (`zone.rong:imaginebreaker` — a
+     * foundation transitive). Scoping these out breaks the cleanroom
+     * runtime closure for consumers without their own repo declarations.
+     */
+    private val cleanroomOrgGroups =
+        "com\\.cleanroommc(\\..*)?|top\\.outlands(\\..*)?|zone\\.rong(\\..*)?"
+
     /** MinecraftForge reads `META-INF/jarjar` since 1.18.2-40.1.60
      *  (#8657) and 1.19-41.0.34 (#8715); every later Minecraft version
      *  ships it, every earlier one nests nothing. */
@@ -43,10 +72,7 @@ internal class ForgeLoaderDescriptors : LoaderDescriptorSource {
                 // `:$side`/`universal@zip` zips exist at this maven's
                 // root but no `.pom` does, so module metadata alone
                 // can't resolve them
-                LoaderRepo.Maven(
-                    "https://maven.minecraftforge.net/",
-                    metadata = LoaderRepo.MetadataMode.POM_AND_ARTIFACT
-                )
+                forgeMaven
             ),
             loaderCoords = { mc, v ->
                 // version may arrive mc-prefixed (`26.3-66.1.5`
@@ -92,10 +118,7 @@ internal class ForgeLoaderDescriptors : LoaderDescriptorSource {
             transformPlugin = "xyz.wagyourtail.unimined.transform.forge",
             repos = listOf(
                 // same pom-less FG1-era feed as `forge`
-                LoaderRepo.Maven(
-                    "https://maven.minecraftforge.net/",
-                    metadata = LoaderRepo.MetadataMode.POM_AND_ARTIFACT
-                )
+                forgeMaven
             ),
             loaderCoords = { mc, v ->
                 // version may arrive mc-prefixed (`26.3-66.1.5`
@@ -129,7 +152,15 @@ internal class ForgeLoaderDescriptors : LoaderDescriptorSource {
             family = "forge",
             mergedClasspathSelfManaged = true,
             transformPlugin = "xyz.wagyourtail.unimined.transform.forge",
-            repos = listOf(LoaderRepo.Maven("https://maven.neoforged.net/releases")),
+            repos = listOf(
+                LoaderRepo.Maven(
+                    "https://maven.neoforged.net/releases",
+                    includeGroupRegex =
+                        "net\\.neoforged(\\..*)?|cpw\\.mods(\\..*)?" +
+                        "|net\\.fabricmc|io\\.github\\.llamalad7" +
+                        "|net\\.minecrell|org\\.spongepowered|net\\.minecraft"
+                )
+            ),
             // 1.x: `forge:$mc-$v` on 1.20.1; later `neoforge:<mc-minus-1.>.$v`.
             // Pad mc to 3 segments BEFORE stripping `1.` — `1.21`→`21.0`
             // (published `21.0.*`), `26.3`→`26.3.0` (published `26.3.0.*`).
@@ -193,10 +224,25 @@ internal class ForgeLoaderDescriptors : LoaderDescriptorSource {
             mergedClasspathSelfManaged = true,
             transformPlugin = "xyz.wagyourtail.unimined.transform.forge",
             repos = listOf(
-                LoaderRepo.Maven("https://repo.cleanroommc.com/releases"),
-                LoaderRepo.Maven("https://repo.cleanroommc.com/snapshots"),
-                LoaderRepo.Maven("https://maven.arcseekers.com/releases"),
-                LoaderRepo.Maven("https://maven.minecraftforge.net/")
+                LoaderRepo.Maven(
+                    "https://repo.cleanroommc.com/releases",
+                    includeGroupRegex = cleanroomOrgGroups
+                ),
+                LoaderRepo.Maven(
+                    "https://repo.cleanroommc.com/snapshots",
+                    includeGroupRegex = cleanroomOrgGroups
+                ),
+                LoaderRepo.Maven(
+                    "https://maven.arcseekers.com/releases",
+                    // arcseekers is the cleanroom toolchain's fork host,
+                    // not just the cleanroom-org groups: userdev pins a
+                    // forked de.oceanlabs.mcp:mcp_config (timestamped
+                    // versions absent from forge maven) that exists only
+                    // here
+                    includeGroupRegex =
+                        cleanroomOrgGroups + "|de\\.oceanlabs\\.mcp(\\..*)?"
+                ),
+                forgeMaven
             ),
             loaderCoords = { _, v -> "com.cleanroommc:cleanroom:$v" },
             prodNamespace = "searge",

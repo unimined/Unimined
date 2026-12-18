@@ -39,12 +39,13 @@ class FabricEnvironmentWiringTest {
 
     private fun fabricEnv(
         project: org.gradle.api.Project,
-        ext: MinecraftExtension
+        ext: MinecraftExtension,
+        loaderVersion: String = "0.16.0"
     ) = org.gradle.api.tasks.SourceSetContainer::class.java.let { type ->
         project.extensions.getByType(type).maybeCreate("fabric")
         ext.sourceSet("fabric") { env ->
             env.version.set("1.20.1")
-            env.loader("fabric", "0.16.0")
+            env.loader("fabric", loaderVersion)
         }
     }
 
@@ -68,6 +69,10 @@ class FabricEnvironmentWiringTest {
         assertTrue(
             project.repositories.any { (it as? org.gradle.api.artifacts.repositories.MavenArtifactRepository)?.url.toString() == "https://maven.fabricmc.net/" }
         )
+        assertFalse(
+            project.repositories.any { (it as? org.gradle.api.artifacts.repositories.MavenArtifactRepository)?.url.toString().startsWith("https://maven.quiltmc.org/") },
+            "an unselected fabric-family loader repo must not register"
+        )
     }
 
     @Test
@@ -77,7 +82,8 @@ class FabricEnvironmentWiringTest {
         // implicit-parent resolution reaches main's spec
         ext.main.version.set("1.20.1")
         ext.main.provider.set("fake")
-        val env = fabricEnv(project, ext)
+        val loaderVersion = "0.16.0-unimined-test"
+        val env = fabricEnv(project, ext, loaderVersion)
 
         val remap = project.extensions.getByType(RemapExtension::class.java)
         val steps = remap.pipelineSteps("fabric", RemapSurface.JAR).get()
@@ -111,22 +117,53 @@ class FabricEnvironmentWiringTest {
 
         // resolving the analysis view runs the loader-dep hook end-to-end
         val repo = dir.resolve("repo").toFile()
-        val jarDir = repo.resolve("net/fabricmc/fabric-loader/0.16.0")
+        val jarDir = repo.resolve("net/fabricmc/fabric-loader/$loaderVersion")
         jarDir.mkdirs()
-        jarDir.resolve("fabric-loader-0.16.0.jar").writeBytes(
-            byteArrayOf(0x50, 0x4B, 0x05, 0x06, *ByteArray(18))
-        )
-        project.repositories.mavenCentral()
+        java.util.zip.ZipOutputStream(
+            jarDir.resolve("fabric-loader-$loaderVersion.jar").outputStream()
+        ).use { out ->
+            out.putNextEntry(java.util.zip.ZipEntry("fabric-installer.json"))
+            out.write(
+                ("""{"version":2,"libraries":{"common":[""" +
+                        """{"name":"org.ow2.asm:asm:9.6-unimined-test"},""" +
+                        """{"name":"net.fabricmc:sponge-mixin:0.12.5-unimined-test"}""" +
+                        "]}}").toByteArray()
+            )
+            out.closeEntry()
+        }
+        listOf(
+            Triple("org.ow2.asm", "asm", "9.6-unimined-test"),
+            Triple("net.fabricmc", "sponge-mixin", "0.12.5-unimined-test")
+        ).forEach { (group, artifact, version) ->
+            val libDir = repo.resolve(
+                "${group.replace('.', '/')}/$artifact/$version"
+            )
+            libDir.mkdirs()
+            libDir.resolve("$artifact-$version.jar").writeBytes(
+                byteArrayOf(0x50, 0x4B, 0x05, 0x06, *ByteArray(18))
+            )
+        }
         project.repositories.maven {
             it.url = repo.toURI()
             it.metadataSources { sources -> sources.artifact() }
         }
+        // the local repository is declared during the build script, so
+        // post-DSL loader repositories must not precede it
+        (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+        val repoUrls = project.repositories
+            .filterIsInstance<org.gradle.api.artifacts.repositories.MavenArtifactRepository>()
+            .map { it.url.toString() }
+        val localIndex = repoUrls.indexOfFirst { it.startsWith("file:") && it.contains("/repo") }
+        val fabricIndex = repoUrls.indexOf("https://maven.fabricmc.net/")
+        assertTrue(
+            localIndex >= 0 && fabricIndex >= 0 && localIndex < fabricIndex,
+            "local fixture repo must precede fabric maven: $repoUrls"
+        )
         val resolved = project.configurations.getByName("fabricModAnalysisFabric")
             .resolve().map { it.name }
-        // the fabric repo is declared first and serves the real loader
-        // jar; its embedded fabric-installer.json adds asm + sponge-mixin
-        // which ride the same view onto the mod classpath
-        assertTrue("fabric-loader-0.16.0.jar" in resolved)
+        // the loader jar's embedded fabric-installer.json adds asm +
+        // sponge-mixin, which ride the same view onto the mod classpath
+        assertTrue("fabric-loader-$loaderVersion.jar" in resolved)
         assertTrue(resolved.any { it.startsWith("sponge-mixin-") })
         assertTrue(resolved.any { it.startsWith("asm-") })
     }

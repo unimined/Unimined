@@ -201,11 +201,19 @@ build with an actionable error.
 ## Repositories
 
 Loader environments auto-register the mavens their artifacts resolve
-from (Mojang Libraries, the loader's own maven, and friends) — no
-`repositories { }` entries are needed for unimined-managed
-coordinates. Your own repos still go through the normal
-`repositories { }` block, and the `uniminedRepos` catalog can ensure
-a known repo by name (`uniminedRepos.fabric.ensure()`).
+from (Mojang Libraries, the selected loader's own maven, and friends) —
+no `repositories { }` entries are needed for unimined-managed
+coordinates. Registration happens after the build script evaluates and
+is scoped to the loaders actually declared by the project's
+environments: a Fabric-only build does not probe LiteLoader, Forge,
+Bukkit, or total-conversion hosts, and multi-loader environments get
+each declared loader's required repositories. Loader-owned repositories
+also declare content filters for the groups/modules they publish, so
+artifact-only or partially mirrored feeds cannot fail or shadow
+unrelated dependencies. Your own repos still go through the normal
+`repositories { }` block and are queried before unimined's
+post-DSL registrations; the `uniminedRepos` catalog can ensure a known
+repo by name (`uniminedRepos.fabric.ensure()`).
 
 After the build script evaluates, unimined runs repository
 diagnostics automatically — the FG7 `checkRepos` equivalent, but as

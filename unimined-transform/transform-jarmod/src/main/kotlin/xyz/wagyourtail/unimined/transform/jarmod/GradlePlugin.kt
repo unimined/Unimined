@@ -4,8 +4,6 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import xyz.wagyourtail.unimined.minecraft.MinecraftExtension
 import xyz.wagyourtail.unimined.transform.jarmod.internal.JarModEnvironmentWiring
-import xyz.wagyourtail.unimined.transform.loader.LoaderRegistry
-import java.net.URI
 
 /**
  * Plugin id `xyz.wagyourtail.unimined.transform.jarmod`.
@@ -33,10 +31,6 @@ class GradlePlugin : Plugin<Project> {
             // `official` column and searge member rows (`func_*`/`field_*`)
             // never resolve during dev dep remaps.
             minecraft.loaderModSourceNamespaces["liteloader"] = listOf("searge")
-            // family repos from the descriptors — includes
-            // liteloader's artifact-only + legacy ivy feeds
-            LoaderRegistry().family("jarmod").flatMap { it.repos }.toSet()
-                .forEach { repo -> repo.registerOn(target.repositories) }
             // env-registration-time: configs must exist before the
             // script's `dependencies {}` block evaluates; the `jarmod`
             // extension must also exist before `minecraft { }` bodies

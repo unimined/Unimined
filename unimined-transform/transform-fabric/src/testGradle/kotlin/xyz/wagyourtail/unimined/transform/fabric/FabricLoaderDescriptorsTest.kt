@@ -3,6 +3,7 @@ package xyz.wagyourtail.unimined.transform.fabric
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import xyz.wagyourtail.unimined.transform.loader.LoaderRegistry
 import xyz.wagyourtail.unimined.transform.loader.SplitMergeSpec
@@ -78,6 +79,38 @@ class FabricLoaderDescriptorsTest {
         val descriptor = LoaderRegistry.resolveBuiltin("ornithe")!!
         assertNull(descriptor.splitMerge)
         assertEquals("calamus", descriptor.upstreamMappingChannel)
+    }
+
+    @Test
+    fun `fork loaders carry fabric maven for upstream loader libraries`() {
+        // quilt/legacyfabric/babric/ornithe consume upstream intermediary
+        // and fabric-loader installer libraries even when their own
+        // loader coordinate lives elsewhere. Selective registration must
+        // therefore include the fabric support repo in each descriptor.
+        for (id in listOf("quilt", "legacyfabric", "babric", "ornithe")) {
+            val repos = LoaderRegistry.resolveBuiltin(id)!!.repos
+                .filterIsInstance<xyz.wagyourtail.unimined.transform.loader.LoaderRepo.Maven>()
+            assertTrue(
+                repos.any { it.url == "https://maven.fabricmc.net/" },
+                "$id lost its fabric support repo"
+            )
+        }
+    }
+
+    @Test
+    fun `fabric-family maven repos declare content boundaries`() {
+        val descriptors = listOf("fabric", "quilt", "legacyfabric", "babric", "ornithe")
+            .map { LoaderRegistry.resolveBuiltin(it)!! }
+        val mavenRepos = descriptors.flatMap { it.repos }
+            .filterIsInstance<xyz.wagyourtail.unimined.transform.loader.LoaderRepo.Maven>()
+        assertTrue(mavenRepos.isNotEmpty())
+        mavenRepos.forEach { repo ->
+            assertTrue(
+                repo.includeGroups.isNotEmpty() || repo.includeGroupRegex != null ||
+                        repo.includeModules.isNotEmpty(),
+                "${repo.url} can answer for arbitrary foreign groups"
+            )
+        }
     }
 
 }

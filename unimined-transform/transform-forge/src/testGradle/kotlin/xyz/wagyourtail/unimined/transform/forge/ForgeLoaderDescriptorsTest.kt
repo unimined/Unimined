@@ -1,7 +1,9 @@
 package xyz.wagyourtail.unimined.transform.forge
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import xyz.wagyourtail.unimined.transform.loader.AccessDiscovery
 import xyz.wagyourtail.unimined.transform.loader.LoaderRegistry
@@ -128,6 +130,102 @@ class ForgeLoaderDescriptorsTest {
     fun `product capabilities surface atTool versions`() {
         assertEquals("8.2.2", LoaderRegistry.resolveBuiltin("forge")!!.capabilities["atTool"])
         assertEquals("8.1.6", LoaderRegistry.resolveBuiltin("cleanroom")!!.capabilities["atTool"])
+    }
+
+    @Test
+    fun `forge-family maven repos declare content boundaries`() {
+        val mavenRepos = listOf("forge", "lexforge", "neoforge", "cleanroom")
+            .flatMap { LoaderRegistry.resolveBuiltin(it)!!.repos }
+            .filterIsInstance<xyz.wagyourtail.unimined.transform.loader.LoaderRepo.Maven>()
+        assertTrue(mavenRepos.isNotEmpty())
+        mavenRepos.forEach { repo ->
+            assertTrue(
+                repo.includeGroups.isNotEmpty() || repo.includeGroupRegex != null ||
+                        repo.includeModules.isNotEmpty(),
+                "${repo.url} can answer for arbitrary foreign groups"
+            )
+        }
+        val neoforgeRegex = LoaderRegistry.resolveBuiltin("neoforge")!!.repos
+            .filterIsInstance<xyz.wagyourtail.unimined.transform.loader.LoaderRepo.Maven>()
+            .single { it.url == "https://maven.neoforged.net/releases" }
+            .includeGroupRegex.orEmpty()
+        // userdev libraries include neoforged-hosted upstream mixin
+        // artifacts outside the net.neoforged group
+        assertTrue(neoforgeRegex.contains("net\\.fabricmc"))
+        assertTrue(neoforgeRegex.contains("io\\.github\\.llamalad7"))
+    }
+
+    @Test
+    fun `forge maven scope covers forge-hosted typetools fork`() {
+        // forge eventbus 5.x depends on net.jodah:typetools:0.8.x —
+        // a forge-hosted fork (central typetools stops at 0.6.x); a
+        // userdev library resolution must be able to reach it
+        val forgeRegex = LoaderRegistry.resolveBuiltin("forge")!!.repos
+            .filterIsInstance<xyz.wagyourtail.unimined.transform.loader.LoaderRepo.Maven>()
+            .single { it.url == "https://maven.minecraftforge.net/" }
+            .includeGroupRegex.orEmpty()
+        assertTrue(forgeRegex.contains("net\\.jodah"))
+        // and the regex must actually match the group — full-match
+        // semantics mean a missing group loses the artifact
+        assertTrue(Regex(forgeRegex).matches("net.jodah"))
+    }
+
+    @Test
+    fun `cleanroom arcseekers scope covers forked mcp_config and foundation`() {
+        // cleanroom's userdev config pins a forked
+        // de.oceanlabs.mcp:mcp_config (timestamped versions absent from
+        // forge maven) and the runtime boots through
+        // top.outlands:foundation — both are hosted only on
+        // maven.arcseekers.com, so the content filter must admit them
+        // or the cleanroom transform chain cannot resolve
+        val arcseekersRegex = LoaderRegistry.resolveBuiltin("cleanroom")!!.repos
+            .filterIsInstance<xyz.wagyourtail.unimined.transform.loader.LoaderRepo.Maven>()
+            .single { it.url == "https://maven.arcseekers.com/releases" }
+            .includeGroupRegex.orEmpty()
+        val regex = Regex(arcseekersRegex)
+        assertTrue(regex.matches("com.cleanroommc"), "cleanroom group must resolve")
+        assertTrue(
+            regex.matches("de.oceanlabs.mcp"),
+            "forked mcp_config group must resolve — userdev pins " +
+                "de.oceanlabs.mcp:mcp_config:1.12.2-<fork timestamp>"
+        )
+        assertTrue(
+            regex.matches("top.outlands"),
+            "foundation group must resolve — the cleanroom runtime " +
+                "boots through top.outlands:foundation"
+        )
+        assertFalse(
+            regex.matches("org.apache.commons"),
+            "arcseekers must not answer for foreign central groups"
+        )
+    }
+
+    @Test
+    fun `cleanroom maven scopes cover the full runtime closure`() {
+        // the cleanroom 0.5.0-alpha runtime closure reaches
+        // top.outlands:foundation (boot) and zone.rong:imaginebreaker
+        // (foundation transitive) — both are served by
+        // repo.cleanroommc.com, so the org maven filters must admit
+        // them or consumers without their own repo declarations cannot
+        // resolve the runtime
+        for (url in listOf(
+            "https://repo.cleanroommc.com/releases",
+            "https://repo.cleanroommc.com/snapshots"
+        )) {
+            val regex = Regex(
+                LoaderRegistry.resolveBuiltin("cleanroom")!!.repos
+                    .filterIsInstance<xyz.wagyourtail.unimined.transform.loader.LoaderRepo.Maven>()
+                    .single { it.url == url }
+                    .includeGroupRegex.orEmpty()
+            )
+            assertTrue(regex.matches("com.cleanroommc"), "$url must serve the loader")
+            assertTrue(regex.matches("top.outlands"), "$url must serve foundation")
+            assertTrue(regex.matches("zone.rong"), "$url must serve imaginebreaker")
+            assertFalse(
+                regex.matches("com.google.guava"),
+                "$url must not answer for foreign central groups"
+            )
+        }
     }
 
 }

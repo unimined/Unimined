@@ -27,8 +27,6 @@ class GradlePlugin : Plugin<Project> {
             LoaderRegistry().family("conversion").forEach { descriptor ->
                 minecraft.loaderModSourceNamespaces[descriptor.id] = listOf("official")
             }
-            LoaderRegistry().family("conversion").flatMap { it.repos }.toSet()
-                .forEach { repo -> repo.registerOn(target.repositories) }
             target.pluginManager.withPlugin("xyz.wagyourtail.unimined.transform") {
                 minecraft.onEnvironmentBound { environment, _ ->
                     ConversionEnvironmentWiring.wire(target, environment)

@@ -17,6 +17,18 @@ import xyz.wagyourtail.unimined.transform.loader.LoaderRepo
  */
 internal class ConversionLoaderDescriptors : LoaderDescriptorSource {
 
+    /** Conversion loaders can depend on upstream fabric-library artifacts:
+     *  bta-babric's `<version>.json` declares ASM/MixinExtras and
+     *  FoxLoader poms depend on `net.fabricmc:sponge-mixin`. Register
+     *  fabric maven with the same content boundary instead of letting a
+     *  loader host answer arbitrary groups. */
+    private val fabricMaven = LoaderRepo.Maven(
+        "https://maven.fabricmc.net/",
+        includeGroupRegex =
+            "net\\.fabricmc(\\..*)?|org\\.ow2\\.asm|io\\.github\\.llamalad7",
+        includeModules = setOf("com.google.jimfs" to "jimfs")
+    )
+
     override fun descriptors(): List<LoaderDescriptor> = listOf(
         // loaders targeting conversion dists — the dists themselves
         // (reindev/bta/nsss) are provider-side `ConversionProduct`
@@ -27,13 +39,30 @@ internal class ConversionLoaderDescriptors : LoaderDescriptorSource {
             family = "conversion",
             transformPlugin = "xyz.wagyourtail.unimined.transform.conversion",
             repos = listOf(
-                LoaderRepo.Maven("https://cdn.fox2code.com/maven"),
+                LoaderRepo.Maven(
+                    "https://cdn.fox2code.com/maven",
+                    includeGroupRegex =
+                        "com\\.fox2code(\\..*)?|com\\.bawnorton(\\..*)?"
+                ),
                 // Una's maven — hosts `com.unascribed:ears-*` the
                 // loader artifact's pom transitively requires
                 // (redirects to repo.sleeping.town)
-                LoaderRepo.Maven("https://repo.unascribed.com"),
-                LoaderRepo.Maven("https://api.modrinth.com/maven"),
-                LoaderRepo.Maven("https://jitpack.io"),
+                LoaderRepo.Maven(
+                    "https://repo.unascribed.com",
+                    includeGroupRegex = "com\\.unascribed(\\..*)?"
+                ),
+                LoaderRepo.Maven(
+                    "https://api.modrinth.com/maven",
+                    includeGroupRegex = "maven\\.modrinth"
+                ),
+                LoaderRepo.Maven(
+                    "https://jitpack.io",
+                    includeGroupRegex = "com\\.github(\\..*)?|io\\.github(\\..*)?"
+                ),
+                // FoxLoader poms depend on net.fabricmc:sponge-mixin;
+                // versions before central publication only exist on
+                // fabric maven
+                fabricMaven,
             ),
             // post-2.9 unified `loader` artifact is the primary
             // coordinate; pre-2.9 (`!canCombine`, non-joined sides)
@@ -63,10 +92,16 @@ internal class ConversionLoaderDescriptors : LoaderDescriptorSource {
             repos = listOf(
                 // Turnip-Labs' toolchain maven — hosts the bta-fork
                 // fabric-loader (`*-bta.N` versions)
-                LoaderRepo.Maven("https://maven.thesignalumproject.net/infrastructure"),
+                LoaderRepo.Maven(
+                    "https://maven.thesignalumproject.net/infrastructure",
+                    includeGroupRegex = "net\\.fabricmc"
+                ),
                 // glass-launcher babric maven — hosts the
                 // `*-babric.N` lwjgl fork the bta loader deps on
-                LoaderRepo.Maven("https://maven.glass-launcher.net/babric"),
+                LoaderRepo.Maven(
+                    "https://maven.glass-launcher.net/babric",
+                    includeGroupRegex = "org\\.lwjgl\\.lwjgl|babric"
+                ),
                 // hosts the patched Paulscode-SoundSystem fork
                 // (com.paulscode:*) the bta product's extraLibraries
                 // resolve from — scoped so it can't shadow real groups
@@ -74,6 +109,7 @@ internal class ConversionLoaderDescriptors : LoaderDescriptorSource {
                     "https://maven.wagyourtail.xyz/snapshots",
                     includeGroupRegex = "com\\.paulscode(\\..*)?"
                 ),
+                fabricMaven,
             ),
             // BTA uses a fabric-loader fork published as
             // `net.fabricmc:fabric-loader:x.y.z-bta.N` (e.g.

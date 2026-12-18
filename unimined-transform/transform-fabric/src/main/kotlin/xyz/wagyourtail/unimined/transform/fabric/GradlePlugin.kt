@@ -2,19 +2,18 @@ package xyz.wagyourtail.unimined.transform.fabric
 
 import org.gradle.api.Plugin
 import org.gradle.api.Project
-import xyz.wagyourtail.unimined.api.util.afterDslEval
-import xyz.wagyourtail.unimined.mapping.UniminedRepos
 import xyz.wagyourtail.unimined.minecraft.MinecraftExtension
 import xyz.wagyourtail.unimined.transform.fabric.internal.FabricEnvironmentWiring
 
 /**
  * Plugin id `xyz.wagyourtail.unimined.transform.fabric`.
  *
- * Loader-gated reference transform: contributes the fabric Maven repo and
- * `intermediary` mod-source default, then wires each bound environment's
- * loader dependency, intermediary mapping hop, access-widener pipeline
- * steps, and Knot launch main class — only when the environment declares
- * `loader("fabric", ...)`.
+ * Loader-gated reference transform: contributes fabric-family mod-source
+ * namespace defaults, then wires each bound environment's loader
+ * dependency, intermediary mapping hop, access-widener pipeline steps,
+ * and Knot launch main class — only when the environment declares a
+ * fabric-family loader. Loader repositories are registered centrally by
+ * the core transform plugin for the selected loaders.
  */
 class GradlePlugin : Plugin<Project> {
 
@@ -32,19 +31,9 @@ class GradlePlugin : Plugin<Project> {
                         descriptor.id, listOf(descriptor.prodNamespace)
                     )
                 }
-            UniminedRepos(target).fabric.ensure()
-            // loader repos for loaders actually selected — registering
-            // the whole family's repos eagerly would add unrelated (and
-            // potentially unreachable) mavens to every resolution
-            target.afterDslEval {
-                val registry = xyz.wagyourtail.unimined.transform.loader.LoaderRegistry()
-                minecraft.environments.forEach { env ->
-                    val loader = env.loaderSpec.orNull ?: return@forEach
-                    registry.resolve(loader.name)?.repos?.forEach { repo ->
-                        repo.registerOn(it.repositories)
-                    }
-                }
-            }
+            // loader repositories are registered centrally by the core
+            // transform plugin after DSL evaluation, scoped to the loaders
+            // actually selected by this project's environments
             target.pluginManager.withPlugin("xyz.wagyourtail.unimined.transform") {
                 target.pluginManager.withPlugin("xyz.wagyourtail.unimined.remap") {
                     minecraft.onEnvironmentBound { environment, _ ->

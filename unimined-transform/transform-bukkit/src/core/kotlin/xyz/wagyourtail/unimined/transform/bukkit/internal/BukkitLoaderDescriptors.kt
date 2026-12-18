@@ -26,9 +26,15 @@ import xyz.wagyourtail.unimined.transform.loader.LoaderMetadataSpec
 internal class BukkitLoaderDescriptors : LoaderDescriptorSource {
 
     private val spigotNexus = LoaderRepo.Maven(
-        "https://hub.spigotmc.org/nexus/content/groups/public/")
+        "https://hub.spigotmc.org/nexus/content/groups/public/",
+        includeGroupRegex =
+            "org\\.bukkit(\\..*)?|org\\.spigotmc(\\..*)?|net\\.md-5(\\..*)?"
+    )
     private val sonatypeSnapshots = LoaderRepo.Maven(
-        "https://oss.sonatype.org/content/repositories/snapshots/")
+        "https://oss.sonatype.org/content/repositories/snapshots/",
+        includeGroupRegex =
+            "org\\.bukkit(\\..*)?|org\\.spigotmc(\\..*)?|net\\.md-5(\\..*)?"
+    )
 
 private val wagYourMaven = listOf(
     LoaderRepo.Maven("https://maven.wagyourtail.xyz/releases", includeGroupRegex = "xyz\\.wagyourtail(\\..*)?"),
@@ -43,7 +49,11 @@ private val wagYourMaven = listOf(
             repos = listOf(
                 spigotNexus,
                 sonatypeSnapshots,
-                LoaderRepo.Maven("https://maven.minecraftforge.net/")
+                LoaderRepo.Maven(
+                    "https://maven.minecraftforge.net/",
+                    includeGroupRegex =
+                        "net\\.minecraftforge(\\..*)?|de\\.oceanlabs\\.mcp(\\..*)?"
+                )
             ) + wagYourMaven,
             // server jar comes from a non-native provider; the maven
             // coordinate is the api/implementation surface users can
@@ -80,7 +90,12 @@ private val wagYourMaven = listOf(
             family = "bukkit",
             transformPlugin = "xyz.wagyourtail.unimined.transform.bukkit",
             repos = listOf(
-                LoaderRepo.Maven("https://repo.papermc.io/repository/maven-public/")
+                LoaderRepo.Maven(
+                    "https://repo.papermc.io/repository/maven-public/",
+                    includeGroupRegex =
+                        "io\\.papermc(\\..*)?|com\\.destroystokyo\\.paper(\\..*)?" +
+                        "|net\\.kyori(\\..*)?|net\\.md-5(\\..*)?"
+                )
             ) + wagYourMaven,
             // api-side maven surface — paper-api is published; the
             // server jar resolves through the dist endpoint, not maven

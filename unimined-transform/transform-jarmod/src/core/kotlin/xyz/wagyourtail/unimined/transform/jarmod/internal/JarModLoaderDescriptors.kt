@@ -84,24 +84,25 @@ internal class JarModLoaderDescriptors : LoaderDescriptorSource {
                 // artifacts resolve directly, avoiding the
                 // https->http downgrade redirect Gradle refuses
                 LoaderRepo.Maven(
-                    "https://repo.mumfrey.com/content/repositories/snapshots/"
+                    "https://repo.mumfrey.com/content/repositories/snapshots/",
+                    includeGroupRegex = "com\\.mumfrey(\\..*)?"
                 ),
                 LoaderRepo.Maven(
-                    "https://repo.mumfrey.com/content/repositories/liteloader/"
+                    "https://repo.mumfrey.com/content/repositories/liteloader/",
+                    includeGroupRegex = "com\\.mumfrey(\\..*)?"
                 ),
-                // NOTE: dl.liteloader.com/versions is intentionally
-                // absent — its artifact hits 302 to an insecure http
-                // redirector, which Gradle treats as a hard failure
-                // that short-circuits resolution before later repos
-                // get tried
-                LoaderRepo.Maven("https://repo.spongepowered.org/maven/"),
+                LoaderRepo.Maven(
+                    "https://repo.spongepowered.org/maven/",
+                    includeGroupRegex = "org\\.spongepowered(\\..*)?"
+                ),
                 // release-era artifacts (e.g. 1.7.10_04) live here under a
                 // maven layout despite versions.json's "ivy" label — last
                 // maven so mumfrey wins for snapshots; no poms exist on
                 // this host so it must be artifact-only metadata
                 LoaderRepo.Maven(
                     "https://dl.liteloader.com/versions/",
-                    metadata = LoaderRepo.MetadataMode.ARTIFACT_ONLY
+                    metadata = LoaderRepo.MetadataMode.ARTIFACT_ONLY,
+                    includeModules = setOf("com.mumfrey" to "liteloader")
                 ),
                 // legacy redist is a plain file feed — ivy pattern
                 LoaderRepo.Ivy(
@@ -127,11 +128,17 @@ internal class JarModLoaderDescriptors : LoaderDescriptorSource {
                     includeGroupRegex = "org\\.dimdev"),
                 // launchwrapper 1.12 backup — primary host is
                 // libraries.minecraft.net (always in env repos)
-                LoaderRepo.Maven("https://maven.minecraftforge.net/"),
+                LoaderRepo.Maven(
+                    "https://maven.minecraftforge.net/",
+                    includeGroups = setOf("net.minecraft")
+                ),
                 // org.spongepowered artifacts users may layer on
                 // (1.x added sponge maven for mixin; the dimdev
                 // fork resolves from the mirror above)
-                LoaderRepo.Maven("https://repo.spongepowered.org/maven/"),
+                LoaderRepo.Maven(
+                    "https://repo.spongepowered.org/maven/",
+                    includeGroupRegex = "org\\.spongepowered(\\..*)?"
+                ),
                 // ModernMixins (the runtime mixin provider) is
                 // modrinth-only — group-scoped so it can't shadow
                 LoaderRepo.Maven(

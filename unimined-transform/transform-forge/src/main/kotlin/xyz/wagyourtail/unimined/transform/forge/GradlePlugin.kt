@@ -11,10 +11,10 @@ import xyz.wagyourtail.unimined.api.util.Perf
 /**
  * Plugin id `xyz.wagyourtail.unimined.transform.forge`.
  *
- * Forge-family transform: registers forge-product maven repos (from the
- * descriptor registry — forge/lexforge/neoforge/cleanroom), then wires
- * each bound environment's provider convention and access-transformer
- * pipeline — only when the environment declares a forge-family loader.
+ * Forge-family transform: wires each bound environment's provider
+ * convention and access-transformer pipeline — only when the environment
+ * declares a forge-family loader. Loader repositories are registered
+ * centrally by the core transform plugin for the selected loaders.
  */
 class GradlePlugin : Plugin<Project> {
 
@@ -31,12 +31,6 @@ class GradlePlugin : Plugin<Project> {
                     descriptor.id, listOf(descriptor.prodNamespace)
                 )
             }
-            // every registered forge product contributes its maven repo;
-            // `artifact()` metadata source — forge mavens host jar-only
-            // artifacts (scala `_*_mc` FML libs, etc.) without poms
-            // (1.x `minecraftForgeMaven` parity)
-            LoaderRegistry().family("forge").flatMap { it.repos }.toSet()
-                .forEach { repo -> repo.registerOn(target.repositories) }
             // JetBrains mavens — JST (sources-surface enrichers on
             // userdev-era forge) depends on IntelliJ platform modules
             // and `-jb`-suffixed republished deps that aren't on Central.

@@ -98,9 +98,11 @@ The ~25 `unimined.*Maven()`/`unimined.*Repos()` helpers
 `spigot`, `quiltMaven`, `ornitheMaven`, `legacyFabricMaven`,
 `neoForgedMaven`, `cleanroomRepos`, `modrinthMaven`, `glassLauncherMaven`,
 `parchmentMaven`, `babricMaven`, …) are gone: loader repositories
-are **auto-registered per environment** in 2.0. Remove the calls;
-use a normal `repositories {}` block for anything custom.
-`modsRemapRepo` is likewise managed internally.
+are **auto-registered per environment** in 2.0, scoped to the loaders
+the project actually declares and content-filtered to the artifacts
+those hosts own. Remove the calls; use a normal `repositories {}`
+block for anything custom. `modsRemapRepo` is likewise managed
+internally.
 
 If a script just wanted to ensure a known repo by name, the
 `uniminedRepos` catalog does it (`uniminedRepos.fabric.ensure()`);

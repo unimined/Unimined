@@ -6,6 +6,7 @@ import xyz.wagyourtail.unimined.api.util.afterDslEval
 import xyz.wagyourtail.unimined.api.util.uniminedAdopt
 import xyz.wagyourtail.unimined.minecraft.MinecraftExtension
 import xyz.wagyourtail.unimined.transform.internal.wiring.EnvironmentClasspathWiring
+import xyz.wagyourtail.unimined.transform.loader.LoaderDescriptor
 import xyz.wagyourtail.unimined.transform.loader.LoaderRegistry
 import xyz.wagyourtail.unimined.api.util.Perf
 
@@ -54,6 +55,8 @@ class GradlePlugin : Plugin<Project> {
                 // the project configures — the applied plugin's own
                 // `onEnvironmentBound` replays bound environments.
                 target.afterDslEval {
+                    val selectedDescriptors =
+                        linkedMapOf<String, LoaderDescriptor>()
                     for (environment in minecraft.environments) {
                         // loaderSpecs carries merged multi-loader envs'
                         // secondaries too — every declared loader's
@@ -79,9 +82,29 @@ class GradlePlugin : Plugin<Project> {
                                                     .ProductSpec.PRODUCT_NATIVE)
                                 )
                             }
-                            descriptor.transformPlugin
-                                ?.let { target.pluginManager.apply(it) }
+                            selectedDescriptors.putIfAbsent(descriptor.id, descriptor)
                         }
+                    }
+                    // Register only the repositories owned by loaders the
+                    // project actually selected, after the build script's
+                    // own `repositories {}` blocks. Family transforms must
+                    // not preload their whole loader catalog: unrelated
+                    // artifact-only or unreliable feeds otherwise become
+                    // part of every resolution and can fail foreign
+                    // dependencies before the user's repositories answer.
+                    // Registration must precede the family-transform
+                    // applies below: applying a plugin replays bound
+                    // environments synchronously, and forge/jarmod-era
+                    // wiring forces loader-artifact resolution inside
+                    // `afterDslEval` — which runs *immediately* when the
+                    // project is already evaluated (plugin applied from
+                    // this very hook). Repos registered after the apply
+                    // would be missing from that first resolution.
+                    selectedDescriptors.values.flatMap { it.repos }.toSet()
+                        .forEach { repo -> repo.registerOn(target.repositories) }
+                    for (descriptor in selectedDescriptors.values) {
+                        descriptor.transformPlugin
+                            ?.let { target.pluginManager.apply(it) }
                     }
                 }
             }
