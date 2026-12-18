@@ -94,7 +94,7 @@ internal object MappingResolver {
             named += m.namedNamespaces
             src to m
         }
-        val cacheFile = mergedCacheFile(ctx, sources, mats)
+        val cacheFile = mergedMaterializedCacheFile(ctx, mats.map { it.second })
         val cachedData = cacheFile?.takeIf { Files.exists(it) }?.let { f ->
             runCatching {
                 SerializedMappingData.readEither(f).also {
@@ -248,25 +248,53 @@ internal object MappingResolver {
         composers: MappingComposerRegistry = MappingComposerRegistry(),
         postProcessors: MappingPostProcessorRegistry = MappingPostProcessorRegistry()
     ): MappingData {
+        val slog = uniminedLogger(ctx.environmentId, ctx.logger).subLogger("mappings")
         val named = LinkedHashSet<String>()
         val resolved = mats.filter { m ->
             if (m.files.isEmpty()) return@filter false
             named += m.namedNamespaces
             true
         }
-        val parts = resolveParts(resolved, ctx, providers)
-        val request = MappingComposeRequest(envCollapse(parts, ctx))
-        var data = composers.select(request).compose(request, ctx)
-        data.view<MappingTree>()?.namespaces
+        // Same composed-data cache as the declared-source path: bundle
+        // tasks otherwise re-parse and re-compose every era's sources
+        // even though wiring/env resolution just produced the identical
+        // merged tree. On multi-version builds that duplicated object
+        // graph is a daemon-scale peak, not a small optimization.
+        val cacheFile = mergedMaterializedCacheFile(ctx, resolved)
+        var data = cacheFile?.takeIf { Files.exists(it) }?.let { f ->
+            runCatching {
+                SerializedMappingData.readEither(f).also {
+                    slog.lifecycle("merged mappings cache hit (${f.fileName})")
+                }
+            }.onFailure {
+                slog.info("merged mappings cache read failed: ${it.message}")
+            }.getOrNull()
+        }
+        if (data == null) {
+            val parts = resolveParts(resolved, ctx, providers)
+            val request = MappingComposeRequest(envCollapse(parts, ctx))
+            data = composers.select(request).compose(request, ctx).also { composed ->
+                cacheFile?.let { f ->
+                    runCatching {
+                        Files.createDirectories(f.parent)
+                        SerializedMappingData.write(composed, f)
+                    }.onFailure {
+                        slog.info("merged mappings cache write failed: ${it.message}")
+                    }
+                }
+            }
+        }
+        var result = data
+        result.view<MappingTree>()?.namespaces
             ?.filter { it.name == "named" }
             ?.forEach { named += it.name }
         if (named.isNotEmpty()) {
-            data = object : MappingData by data {
-                override val properties = data.properties +
+            result = object : MappingData by result {
+                override val properties = result.properties +
                         (NAMED_NAMESPACES_KEY to named.joinToString(","))
             }
         }
-        return postProcessors.process(data, ctx)
+        return postProcessors.process(result, ctx)
     }
 
     /**
@@ -362,10 +390,9 @@ internal object MappingResolver {
      * ("stub") inputs land in isolated keys by content, so they are
      * safe to cache rather than needing 1.x's local-only carve-out.
      */
-    private fun mergedCacheFile(
+    private fun mergedMaterializedCacheFile(
         ctx: MappingContext,
-        sources: List<MappingSource>,
-        mats: List<Pair<MappingSource, MaterializedMappingSource>>
+        mats: List<MaterializedMappingSource>
     ): Path? {
         val root = ctx.globalCacheDir ?: return null.also {
             uniminedLogger(ctx.environmentId, ctx.logger)
@@ -378,7 +405,19 @@ internal object MappingResolver {
         // share. Unhashable (missing/lazy) files just disable the cache.
         val md = MessageDigest.getInstance("SHA-1")
         fun put(s: String) = md.update(s.toByteArray(Charsets.UTF_8))
-        put("unimined-merged-v7")
+        put("unimined-merged-v10")
+        put(ctx.envSide?.name ?: "unspecified")
+        // v10: copied member descriptors are repaired against the completed
+        // composed class domain — sided MCP rows no longer serialize official
+        // descriptors into base mcp cells.
+        // v9: merged/common envs union row-env cells (`mcp:client` et al)
+        // into missing base cells after composition — FG2-era member
+        // names materialize in the merged dev namespace. envSide is now
+        // part of the key because the composed shape depends on it.
+        // v8: fill pairs chain base columns only — sided sources
+        // interleaving `ns:env` columns no longer parent base targets
+        // on env cells joined rows never carry, so FG2-era
+        // searge -> mcp class cells fill again
         // v7: source-declared `__` inner-class markers (feather named
         // columns) normalize to `$` at read — composed output differs
         // from v6 which carried raw `__` cells
@@ -388,7 +427,7 @@ internal object MappingResolver {
         // v5: sided envs env-collapse parts pre-compose (mcp:client
         // folds into mcp) + single-part trees now fill too —
         // both change composed output vs v4
-        for ((_, m) in mats) {
+        for (m in mats) {
             put(m.formatHint ?: "")
             put(m.nsMap.toString())
             put(m.namedNamespaces.sorted().toString())
@@ -411,7 +450,11 @@ internal object MappingResolver {
         val root = ctx.globalCacheDir ?: return null
         val md = MessageDigest.getInstance("SHA-1")
         fun put(s: String) = md.update(s.toByteArray(Charsets.UTF_8))
-        put("unimined-readfiles-v3")
+        put("unimined-readfiles-v5")
+        put(ctx.envSide?.name ?: "unspecified")
+        // v5: same copied-member-descriptor repair as merged-v10.
+        // v4: same merged-env union as merged-v9; envSide keys the
+        // composed shape.
         // v3: same cross-part overlay context as merged-v6 —
         // csv files read against prior files' trees
         for (f in files) {

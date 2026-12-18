@@ -1,11 +1,19 @@
 package xyz.wagyourtail.unimined.mapping
 
 import xyz.wagyourtail.unimined.api.mapping.*
+import xyz.wagyourtail.unimined.api.spec.Side
 import xyz.wagyourtail.unimined.api.util.Perf
 import xyz.wagyourtail.unimined.api.util.uniminedLogger
 import xyz.wagyourtail.unimined.api.util.ProgressGate
 import xyz.wagyourtail.unimined.mapping.element.MappingElement
 import xyz.wagyourtail.unimined.mapping.element.MetadataElement
+import xyz.wagyourtail.unimined.mapping.element.mapping.MutableClassMapping
+import xyz.wagyourtail.unimined.mapping.element.mapping.MutableFieldMapping
+import xyz.wagyourtail.unimined.mapping.element.mapping.MutableLocalVariableMapping
+import xyz.wagyourtail.unimined.mapping.element.mapping.MutableMethodMapping
+import xyz.wagyourtail.unimined.mapping.element.mapping.MutablePackageMapping
+import xyz.wagyourtail.unimined.mapping.element.mapping.MutableParameterMapping
+import xyz.wagyourtail.unimined.mapping.element.mapping.MutableWildcardMapping
 import xyz.wagyourtail.unimined.mapping.element.metadata.MetadataParent
 import xyz.wagyourtail.unimined.mapping.internal.CountingMappingSink
 import xyz.wagyourtail.unimined.mapping.sink.emit
@@ -94,6 +102,24 @@ class DefaultMappingComposer : MappingComposer {
             }
         }
 
+        // merged/common environments consume the union of both physical
+        // distributions. Row-env emit keeps sided cells in `ns:client` /
+        // `ns:server` (leaving the base column to genuinely joined rows),
+        // which is the right side-presence model but starves the merged
+        // domain: MCP's client-only `getMinecraft` never materializes in
+        // base `mcp`, so an official -> mcp remap keeps `func_*`. Union
+        // sided cells into their missing base cells after row merging —
+        // doing it post-merge augments rows without cross-merging the
+        // disjoint split-official client/server row sets. Joined/base
+        // cells win; otherwise client beats server. The env columns stay
+        // on the rows for per-side views and split-official pre-merge
+        // remaps.
+        if (ctx.envSide == Side.MERGED || ctx.envSide == Side.COMMON) {
+            Perf.span("mappings.compose.envUnion", "env" to ctx.environmentId) {
+                composed.unionEnvColumns()
+            }
+        }
+
         // fill missing namespace names along each part's hop chain —
         // a member unmapped by a later source keeps its parent hop's name
         // (yarn-unmapped members stay `field_*`, not `official`; srg-era
@@ -103,7 +129,19 @@ class DefaultMappingComposer : MappingComposer {
             val filled = mutableSetOf<Namespace>()
             val toFill = mutableListOf<Pair<Namespace, Set<Namespace>>>()
             for (tree in trees) {
-                for ((parent, target) in tree.namespaces.zipWithNext()) {
+                // pair base columns only — env-suffixed side columns
+                // (`official:client`, …) interleave with the base chain
+                // in sided sources, and zipWithNext over the raw list
+                // pairs a base target with an env parent whose cells
+                // joined rows never carry (searge:server -> mcp filled
+                // nothing, identity-copying FG2-era dev remaps). Env
+                // columns are side-presence markers — never fill
+                // parents nor targets — so the hop chain is the base
+                // subsequence
+                val baseChain = tree.namespaces.filter {
+                    it.splitEnv().second == null
+                }
+                for ((parent, target) in baseChain.zipWithNext()) {
                     if (target !in filled) {
                         toFill += parent to setOf(target)
                         filled += target
@@ -111,6 +149,18 @@ class DefaultMappingComposer : MappingComposer {
                 }
             }
             composed.fillMissingNames(*toFill.toTypedArray())
+        }
+
+        // Tree emission materializes desc-less member cells eagerly. On
+        // sided MCP rows that happens before the merged-env union has
+        // supplied base class cells, so the mcp cell can inherit the
+        // official descriptor verbatim (`()Lbao;`) instead of its class-
+        // remapped form (`()Lnet/minecraft/client/Minecraft;`). Now that
+        // composition, renesting, sided union, and hop fill have produced
+        // the complete class domain, repair exactly those absent/verbatim
+        // copies. Genuinely distinct explicit descriptors are left alone.
+        Perf.span("mappings.compose.memberDescs", "env" to ctx.environmentId) {
+            composed.repairCopiedMemberDescriptors()
         }
 
         val views = linkedMapOf<KClass<*>, Any>(
@@ -136,4 +186,141 @@ class DefaultMappingComposer : MappingComposer {
         return ViewMapMappingData(views, properties)
     }
 
+}
+
+
+/** Repair member descriptors copied verbatim across namespaces before the
+ * composed class mapping domain was complete. Only absent descriptors and
+ * cells byte-identical to their donor are rewritten; a distinct explicit
+ * target descriptor is authoritative and must not be recomputed. */
+private fun MutableMappingTree.repairCopiedMemberDescriptors() {
+    val baseOrder = namespaces.filter { it.splitEnv().second == null }
+
+    for (cls in classes) {
+        for (method in cls.methods) {
+            if (method !is MutableMethodMapping) continue
+            val donor = baseOrder.asSequence()
+                .mapNotNull { ns -> method.entries[ns]?.takeIf { it.descriptor != null }?.let { ns to it } }
+                .firstOrNull()
+                ?: method.entries.entries.firstOrNull { it.value.descriptor != null }
+                    ?.let { it.key to it.value }
+                ?: continue
+            val donorNs = donor.first.splitEnv().first
+            val donorDesc = donor.second.descriptor ?: continue
+            val updates = mutableMapOf<Namespace, xyz.wagyourtail.unimined.mapping.jvms.ext.MethodNameAndDescriptor>()
+            for ((ns, cell) in method.entries) {
+                val targetNs = ns.splitEnv().first
+                if (targetNs == donorNs || targetNs !in namespaces) continue
+                val mapped = map(donorNs, targetNs, donorDesc)
+                val current = cell.descriptor
+                if ((current == null || current == donorDesc) && current != mapped) {
+                    updates[ns] = cell.name.withMethodDesc(mapped)
+                }
+            }
+            if (updates.isNotEmpty()) method.setEntries(updates)
+        }
+
+        for (field in cls.fields) {
+            if (field !is MutableFieldMapping) continue
+            val donor = baseOrder.asSequence()
+                .mapNotNull { ns -> field.entries[ns]?.takeIf { it.descriptor != null }?.let { ns to it } }
+                .firstOrNull()
+                ?: field.entries.entries.firstOrNull { it.value.descriptor != null }
+                    ?.let { it.key to it.value }
+                ?: continue
+            val donorNs = donor.first.splitEnv().first
+            val donorDesc = donor.second.descriptor ?: continue
+            val updates = mutableMapOf<Namespace, xyz.wagyourtail.unimined.mapping.jvms.ext.FieldNameAndDescriptor>()
+            for ((ns, cell) in field.entries) {
+                val targetNs = ns.splitEnv().first
+                if (targetNs == donorNs || targetNs !in namespaces) continue
+                val mapped = map(donorNs, targetNs, donorDesc)
+                val current = cell.descriptor
+                if ((current == null || current == donorDesc) && current != mapped) {
+                    updates[ns] = cell.name.withFieldDesc(mapped)
+                }
+            }
+            if (updates.isNotEmpty()) field.setEntries(updates)
+        }
+    }
+}
+
+/**
+ * Missing base-column cells to add for a merged-environment union.
+ * A base cell already on the row is authoritative (it denotes a member
+ * genuinely present in both distributions); among sided cells client
+ * wins over server, matching the merged-jar resource conflict order.
+ */
+private fun <V> envUnionAdditions(
+    names: Map<Namespace, V>
+): Map<Namespace, V> {
+    if (names.isEmpty()) return emptyMap()
+    val additions = mutableMapOf<Namespace, Pair<Int, V>>()
+    for ((ns, value) in names) {
+        val (base, env) = ns.splitEnv()
+        if (env == null || base in names) continue
+        val priority = when (env) {
+            "client" -> 0
+            "server" -> 1
+            else -> 2
+        }
+        val current = additions[base]
+        if (current == null || priority < current.first) {
+            additions[base] = priority to value
+        }
+    }
+    return additions.mapValues { it.value.second }
+}
+
+/**
+ * Materialize the merged-environment union domain in-place: sided
+ * `ns:client`/`ns:server` cells also become the base `ns` cell when the
+ * row has no joined cell. This is deliberately row-local and runs after
+ * the merge pass — split-official rows for the two distributions must
+ * remain distinct for their per-side pre-merge remaps.
+ */
+private fun MutableMappingTree.unionEnvColumns() {
+    // headers normally already carry the base columns (the MCP csv
+    // readers declare src/dst even when every row is sided), but make
+    // the unioned cells valid on sparse hand-written trees too
+    addNamespaces(namespaces.map { it.splitEnv().first })
+    for (pkg in packages) {
+        val additions = envUnionAdditions(pkg.names)
+        if (additions.isNotEmpty()) {
+            (pkg as? MutablePackageMapping)?.setNames(additions)
+        }
+    }
+    for (cls in classes) {
+        if (cls !is MutableClassMapping) continue
+        val classAdditions = envUnionAdditions(cls.names)
+        if (classAdditions.isNotEmpty()) cls.setNames(classAdditions)
+        for (field in cls.fields) {
+            if (field !is MutableFieldMapping) continue
+            val additions = envUnionAdditions(field.entries)
+            if (additions.isNotEmpty()) field.setEntries(additions)
+        }
+        for (method in cls.methods) {
+            if (method !is MutableMethodMapping) continue
+            val additions = envUnionAdditions(method.entries)
+            if (additions.isNotEmpty()) method.setEntries(additions)
+            for (param in method.parameters) {
+                val paramAdditions = envUnionAdditions(param.names)
+                if (paramAdditions.isNotEmpty()) {
+                    (param as? MutableParameterMapping)?.setNames(paramAdditions)
+                }
+            }
+            for (local in method.localVariables) {
+                val localAdditions = envUnionAdditions(local.names)
+                if (localAdditions.isNotEmpty()) {
+                    (local as? MutableLocalVariableMapping)?.setNames(localAdditions)
+                }
+            }
+        }
+        for (wildcard in cls.wildcards) {
+            val additions = envUnionAdditions(wildcard.descs)
+            if (additions.isNotEmpty()) {
+                (wildcard as? MutableWildcardMapping)?.setDescriptors(additions)
+            }
+        }
+    }
 }
