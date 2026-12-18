@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1932,12 +1932,17 @@ onto this convention keep their old shape as a deprecated alias —
   fallbacks. <code>compileJavaVersion</code> is the level <code>compile*</code> tasks
   actually emit at (toolchain selection, <code>--release</code>,
   <code>sourceCompatibility</code>/<code>targetCompatibility</code>, Kotlin <code>jvmTarget</code>)
-  — it conventions to <code>requiredJavaVersion</code>, and the
-  <a href="../../adapters/jvmdg/">jvmdg adapter</a>'s <code>source</code> raises it without
-  moving the run floor. Compile/runtime classpath dependency resolution
-  advertises the env runtime floor even when <code>compileJavaVersion</code> is
-  lower, so Java-17+ Minecraft/loader libraries remain selectable while
-  jvmdg emits older bytecode.</li>
+  — it conventions to the extension-level
+  <code>minecraft.compileJavaVersion</code> knob when set (the single project-wide
+  switch for compile-modern/downgrade-later builds), else
+  <code>requiredJavaVersion</code>; the <a href="../../adapters/jvmdg/">jvmdg adapter</a>'s
+  <code>source</code> raises it per env without moving the run floor. The compile
+  classpath's dependency resolution advertises <code>compileJavaVersion</code>
+  itself, so compile-scoped dependencies carrying modern bytecode
+  (shared <code>:api</code> modules in a merge-then-downgrade build) stay
+  selectable exactly when the env compiles at their level; runtime
+  resolution stays bound by the env's launch floor, so era Minecraft
+  and loader libraries remain selectable regardless.</li>
 <li><strong>Access widening</strong> — <code>accessWideners</code> / <code>accessTransformers</code> are
   file collections of <code>*.accesswidener</code> / <code>accesstransformer.cfg</code>
   applied to the dev artifact; <code>transitiveAccessWideners</code> (default

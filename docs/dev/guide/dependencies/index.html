@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2079,11 +2079,19 @@ must remap regardless of markers:</p>
 build with an actionable error.</p>
 <h2 id="repositories">Repositories<a class="headerlink" href="#repositories" title="Permanent link">&para;</a></h2>
 <p>Loader environments auto-register the mavens their artifacts resolve
-from (Mojang Libraries, the loader's own maven, and friends) — no
-<code>repositories { }</code> entries are needed for unimined-managed
-coordinates. Your own repos still go through the normal
-<code>repositories { }</code> block, and the <code>uniminedRepos</code> catalog can ensure
-a known repo by name (<code>uniminedRepos.fabric.ensure()</code>).</p>
+from (Mojang Libraries, the selected loader's own maven, and friends) —
+no <code>repositories { }</code> entries are needed for unimined-managed
+coordinates. Registration happens after the build script evaluates and
+is scoped to the loaders actually declared by the project's
+environments: a Fabric-only build does not probe LiteLoader, Forge,
+Bukkit, or total-conversion hosts, and multi-loader environments get
+each declared loader's required repositories. Loader-owned repositories
+also declare content filters for the groups/modules they publish, so
+artifact-only or partially mirrored feeds cannot fail or shadow
+unrelated dependencies. Your own repos still go through the normal
+<code>repositories { }</code> block and are queried before unimined's
+post-DSL registrations; the <code>uniminedRepos</code> catalog can ensure a known
+repo by name (<code>uniminedRepos.fabric.ensure()</code>).</p>
 <p>After the build script evaluates, unimined runs repository
 diagnostics automatically — the FG7 <code>checkRepos</code> equivalent, but as
 post-DSL validation, not a task you invoke. The checks are warn-only

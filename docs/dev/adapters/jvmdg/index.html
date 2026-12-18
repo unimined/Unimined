@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1239,6 +1239,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#downgrading-downstream-the-merged-jar-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Downgrading downstream — the merged-jar workflow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#engine-flags" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1670,6 +1681,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#downgrading-downstream-the-merged-jar-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Downgrading downstream — the merged-jar workflow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#engine-flags" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1804,7 +1826,7 @@ An env can opt back out under a global enable with
 <tr>
 <td><code>source</code></td>
 <td>Java level <code>compile*</code> tasks run at — toolchain selection, <code>--release</code>, <code>sourceCompatibility</code>/<code>targetCompatibility</code>, Kotlin <code>jvmTarget</code></td>
-<td>the env's Java requirement (era floor or <code>javaVersion</code>)</td>
+<td>the project-wide <code>minecraft.compileJavaVersion</code> knob when set; otherwise, <strong>while the env is enabled</strong>, the build JVM's own level — see below</td>
 </tr>
 <tr>
 <td><code>target</code></td>
@@ -1816,8 +1838,18 @@ An env can opt back out under a global enable with
 <p><code>source</code> raises the compile level <strong>only</strong> — run launchers and
 tool executions still use the env's Java requirement, so a 1.7.10 env
 with <code>source.set(21)</code> compiles on a Java 21 toolchain while FML still
-launches on Java 8. Unset, the env compiles at its requirement and
-the downgrade passes through untouched.</p>
+launches on Java 8.</p>
+<p>Unset, <code>source</code> does <strong>not</strong> leave the compile level at the era
+floor: compiling there would make the downgrade a passthrough, which
+is never why an env opts in. Instead the level falls back to the
+project-wide <a href="../../guide/environments/#environment-knobs"><code>minecraft.compileJavaVersion</code>
+knob</a> when set, and then
+— while the env is enabled — to the <strong>build JVM's own major
+version</strong>, so <code>jvmdowngrader { }</code> alone is enough to compile modern
+and downgrade to the era floor. Pin <code>source</code> (or the extension knob)
+for reproducible builds: the build-JVM default moves with the daemon
+running Gradle. While the env is <em>not</em> enabled, the compile level is
+unaffected — it stays at the extension knob or the era requirement.</p>
 <p><code>target</code> is a convention, not a fixed value — most projects leave it
 alone and get the era floor. To override:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Kotlin <code>build.gradle.kts</code></label><label for="__tabbed_2_2">Groovy <code>build.gradle</code></label></div>
@@ -1866,6 +1898,59 @@ a 1.7.10 env with <code>source.set(21)</code> requires running Gradle on Java
 </ul>
 <p>For ad-hoc jars outside the env pipeline, <code>remap { downgrade(8) }</code>
 still applies the step directly to any remap surface.</p>
+<h2 id="downgrading-downstream-the-merged-jar-workflow">Downgrading downstream — the merged-jar workflow<a class="headerlink" href="#downgrading-downstream-the-merged-jar-workflow" title="Permanent link">&para;</a></h2>
+<p>The per-env pipeline above is not the only shape. Multi-platform
+mods (one shared codebase, N platform modules) often merge every
+module's jar into one artifact and downgrade <strong>once</strong>, at the end —
+the platform envs compile modern but are never downgraded
+themselves, because their jars are intermediate inputs to the merge.
+Those envs still need the modern compile level: both so <code>javac</code>
+accepts modern language/API use and so the compile classpath's
+<code>org.gradle.jvm.version</code> attribute stops rejecting shared
+<code>project(":api")</code>-style dependencies that carry modern bytecode
+(variant matching refuses higher-bytecode producers otherwise —
+the compile classpath advertises exactly the env's compile level).</p>
+<p>That is what the project-wide knob is for — one line per project (or
+once in a shared <code>subprojects</code>/<code>allprojects</code> block), no per-env
+overrides, and the jvmdg adapter does not need to be applied to the
+intermediate modules at all:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Kotlin <code>build.gradle.kts</code></label><label for="__tabbed_3_2">Groovy <code>build.gradle</code></label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">unimined</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="n">minecraft</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">        </span><span class="c1">// every env in this project compiles at 21; run</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">        </span><span class="c1">// launchers stay on each env's era floor</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">        </span><span class="n">compileJavaVersion</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="m">21</span><span class="p">)</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">unimined</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="n">minecraft</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">        </span><span class="n">compileJavaVersion</span><span class="o">.</span><span class="na">set</span><span class="o">(</span><span class="mi">21</span><span class="o">)</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="o">}</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="o">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>Precedence, highest first: a per-env <code>compileJavaVersion</code> set, the
+adapter's <code>source</code>, this knob, the enabled-adapter automatic default,
+the era requirement. The merged artifact itself is downgraded with
+JvmDowngrader's own Gradle plugin (or a <code>remap { downgrade(8) }</code>
+step) wherever the merge lives — outside the platform envs'
+pipelines, so the adapter has nothing to stamp there.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Published artifacts advertise their real bytecode: production
+variants of an env whose own pipeline downgrades stamp the emit
+level, while anything shipping as-compiled — dev variants, and
+every variant of an env that is only downgraded downstream —
+stamps the compile level. Consumers at an older level are
+correctly rejected instead of failing at runtime.</p>
+</div>
 <h2 id="engine-flags">Engine flags<a class="headerlink" href="#engine-flags" title="Permanent link">&para;</a></h2>
 <p>Both specs implement JvmDowngrader's Gradle <code>ShadeFlags</code>, so the
 engine's own knobs are settable on either block — globally or per
@@ -1883,20 +1968,20 @@ the full list.</p>
 per-environment from <code>uniminedTools.jvmdowngraderJavaApi</code>. Bump it to
 pick up newer stub coverage (e.g. a newer Java major's
 <code>VersionProvider</code>s) without a Unimined release:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Kotlin <code>build.gradle.kts</code></label><label for="__tabbed_3_2">Groovy <code>build.gradle</code></label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">Kotlin <code>build.gradle.kts</code></label><label for="__tabbed_4_2">Groovy <code>build.gradle</code></label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">uniminedTools</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="n">jvmdowngraderJavaApi</span><span class="p">.</span><span class="na">set</span><span class="p">(</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">        </span><span class="s">"xyz.wagyourtail.jvmdowngrader:jvmdowngrader-java-api:2.1.0"</span><span class="p">)</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">uniminedTools</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span><span class="n">jvmdowngraderJavaApi</span><span class="p">.</span><span class="na">set</span><span class="p">(</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">        </span><span class="s">"xyz.wagyourtail.jvmdowngrader:jvmdowngrader-java-api:2.1.0"</span><span class="p">)</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="p">}</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">uniminedTools</span><span class="w"> </span><span class="o">{</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="n">jvmdowngraderJavaApi</span><span class="o">.</span><span class="na">set</span><span class="o">(</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">        </span><span class="s1">'xyz.wagyourtail.jvmdowngrader:jvmdowngrader-java-api:2.1.0'</span><span class="o">)</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="o">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">uniminedTools</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">    </span><span class="n">jvmdowngraderJavaApi</span><span class="o">.</span><span class="na">set</span><span class="o">(</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">        </span><span class="s1">'xyz.wagyourtail.jvmdowngrader:jvmdowngrader-java-api:2.1.0'</span><span class="o">)</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="o">}</span>
 </code></pre></div>
 </div>
 </div>
@@ -1911,18 +1996,18 @@ becomes the deepest global flag layer (env set &gt; inherited &gt;
 <code>minecraft { jvmdowngrader { } }</code> &gt; <code>jvmdg { }</code> &gt; built-in default),
 and your <code>plugins {}</code> version wins classpath conflict resolution —
 effectively bumping the engine the adapter links against:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">Kotlin <code>build.gradle.kts</code></label><label for="__tabbed_4_2">Groovy <code>build.gradle</code></label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked="checked" id="__tabbed_5_1" name="__tabbed_5" type="radio" /><input id="__tabbed_5_2" name="__tabbed_5" type="radio" /><div class="tabbed-labels"><label for="__tabbed_5_1">Kotlin <code>build.gradle.kts</code></label><label for="__tabbed_5_2">Groovy <code>build.gradle</code></label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">plugins</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span><span class="n">id</span><span class="p">(</span><span class="s">"xyz.wagyourtail.jvmdowngrader"</span><span class="p">)</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="s">"2.1.0"</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">plugins</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">    </span><span class="n">id</span><span class="p">(</span><span class="s">"xyz.wagyourtail.jvmdowngrader"</span><span class="p">)</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="s">"2.1.0"</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="p">}</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">plugins</span><span class="w"> </span><span class="o">{</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="s1">'xyz.wagyourtail.jvmdowngrader'</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="s1">'2.1.0'</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="o">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">plugins</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="s1">'xyz.wagyourtail.jvmdowngrader'</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="s1">'2.1.0'</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="o">}</span>
 </code></pre></div>
 </div>
 </div>

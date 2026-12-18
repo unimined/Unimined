@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1524,6 +1524,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#compile-levels-are-era-managed-and-how-to-compile-modern" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compile levels are era-managed — and how to compile modern
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#manual-access-file-conversion-is-gone-and-so-is-the-canonical-copy" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1930,6 +1941,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#compile-levels-are-era-managed-and-how-to-compile-modern" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compile levels are era-managed — and how to compile modern
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#manual-access-file-conversion-is-gone-and-so-is-the-canonical-copy" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2193,9 +2215,11 @@ resolve-nothing pseudo-version).</p>
 <code>spigot</code>, <code>quiltMaven</code>, <code>ornitheMaven</code>, <code>legacyFabricMaven</code>,
 <code>neoForgedMaven</code>, <code>cleanroomRepos</code>, <code>modrinthMaven</code>, <code>glassLauncherMaven</code>,
 <code>parchmentMaven</code>, <code>babricMaven</code>, …) are gone: loader repositories
-are <strong>auto-registered per environment</strong> in 2.0. Remove the calls;
-use a normal <code>repositories {}</code> block for anything custom.
-<code>modsRemapRepo</code> is likewise managed internally.</p>
+are <strong>auto-registered per environment</strong> in 2.0, scoped to the loaders
+the project actually declares and content-filtered to the artifacts
+those hosts own. Remove the calls; use a normal <code>repositories {}</code>
+block for anything custom. <code>modsRemapRepo</code> is likewise managed
+internally.</p>
 <p>If a script just wanted to ensure a known repo by name, the
 <code>uniminedRepos</code> catalog does it (<code>uniminedRepos.fabric.ensure()</code>);
 a post-DSL diagnostic warns when an ensured repo goes missing or
@@ -2476,6 +2500,21 @@ compiles against must be declared explicitly
 (<code>compileOnly</code> on the mixin artifact, architectury-style). Symptom
 if you forget: <code>package org.spongepowered.asm.mixin does not exist</code>
 in the common source set.</p>
+<h3 id="compile-levels-are-era-managed-and-how-to-compile-modern">Compile levels are era-managed — and how to compile modern<a class="headerlink" href="#compile-levels-are-era-managed-and-how-to-compile-modern" title="Permanent link">&para;</a></h3>
+<p>1.x never touched compile levels: whatever your compile tasks/toolchain
+said went. In 2.x every environment compiles at its Java requirement
+(the era floor, raised by <code>javaVersion</code>) — toolchain, <code>--release</code>,
+Kotlin <code>jvmTarget</code> — which also drives the compile classpath's
+<code>org.gradle.jvm.version</code> attribute. That is the correct default for
+artifacts that ship as-compiled, but builds in the
+compile-modern/downgrade-later workflow (jvmdg) must say so: set the
+project-wide <code>unimined.minecraft.compileJavaVersion</code> once per project
+(e.g. in a shared <code>subprojects</code> block) instead of per-env overrides —
+or apply the <a href="../adapters/jvmdg/">jvmdg adapter</a>, whose envs compile
+modern by default once enabled. Symptom if you forget: variant
+matching rejects compile-scoped dependencies that carry newer bytecode
+(<code>project(":api")</code>-style shared modules) with attribute errors on
+<code>org.gradle.jvm.version</code>.</p>
 <h3 id="manual-access-file-conversion-is-gone-and-so-is-the-canonical-copy">Manual access-file conversion is gone — and so is the canonical copy<a class="headerlink" href="#manual-access-file-conversion-is-gone-and-so-is-the-canonical-copy" title="Permanent link">&para;</a></h3>
 <p>1.x modern-forge setups often hand-maintained an
 <code>accesstransformer.cfg</code> next to the fabric <code>.accesswidener</code>/
