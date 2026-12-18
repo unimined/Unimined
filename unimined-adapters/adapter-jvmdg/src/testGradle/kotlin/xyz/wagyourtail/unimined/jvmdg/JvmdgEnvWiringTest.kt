@@ -102,10 +102,87 @@ class JvmdgEnvWiringTest {
     }
 
     @Test
-    fun `unset source keeps compileJavaVersion at the requirement`() {
+    fun `a disabled env keeps compileJavaVersion at the requirement`() {
+        // adapter applied but never opted in — the compile level
+        // stays the era floor
+        assertEquals(8, env(project()).compileJavaVersion.get())
+    }
+
+    @Test
+    fun `enabled without source compiles at the build jvm level`() {
+        // opting in without pinning `source` means "compile modern" —
+        // era-floor compile would make the downgrade a passthrough
         val environment = env(project())
         environment.jvmdowngrader(8)
-        assertEquals(8, environment.compileJavaVersion.get())
+        val expected = maxOf(
+            JavaVersion.current().majorVersion.toInt(),
+            environment.requiredJavaVersion.get()
+        )
+        assertEquals(expected, environment.compileJavaVersion.get())
+        assertTrue(environment.compileJavaVersion.get() > 8,
+            "auto-modern compile must exceed the era floor")
+    }
+
+    @Test
+    fun `an explicit source beats the automatic modern default`() {
+        val environment = env(project())
+        environment.jvmdowngrader(Action { it.source.set(11) })
+        assertEquals(11, environment.compileJavaVersion.get())
+    }
+
+    @Test
+    fun `the extension compileJavaVersion knob beats the automatic default`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        val environment = env(project)
+        ext.compileJavaVersion.set(19)
+        environment.jvmdowngrader(8)
+        // explicit user configuration wins over the build-jvm default
+        assertEquals(19, environment.compileJavaVersion.get())
+    }
+
+    @Test
+    fun `the extension compileJavaVersion knob applies to disabled envs`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        val environment = env(project)
+        ext.compileJavaVersion.set(21)
+        // no opt-in — the knob alone raises the compile level (the
+        // downstream-downgrade workflow compiles modern without any
+        // per-env downgrade)
+        assertEquals(21, environment.compileJavaVersion.get())
+    }
+
+    @Test
+    fun `artifactJavaVersion is the emit level when the pipeline downgrades`() {
+        val environment = env(project())
+        environment.jvmdowngrader(Action {
+            it.source.set(21)
+            it.target.set(8)
+        })
+        assertEquals(21, environment.compileJavaVersion.get())
+        assertEquals(8, environment.artifactJavaVersion.get())
+    }
+
+    @Test
+    fun `artifactJavaVersion is the compile level while disabled`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        val environment = env(project)
+        ext.compileJavaVersion.set(21)
+        // no downgrade in the env's own pipeline — the artifact ships
+        // as-compiled, so the honest stamp is the compile level
+        assertEquals(21, environment.artifactJavaVersion.get())
+    }
+
+    @Test
+    fun `artifactJavaVersion is the compile level when the downgrade passes through`() {
+        val environment = env(project())
+        environment.jvmdowngrader(Action {
+            it.source.set(8)
+            it.target.set(8)
+        })
+        assertEquals(8, environment.artifactJavaVersion.get())
     }
 
     @Test
@@ -121,10 +198,26 @@ class JvmdgEnvWiringTest {
     fun `prod jar contribution is empty when compile stays at target`() {
         val project = project()
         val environment = env(project)
-        environment.jvmdowngrader(8) // enabled, but compile == target
+        environment.jvmdowngrader(Action {
+            // enabled, but compile == target — the downgrade would be
+            // a passthrough (source is pinned: unpinned, enablement
+            // alone raises the compile level past the era floor)
+            it.source.set(8)
+            it.target.set(8)
+        })
         val steps = project.extensions.getByType(RemapExtension::class.java)
             .sourceSet("main").contributedSteps(RemapSurface.JAR)
         assertTrue(steps.none { it is JvmDowngradeStepSpec })
+    }
+
+    @Test
+    fun `prod jar contribution lands from the automatic modern default alone`() {
+        val project = project()
+        val environment = env(project)
+        environment.jvmdowngrader(8) // enabled — compile auto-raises
+        val steps = project.extensions.getByType(RemapExtension::class.java)
+            .sourceSet("main").contributedSteps(RemapSurface.JAR)
+        assertEquals(1, steps.filterIsInstance<JvmDowngradeStepSpec>().size)
     }
 
     @Test

@@ -293,6 +293,23 @@ compiles against must be declared explicitly
 if you forget: `package org.spongepowered.asm.mixin does not exist`
 in the common source set.
 
+### Compile levels are era-managed — and how to compile modern
+
+1.x never touched compile levels: whatever your compile tasks/toolchain
+said went. In 2.x every environment compiles at its Java requirement
+(the era floor, raised by `javaVersion`) — toolchain, `--release`,
+Kotlin `jvmTarget` — which also drives the compile classpath's
+`org.gradle.jvm.version` attribute. That is the correct default for
+artifacts that ship as-compiled, but builds in the
+compile-modern/downgrade-later workflow (jvmdg) must say so: set the
+project-wide `unimined.minecraft.compileJavaVersion` once per project
+(e.g. in a shared `subprojects` block) instead of per-env overrides —
+or apply the [jvmdg adapter](adapters/jvmdg.md), whose envs compile
+modern by default once enabled. Symptom if you forget: variant
+matching rejects compile-scoped dependencies that carry newer bytecode
+(`project(":api")`-style shared modules) with attribute errors on
+`org.gradle.jvm.version`.
+
 ### Manual access-file conversion is gone — and so is the canonical copy
 
 1.x modern-forge setups often hand-maintained an

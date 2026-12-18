@@ -2568,16 +2568,48 @@ abstract class MinecraftEnvironment @Inject internal constructor(
 
     /**
      * The Java level the environment's `compile*` tasks emit at —
-     * conventions to [requiredJavaVersion]. Adapters that rewrite
-     * class files after `javac` (the jvmdg downgrader) raise it so
-     * sources can use newer Java while emitted artifacts are
-     * downgraded to the era level; the run JVM floor stays
-     * [requiredJavaVersion]. Setting it directly is an escape hatch —
-     * nothing post-processes the higher bytecode unless an adapter
-     * does.
+     * conventions to [MinecraftExtension.compileJavaVersion] when the
+     * project-wide knob is set, else [requiredJavaVersion]. This is
+     * the "compile modern" level for the compile-modern/downgrade-
+     * later workflow: adapters that rewrite class files after `javac`
+     * (the jvmdg downgrader) raise it so sources can use newer Java
+     * while emitted artifacts are downgraded to the era level, and
+     * multi-module builds that downgrade once downstream (a merged
+     * jar) set it — or the extension-level knob — so every env
+     * compiles at the modern level. The run JVM floor stays
+     * [requiredJavaVersion]. The compile classpath's
+     * `org.gradle.jvm.version` attribute follows this level, so
+     * compile-scoped dependencies carrying modern bytecode (shared
+     * `:api`-style projects) remain selectable. Setting it directly
+     * without any downgrade step is an escape hatch — nothing
+     * post-processes the higher bytecode unless an adapter or a
+     * downstream task does.
      */
     val compileJavaVersion: Property<Int> =
-        objects.property(Int::class.java).convention(requiredJavaVersion)
+        objects.property(Int::class.java).convention(
+            project.provider {
+                project.extensions.getByType(MinecraftExtension::class.java)
+                    .compileJavaVersion.orNull
+            }.orElse(requiredJavaVersion)
+        )
+
+    /**
+     * The class-file level this environment's shipped artifacts
+     * actually carry — conventions to [compileJavaVersion] (the
+     * as-compiled bytecode). Adapters that rewrite the production
+     * artifact after `javac` lower it to their emit level: the jvmdg
+     * adapter sets it to `jvmdowngrader.target`/`downgradeTo` when the
+     * env's jar pipeline downgrades. Publish wiring stamps
+     * `org.gradle.jvm.version` on the env's production variants from
+     * this value, so consumers never accept bytecode they cannot run
+     * — dev-channel variants instead stamp [compileJavaVersion],
+     * because dev artifacts ship as-compiled. Note this describes the
+     * env's own pipeline only: artifacts downgraded *downstream* of
+     * the project (a merged-jar workflow) are still as-compiled here,
+     * so the compile level is the honest value for them.
+     */
+    val artifactJavaVersion: Property<Int> =
+        objects.property(Int::class.java).convention(compileJavaVersion)
 
     internal fun bindSourceSet(sourceSet: SourceSet) {
         // consumption-time deferral — lifecycle hooks (afterEvaluate,

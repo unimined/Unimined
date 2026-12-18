@@ -409,4 +409,42 @@ class EnvironmentBindingMatrixTest {
         assertFalse(ext.main.useToolchains.get())
     }
 
+    @Test
+    fun `extension compileJavaVersion flips every env's compile level`() {
+        val ext = project().extensions.getByType(MinecraftExtension::class.java)
+        ext.provider.set("fake")
+        ext.main.version.set("1.0")
+        val fabric = ext.sourceSet("fabric") { it.version.set("1.0") }
+
+        // unset: envs compile at their requirement
+        assertEquals(ext.main.requiredJavaVersion.get(), ext.main.compileJavaVersion.get())
+        assertEquals(fabric.requiredJavaVersion.get(), fabric.compileJavaVersion.get())
+
+        // the global knob propagates lazily (convention, not copy)
+        val runFloor = ext.main.requiredJavaVersion.get()
+        ext.compileJavaVersion.set(21)
+        assertEquals(21, ext.main.compileJavaVersion.get())
+        assertEquals(21, fabric.compileJavaVersion.get())
+        // the run floor stays the era requirement
+        assertEquals(runFloor, ext.main.requiredJavaVersion.get())
+
+        // per-env override wins over the global knob
+        fabric.compileJavaVersion.set(17)
+        assertEquals(17, fabric.compileJavaVersion.get())
+        assertEquals(21, ext.main.compileJavaVersion.get())
+    }
+
+    @Test
+    fun `artifactJavaVersion conventions to the compile level`() {
+        val ext = project().extensions.getByType(MinecraftExtension::class.java)
+        ext.provider.set("fake")
+        ext.main.version.set("1.0")
+
+        assertEquals(ext.main.compileJavaVersion.get(), ext.main.artifactJavaVersion.get())
+        ext.compileJavaVersion.set(21)
+        // follows the compile level lazily — without an adapter
+        // rewriting the artifact, as-compiled is the honest stamp
+        assertEquals(21, ext.main.artifactJavaVersion.get())
+    }
+
 }

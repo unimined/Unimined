@@ -98,9 +98,36 @@ internal object JvmdgEnvWiring {
         // `source` raises the env's compile level without touching the
         // run JVM floor — compileJavaVersion drives toolchain
         // selection + release/source/target; requiredJavaVersion keeps
-        // feeding launchers and tool-exec
+        // feeding launchers and tool-exec. Chain: an explicit `source`
+        // wins, then the project-wide `minecraft.compileJavaVersion`
+        // knob (explicit user intent beats the automatic default),
+        // then — when the env is enabled — the build JVM's own level:
+        // compiling at the era floor makes the downgrade a passthrough,
+        // so opting an env in without pinning `source` means "compile
+        // modern", and the build JVM is the only modern level the build
+        // can guarantee (toolchains resolve it independently of the
+        // daemon). Users after reproducible builds pin `source` or the
+        // global knob instead of riding the daemon's version.
         environment.compileJavaVersion.set(project.provider {
-            spec.source.orNull ?: environment.requiredJavaVersion.get()
+            spec.source.orNull
+                ?: project.extensions.getByType(MinecraftExtension::class.java)
+                    .compileJavaVersion.orNull
+                ?: if (spec.enabled.get()) maxOf(
+                    JavaVersion.current().majorVersion.toInt(),
+                    environment.requiredJavaVersion.get()
+                ) else environment.requiredJavaVersion.get()
+        })
+
+        // shipped-artifact honesty: when the env's jar pipeline
+        // downgrades (enabled && compile exceeds the emit level), the
+        // production artifact carries `downgradeTo` bytecode, not the
+        // compile level — publish variant `jvm.version` stamps read
+        // artifactJavaVersion. Dev artifacts ship as-compiled and keep
+        // the compile-level stamp regardless.
+        environment.artifactJavaVersion.set(project.provider {
+            val emit = spec.downgradeTo.get().majorVersion.toInt()
+            val compile = environment.compileJavaVersion.get()
+            if (spec.enabled.get() && compile > emit) emit else compile
         })
 
         // `target` stays the canonical emit level — `downgradeTo`

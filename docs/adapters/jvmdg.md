@@ -79,14 +79,25 @@ Two separate levels, because downgrading decouples them:
 
 | Setting | Meaning | Default |
 |---|---|---|
-| `source` | Java level `compile*` tasks run at — toolchain selection, `--release`, `sourceCompatibility`/`targetCompatibility`, Kotlin `jvmTarget` | the env's Java requirement (era floor or `javaVersion`) |
+| `source` | Java level `compile*` tasks run at — toolchain selection, `--release`, `sourceCompatibility`/`targetCompatibility`, Kotlin `jvmTarget` | the project-wide `minecraft.compileJavaVersion` knob when set; otherwise, **while the env is enabled**, the build JVM's own level — see below |
 | `target` | class-file level JvmDowngrader emits, as a major (`8` → v52) | the env's Minecraft Java floor — the version-json `javaVersion`, floored at 7 for ≤1.6.4-era |
 
 `source` raises the compile level **only** — run launchers and
 tool executions still use the env's Java requirement, so a 1.7.10 env
 with `source.set(21)` compiles on a Java 21 toolchain while FML still
-launches on Java 8. Unset, the env compiles at its requirement and
-the downgrade passes through untouched.
+launches on Java 8.
+
+Unset, `source` does **not** leave the compile level at the era
+floor: compiling there would make the downgrade a passthrough, which
+is never why an env opts in. Instead the level falls back to the
+project-wide [`minecraft.compileJavaVersion`
+knob](../guide/environments.md#environment-knobs) when set, and then
+— while the env is enabled — to the **build JVM's own major
+version**, so `jvmdowngrader { }` alone is enough to compile modern
+and downgrade to the era floor. Pin `source` (or the extension knob)
+for reproducible builds: the build-JVM default moves with the daemon
+running Gradle. While the env is *not* enabled, the compile level is
+unaffected — it stays at the extension knob or the era requirement.
 
 `target` is a convention, not a fixed value — most projects leave it
 alone and get the era floor. To override:
@@ -139,6 +150,60 @@ Once enabled and `source` exceeds `target`:
 
 For ad-hoc jars outside the env pipeline, `remap { downgrade(8) }`
 still applies the step directly to any remap surface.
+
+## Downgrading downstream — the merged-jar workflow
+
+The per-env pipeline above is not the only shape. Multi-platform
+mods (one shared codebase, N platform modules) often merge every
+module's jar into one artifact and downgrade **once**, at the end —
+the platform envs compile modern but are never downgraded
+themselves, because their jars are intermediate inputs to the merge.
+Those envs still need the modern compile level: both so `javac`
+accepts modern language/API use and so the compile classpath's
+`org.gradle.jvm.version` attribute stops rejecting shared
+`project(":api")`-style dependencies that carry modern bytecode
+(variant matching refuses higher-bytecode producers otherwise —
+the compile classpath advertises exactly the env's compile level).
+
+That is what the project-wide knob is for — one line per project (or
+once in a shared `subprojects`/`allprojects` block), no per-env
+overrides, and the jvmdg adapter does not need to be applied to the
+intermediate modules at all:
+
+=== "Kotlin `build.gradle.kts`"
+    ```kotlin
+    unimined {
+        minecraft {
+            // every env in this project compiles at 21; run
+            // launchers stay on each env's era floor
+            compileJavaVersion.set(21)
+        }
+    }
+    ```
+
+=== "Groovy `build.gradle`"
+    ```groovy
+    unimined {
+        minecraft {
+            compileJavaVersion.set(21)
+        }
+    }
+    ```
+
+Precedence, highest first: a per-env `compileJavaVersion` set, the
+adapter's `source`, this knob, the enabled-adapter automatic default,
+the era requirement. The merged artifact itself is downgraded with
+JvmDowngrader's own Gradle plugin (or a `remap { downgrade(8) }`
+step) wherever the merge lives — outside the platform envs'
+pipelines, so the adapter has nothing to stamp there.
+
+!!! note
+    Published artifacts advertise their real bytecode: production
+    variants of an env whose own pipeline downgrades stamp the emit
+    level, while anything shipping as-compiled — dev variants, and
+    every variant of an env that is only downgraded downstream —
+    stamps the compile level. Consumers at an older level are
+    correctly rejected instead of failing at runtime.
 
 ## Engine flags
 

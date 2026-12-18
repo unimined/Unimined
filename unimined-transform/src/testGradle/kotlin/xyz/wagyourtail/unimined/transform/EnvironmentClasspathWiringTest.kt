@@ -499,6 +499,46 @@ class EnvironmentClasspathWiringTest {
     }
 
     @Test
+    fun `compile classpath follows compileJavaVersion once resolution engages`() {
+        val project = project(listOf("xyz.wagyourtail.unimined.transform"))
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.registry.register(YarnIntermediaryFakeProvider(project, javaVersion = 17))
+        ext.main.version.set("1.20.1")
+        ext.main.provider.set("fake")
+
+        // the compile-modern workflow: era floor 17, compile level 21 —
+        // the compile classpath must advertise the level javac reads
+        // class files at, or shared 21-bytecode modules are rejected
+        ext.compileJavaVersion.set(21)
+
+        val compileClasspath = project.configurations.getByName("compileClasspath")
+        // the re-stamp lives in withDependencies — fires when the
+        // configuration's incoming dependencies are first queried,
+        // which is exactly what resolution does before variant matching
+        compileClasspath.incoming.dependencies.size
+        assertEquals(
+            21,
+            compileClasspath.attributes.getAttribute(
+                org.gradle.api.attributes.java.TargetJvmVersion
+                    .TARGET_JVM_VERSION_ATTRIBUTE
+            ),
+            "compileClasspath must advertise the compile level once resolution engages"
+        )
+
+        // runtime resolution stays bound by the env's launch floor
+        val runtimeClasspath = project.configurations.getByName("runtimeClasspath")
+        runtimeClasspath.incoming.dependencies.size
+        assertEquals(
+            17,
+            runtimeClasspath.attributes.getAttribute(
+                org.gradle.api.attributes.java.TargetJvmVersion
+                    .TARGET_JVM_VERSION_ATTRIBUTE
+            ),
+            "runtimeClasspath must stay at the env runtime JVM"
+        )
+    }
+
+    @Test
     fun `loaderless env wires access apply and env-local generated doc`() {
         val project = project(listOf("xyz.wagyourtail.unimined.transform"))
         val ext = project.extensions.getByType(MinecraftExtension::class.java)

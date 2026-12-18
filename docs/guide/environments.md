@@ -119,12 +119,17 @@ Everything below lives inside an env block (`minecraft { … }` or
   fallbacks. `compileJavaVersion` is the level `compile*` tasks
   actually emit at (toolchain selection, `--release`,
   `sourceCompatibility`/`targetCompatibility`, Kotlin `jvmTarget`)
-  — it conventions to `requiredJavaVersion`, and the
-  [jvmdg adapter](../adapters/jvmdg.md)'s `source` raises it without
-  moving the run floor. Compile/runtime classpath dependency resolution
-  advertises the env runtime floor even when `compileJavaVersion` is
-  lower, so Java-17+ Minecraft/loader libraries remain selectable while
-  jvmdg emits older bytecode.
+  — it conventions to the extension-level
+  `minecraft.compileJavaVersion` knob when set (the single project-wide
+  switch for compile-modern/downgrade-later builds), else
+  `requiredJavaVersion`; the [jvmdg adapter](../adapters/jvmdg.md)'s
+  `source` raises it per env without moving the run floor. The compile
+  classpath's dependency resolution advertises `compileJavaVersion`
+  itself, so compile-scoped dependencies carrying modern bytecode
+  (shared `:api` modules in a merge-then-downgrade build) stay
+  selectable exactly when the env compiles at their level; runtime
+  resolution stays bound by the env's launch floor, so era Minecraft
+  and loader libraries remain selectable regardless.
 - **Access widening** — `accessWideners` / `accessTransformers` are
   file collections of `*.accesswidener` / `accesstransformer.cfg`
   applied to the dev artifact; `transitiveAccessWideners` (default

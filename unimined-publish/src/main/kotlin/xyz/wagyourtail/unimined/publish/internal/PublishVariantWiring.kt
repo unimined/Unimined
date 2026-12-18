@@ -426,13 +426,22 @@ internal object PublishVariantWiring {
                 project.objects.named(Usage::class.java, it)
             )
         }
-        // the env's bytecode target — lazy: resolves the Minecraft
-        // pipeline at variant realization/consumption, never during
-        // configuration (and is more correct than the java extension's
-        // targetCompatibility, which unimined doesn't drive)
+        // the artifact's actual bytecode level — lazy: resolves the
+        // Minecraft pipeline at variant realization/consumption, never
+        // during configuration (and is more correct than the java
+        // extension's targetCompatibility, which unimined doesn't
+        // drive). Prod variants read artifactJavaVersion — adapters
+        // that post-process the production jar (jvmdg downgrades)
+        // lower it to their emit level, while envs compiling above
+        // their era floor without a downgrade stamp the honest
+        // as-compiled level so era consumers can't accept bytecode
+        // they can't run. Dev/data variants ship as-compiled — the
+        // compile level is always their truth.
         attributes.attributeProvider(
             TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE,
-            environment.requiredJavaVersion
+            if (channel == PublishAttributes.CHANNEL_PROD)
+                environment.artifactJavaVersion
+            else environment.compileJavaVersion
         )
     }
 

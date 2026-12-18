@@ -59,12 +59,17 @@ abstract class JvmDgEnvSpec : ShadeFlags {
     /**
      * The Java level the environment's `compile*` tasks emit at —
      * feeds [MinecraftEnvironment.compileJavaVersion] when set,
-     * replacing the [MinecraftEnvironment.requiredJavaVersion]
-     * default: `jvmdowngrader { source.set(21); target.set(8) }` on a
-     * 1.12-era env compiles sources against Java 21 APIs while the
-     * run JVM and emitted bytecode stay at the era floor. Unset, the
-     * env compiles at its requirement and the downgrade is a
-     * passthrough.
+     * replacing the default chain: `jvmdowngrader { source.set(21);
+     * target.set(8) }` on a 1.12-era env compiles sources against
+     * Java 21 APIs while the run JVM and emitted bytecode stay at the
+     * era floor. Unset, the compile level falls back to the
+     * project-wide [MinecraftExtension.compileJavaVersion] knob, then
+     * — while the env is enabled — to the build JVM's own level:
+     * compiling at the era floor would make the downgrade a
+     * passthrough, so opting in without pinning `source` means
+     * "compile modern". Pin this (or the extension knob) for
+     * reproducible builds — the build-JVM default moves with the
+     * daemon.
      */
     @get:Optional
     @get:Input

@@ -129,6 +129,32 @@ abstract class MinecraftExtension @Inject constructor(
         objects.property(Boolean::class.java).convention(true)
 
     /**
+     * Project-wide compile level — the single knob for the
+     * compile-modern/downgrade-later workflow. When set, every
+     * environment's [MinecraftEnvironment.compileJavaVersion]
+     * conventions to it instead of the env's Java requirement, so all
+     * envs compile at the modern level (toolchain selection,
+     * `--release`, Kotlin `jvmTarget`) while run launchers stay on
+     * each env's era floor. Per-env `compileJavaVersion` sets and the
+     * jvmdg adapter's `source` still win over this value. Typical use
+     * is a multi-module build that compiles every platform module at
+     * one modern level and downgrades the merged artifact once
+     * downstream — set it in a shared `subprojects`/`allprojects`
+     * block (or per project) instead of repeating per-env overrides:
+     *
+     * ```
+     * unimined.minecraft {
+     *     compileJavaVersion.set(21)
+     * }
+     * ```
+     *
+     * Unset by default — envs compile at their requirement, which is
+     * the correct default for mods whose artifacts ship as-compiled:
+     * javac then rejects post-era APIs at compile time.
+     */
+    val compileJavaVersion: Property<Int> = objects.property(Int::class.java)
+
+    /**
      * Loader-name → default mod-dependency source namespaces, contributed
      * by transform plugins at apply time (e.g. fabric → `intermediary`).
      * Consulted when an environment does not declare
