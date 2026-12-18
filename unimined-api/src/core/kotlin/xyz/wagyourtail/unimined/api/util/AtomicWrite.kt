@@ -23,6 +23,10 @@ fun Path.writeAtomically(produce: (Path) -> Unit) {
     // `parent` is null for relative paths — resolve it so the temp
     // always shares the target's filesystem (ATOMIC_MOVE requires it)
     val dir = parent ?: toAbsolutePath().parent
+    // callers write into cache trees that may not exist yet — a
+    // missing parent must not surface as a NoSuchFileException on
+    // the *temp* path
+    dir?.let { Files.createDirectories(it) }
     val tmp = Files.createTempFile(dir, ".${fileName}-", ".tmp")
     // createTempFile reserves a unique name then we drop it — produce
     // gets a *non-existent* path so `Files.copy` (which refuses to

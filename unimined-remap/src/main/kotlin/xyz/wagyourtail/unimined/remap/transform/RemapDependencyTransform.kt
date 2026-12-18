@@ -182,7 +182,11 @@ abstract class RemapDependencyTransform : TransformAction<RemapDependencyTransfo
             } else emptyList()
         )
         val mappings = parameters.mappingBundleJson.orNull
-            ?.let { json -> dataCache.computeIfAbsent(json, ::decodeMappingData) }
+            ?.let { json ->
+                cachedMappingData("json-sha256:${json.length}:${sha256(json)}") {
+                    decodeMappingData(json)
+                }
+            }
             ?: parameters.mappingFile.orNull
                 ?.let { f ->
                     // key on path+mtime — environment bundles are
@@ -190,7 +194,7 @@ abstract class RemapDependencyTransform : TransformAction<RemapDependencyTransfo
                     // file can change under a stable path
                     val path = f.asFile.toPath()
                     val key = "file:$path:${Files.getLastModifiedTime(path).toMillis()}"
-                    dataCache.computeIfAbsent(key) {
+                    cachedMappingData(key) {
                         SerializedMappingData.readEither(path)
                     }
                 }
@@ -280,12 +284,49 @@ abstract class RemapDependencyTransform : TransformAction<RemapDependencyTransfo
         /**
          * Daemon-lifetime parse-once cache for decoded mapping data —
          * replaces the row-only [MappingBundle] cache; the z64 payload
-         * decodes to the full serialized view set.
-         * a remap view fires this transform once per dependency artifact,
-         * and every invocation would otherwise re-parse the same
-         * serialized tree (hundreds of MB live) concurrently.
+         * decodes to the full serialized view set. A remap view fires
+         * this transform once per dependency artifact, and every
+         * invocation would otherwise re-parse the same serialized tree
+         * (hundreds of MB live) concurrently.
+         *
+         * Keys are small digests rather than the z64 payload itself, and
+         * values are soft: active remap work pins the tree it uses, but
+         * completed multi-version builds must not pin every era's full
+         * mapping tree for the daemon's lifetime. Under heap pressure the
+         * next artifact reparses instead of the daemon OOMing.
          */
-        val dataCache = ConcurrentHashMap<String, MappingData>()
+        val dataCache = ConcurrentHashMap<String, java.lang.ref.SoftReference<MappingData>>()
+
+        /** Double-checked soft-ref lookup over [dataCache]; [decode]
+         *  runs at most once per key even under concurrent first access. */
+        private fun cachedMappingData(key: String, decode: () -> MappingData): MappingData {
+            var data = dataCache[key]?.get()
+            if (data == null) {
+                synchronized(dataCache) {
+                    data = dataCache[key]?.get()
+                    if (data == null) {
+                        data = decode()
+                        dataCache[key] = java.lang.ref.SoftReference(data)
+                    }
+                }
+            }
+            return data!!
+        }
+
+        /** SHA-256 of a potentially very large serialized bundle string,
+         *  chunked so the hash itself does not duplicate the payload. */
+        private fun sha256(value: String): String {
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+            var offset = 0
+            while (offset < value.length) {
+                val end = minOf(offset + 16 * 1024, value.length)
+                digest.update(value.substring(offset, end).toByteArray(Charsets.UTF_8))
+                offset = end
+            }
+            return digest.digest().joinToString("") {
+                "%02x".format(it.toInt() and 0xff)
+            }
+        }
 
     }
 

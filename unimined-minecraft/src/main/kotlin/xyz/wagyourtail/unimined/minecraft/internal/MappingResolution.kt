@@ -46,9 +46,15 @@ internal class MappingResolution(private val ext: MinecraftExtension) {
     private val providers = ext.providers
 
     /** Resolve-once caches — mapping resolution is expensive (maven
-     *  fetches + tree composition) and queried repeatedly by wiring. */
+     *  fetches + tree composition) and queried repeatedly by wiring.
+     *  Values are soft: a multi-version build resolves several hundred
+     *  MiB of trees across its projects, and pinning every completed
+     *  env's tree in the project model exhausts the daemon before the
+     *  later eras run. Under heap pressure GC may reclaim one; a later
+     *  lookup re-resolves through the merged on-disk cache instead. */
     private val resolvedMappingData =
-        mutableMapOf<String, xyz.wagyourtail.unimined.api.mapping.MappingData>()
+        java.util.concurrent.ConcurrentHashMap<String,
+                java.lang.ref.SoftReference<xyz.wagyourtail.unimined.api.mapping.MappingData>>()
 
     /** Reentrancy guard for [resolvedMappingData] — a resolving env's
      *  channel resolver can re-enter (e.g. `mojmap` reads `resolved()`
@@ -79,8 +85,12 @@ internal class MappingResolution(private val ext: MinecraftExtension) {
     fun isResolvingProduct(environmentId: String): Boolean =
         environmentId in resolvingEnvironments
 
+    /** Serialized inline bundles are multi-MiB strings; keep them
+     *  soft for the same multi-era daemon reason as
+     *  [resolvedMappingData]. */
     private val mappingBundleJsonCache =
-        java.util.concurrent.ConcurrentHashMap<String, String>()
+        java.util.concurrent.ConcurrentHashMap<String,
+                java.lang.ref.SoftReference<String>>()
 
     private val mappingBundleFileCache =
         java.util.concurrent.ConcurrentHashMap<String, Path>()
@@ -95,7 +105,7 @@ internal class MappingResolution(private val ext: MinecraftExtension) {
     internal fun resolvedMappingData(
         environment: MinecraftEnvironment
     ): xyz.wagyourtail.unimined.api.mapping.MappingData {
-        resolvedMappingData[environment.environmentId]?.let { return it }
+        resolvedMappingData[environment.environmentId]?.get()?.let { return it }
         if (!resolvingMappingData.add(environment.environmentId)) {
             return xyz.wagyourtail.unimined.api.mapping.ViewMapMappingData(
                 emptyMap()
@@ -140,7 +150,8 @@ internal class MappingResolution(private val ext: MinecraftExtension) {
                 .subLogger("mappings").lifecycle(
                     "resolved in ${(System.nanoTime() - t0) / 1_000_000}ms"
                 )
-            resolvedMappingData[environment.environmentId] = data
+            resolvedMappingData[environment.environmentId] =
+                java.lang.ref.SoftReference(data)
             return data
         } finally {
             resolvingMappingData.remove(environment.environmentId)
@@ -690,6 +701,9 @@ internal class MappingResolution(private val ext: MinecraftExtension) {
                     }
                 ).toString()
             })
+            t.globalCacheDir.set(
+                mappingExtension.globalCacheDir.map { it.asFile.absolutePath }
+            )
             t.sourceNamespace.set(from)
             t.targetNamespace.set(to)
             t.bundleFile.set(
@@ -738,6 +752,9 @@ internal class MappingResolution(private val ext: MinecraftExtension) {
                     }
                 ).toString()
             })
+            t.globalCacheDir.set(
+                mappingExtension.globalCacheDir.map { it.asFile.absolutePath }
+            )
             t.sourceNamespace.set(from)
             t.targetNamespace.set(to)
             t.bundleFile.set(
@@ -775,36 +792,35 @@ internal class MappingResolution(private val ext: MinecraftExtension) {
             // the transform param is evaluated per transform invocation,
             // and capture+serialize is itself worth memoizing per
             // (from, to) pair
-            val bundleJson = mappingBundleJsonCache.computeIfAbsent(
-                "$environmentId:${from.get()}:${to.get()}"
-            ) {
-                // the rich serialized form — row-only MappingBundle
-                // drops mapping-element metadata (inner-class, generic
-                // signature, exception enrichers) that the remapper's
-                // metadata pass applies; "z64:" marks a base64 zip so
-                // the transform can distinguish it from legacy bundles
-                val data = resolvedMappingData(environment)
-                // in-memory serialize — a temp file here becomes a
-                // config-cache invalidation key (the path is fingerprinted
-                // but deleted, so the entry can never be reused)
-                SerializedMappingData.writeBytes(data)?.let {
-                    "z64:" + java.util.Base64.getEncoder().encodeToString(it)
-                } ?: run {
-                    // no serializer covered the data's views —
-                    // SerializedMappingData.write's contract says fall
-                    // back to a row bundle: capture real rows when a
-                    // MappingTree view exists, else emit a bare
-                    // identity bundle — a view-less MappingData has
-                    // nothing to rename (conversion envs' view-less
-                    // official->official resolve)
-                    val f = from.get(); val t = to.get()
-                    data.view(MappingTree::class.java)?.let {
-                        MappingBundle.capture(f, t, it).toJson()
-                    } ?: MappingBundle(
-                        listOf(f, t).distinct(), f, t,
-                        emptyList()).toJson()
-                }
+            val key = "$environmentId:${from.get()}:${to.get()}"
+            mappingBundleJsonCache[key]?.get()?.let { return@provider it }
+            // the rich serialized form — row-only MappingBundle
+            // drops mapping-element metadata (inner-class, generic
+            // signature, exception enrichers) that the remapper's
+            // metadata pass applies; "z64:" marks a base64 zip so
+            // the transform can distinguish it from legacy bundles
+            val data = resolvedMappingData(environment)
+            // in-memory serialize — a temp file here becomes a
+            // config-cache invalidation key (the path is fingerprinted
+            // but deleted, so the entry can never be reused)
+            val bundleJson = SerializedMappingData.writeBytes(data)?.let {
+                "z64:" + java.util.Base64.getEncoder().encodeToString(it)
+            } ?: run {
+                // no serializer covered the data's views —
+                // SerializedMappingData.write's contract says fall
+                // back to a row bundle: capture real rows when a
+                // MappingTree view exists, else emit a bare
+                // identity bundle — a view-less MappingData has
+                // nothing to rename (conversion envs' view-less
+                // official->official resolve)
+                val f = from.get(); val t = to.get()
+                data.view(MappingTree::class.java)?.let {
+                    MappingBundle.capture(f, t, it).toJson()
+                } ?: MappingBundle(
+                    listOf(f, t).distinct(), f, t,
+                    emptyList()).toJson()
             }
+            mappingBundleJsonCache[key] = java.lang.ref.SoftReference(bundleJson)
             bundleJson
         }
     }

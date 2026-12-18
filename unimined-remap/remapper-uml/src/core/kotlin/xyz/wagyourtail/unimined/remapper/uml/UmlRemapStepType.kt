@@ -173,10 +173,7 @@ class UmlRemapStepType : RemapStepType<RemapStepSpec> {
                     Files.getLastModifiedTime(it.mappingsFile).toMillis())
             )
         }
-        // computeIfAbsent (not getOrPut) — the map's put must be atomic:
-        // non-atomic get-then-put raced N first-access transforms into
-        // N parallel index builds of the same 113-jar classpath
-        val index = scanCache.computeIfAbsent(classpathKey) {
+        val index = classpathIndex(classpathKey) {
             slog.lifecycle(
                 "indexing classpath (${classpathJars.size} jars) for lazy inheritance"
             )
@@ -342,9 +339,31 @@ class UmlRemapStepType : RemapStepType<RemapStepSpec> {
         /** Daemon-lifetime classpath-index cache — keyed on the ordered
          *  jar-path set (with size+mtime so same-path rebuilds still
          *  re-index), so all transforms sharing a view classpath share
-         *  one listing. */
-        val scanCache = java.util.concurrent.ConcurrentHashMap<
-                List<Triple<Path, Long, Long>>, Map<InternalName, Path>>()
+         *  one listing. SoftReference: active remap batches pin the
+         *  indexes they use, but completed multi-version builds must not
+         *  pin every era's classpath graph for the daemon's lifetime. */
+        internal val scanCache = java.util.concurrent.ConcurrentHashMap<
+                List<Triple<Path, Long, Long>>,
+                java.lang.ref.SoftReference<Map<InternalName, Path>>>()
+
+        /** Double-checked soft-ref lookup over [scanCache]; [prepare]
+         *  runs at most once per key even under concurrent first access. */
+        internal fun classpathIndex(
+            key: List<Triple<Path, Long, Long>>,
+            prepare: () -> Map<InternalName, Path>
+        ): Map<InternalName, Path> {
+            var index = scanCache[key]?.get()
+            if (index == null) {
+                synchronized(scanCache) {
+                    index = scanCache[key]?.get()
+                    if (index == null) {
+                        index = prepare()
+                        scanCache[key] = java.lang.ref.SoftReference(index)
+                    }
+                }
+            }
+            return index!!
+        }
 
         /** Identity of one remap batch — same mappings payload, same
          *  classpath fingerprint, same translated-scan aliases, same

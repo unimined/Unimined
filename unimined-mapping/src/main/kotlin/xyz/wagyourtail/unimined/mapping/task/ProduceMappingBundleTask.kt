@@ -49,6 +49,13 @@ abstract class ProduceMappingBundleTask : DefaultTask() {
     @get:Input
     abstract val sourcesManifest: Property<String>
 
+    /** Unimined's merged-mapping cache root. This is an execution
+     *  optimization rather than a semantic input — the manifest and
+     *  mapping files already fingerprint the output — so it is
+     *  internal to task up-to-date checking. */
+    @get:Internal
+    abstract val globalCacheDir: Property<String>
+
     /** Source namespace to serialize from. */
     @get:Input
     abstract val sourceNamespace: Property<String>
@@ -73,6 +80,7 @@ abstract class ProduceMappingBundleTask : DefaultTask() {
             mats,
             MappingResolver.standaloneContext(
                 environmentId.get(), uniminedLogger(logger),
+                globalCacheDir.orNull?.let { java.nio.file.Paths.get(it) },
                 envSide = environmentSide.orNull
             )
         )

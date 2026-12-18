@@ -31,6 +31,13 @@ class AtomicWriteTest {
     }
 
     @Test
+    fun `missing parent directories are created`() {
+        val target = dir.resolve("nested/deeper/out.jar")
+        target.writeAtomically { tmp -> Files.write(tmp, "content".toByteArray()) }
+        assertEquals("content", Files.readString(target))
+    }
+
+    @Test
     fun `failed produce leaves no file and cleans temp`() {
         val target = dir.resolve("out.jar")
         assertThrows(IllegalStateException::class.java) {

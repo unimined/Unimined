@@ -171,6 +171,53 @@ class UmlMappingProviderTest {
     }
 
     @Test
+    fun `bundle task reuses the merged mapping cache`() {
+        val project = ProjectBuilder.builder().withProjectDir(dir.toFile()).build()
+        val cacheDir = dir.resolve("cache")
+        val file = tinyFile()
+
+        fun produce(output: Path) {
+            val task = project.tasks.register(
+                "bundle-${output.fileName}",
+                ProduceMappingBundleTask::class.java
+            ).get()
+            task.environmentId.set("main")
+            task.mappingFiles.from(file)
+            task.sourcesManifest.set("""[{"files":["$file"]}]""")
+            task.globalCacheDir.set(cacheDir.toString())
+            task.sourceNamespace.set("official")
+            task.targetNamespace.set("named")
+            task.bundleFile.set(output.toFile())
+            task.produce()
+        }
+
+        produce(dir.resolve("first.json"))
+        val mergedDir = cacheDir.resolve("mappings-merged")
+        val cacheFile = Files.list(mergedDir).use { it.toList() }.single()
+
+        // Replace the content-keyed cache entry with a tree carrying an
+        // extra namespace. A second produce over the original inputs can
+        // only observe that namespace when it reads the cache; recomposing
+        // the tiny source would drop it. This keeps the regression test
+        // deterministic without relying on timing or log scraping.
+        val foreign = tinyFile(
+            "tiny\t2\t0\tofficial\tnamed\textra\nc\ta/A\tb/B\tc/C\n"
+        )
+        val foreignData = UmlMappingProvider().resolve(
+            materialized(listOf(foreign)), ctx
+        )
+        SerializedMappingData.write(foreignData, cacheFile)
+
+        val second = dir.resolve("second.json")
+        produce(second)
+        assertEquals(
+            listOf("official", "named", "extra"),
+            SerializedMappingData.readEither(second).view<MappingTree>()!!
+                .namespaces.map { it.name }
+        )
+    }
+
+    @Test
     fun `bundle task composes multiple materialized files`() {
         val project = ProjectBuilder.builder().withProjectDir(dir.toFile()).build()
         val task = project.tasks.register(

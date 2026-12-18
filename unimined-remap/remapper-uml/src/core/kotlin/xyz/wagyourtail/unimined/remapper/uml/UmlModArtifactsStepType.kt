@@ -128,10 +128,7 @@ class UmlModArtifactsStepType : RemapStepType<ModArtifactsStepSpec> {
                     Files.getLastModifiedTime(it.mappingsFile).toMillis())
             )
         }
-        // computeIfAbsent like the remap step — getOrPut's non-atomic
-        // get-then-put races N first-access transforms into N parallel
-        // index builds of the same classpath
-        val index = UmlRemapStepType.scanCache.computeIfAbsent(classpathKey) {
+        val index = UmlRemapStepType.classpathIndex(classpathKey) {
             LazyASMInheritanceTree.index(classpathJars.toSet())
         }
         // Shared remap batch — identical keying to UmlRemapStepType, so
