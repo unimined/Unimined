@@ -144,6 +144,13 @@ internal fun contributeRunMutators(
 
     envSpec.runTaskContributions += org.gradle.api.Action<
             TransformEnvironmentSpec.RunTaskContext> { ctx ->
+        if (ctx.prod) {
+            // Validity-aware run registration can materialize this run
+            // before the environment-wide post-DSL hook that also installs
+            // production wiring. Establish it here idempotently so the
+            // ownership/installer gates below never depend on hook order.
+            ForgeInstallerProductionWiring.wire(project, environment, resolved)
+        }
         // installer-era production launches ride the installed version
         // json through bootstraplauncher — the writeRunClasspath file
         // and `-DlegacyClassPath` are dev-runtime machinery
@@ -156,11 +163,9 @@ internal fun contributeRunMutators(
         // ORs across passes (observed on Omnilook2: the main-env pass
         // registered `classpath-main-neoforgeProdClient.txt` full of
         // wrong-era content for neoforge's production launch).
-        // `prodInstallTaskName` is ordering-safe here: it is read on
-        // the owning pass only, and the owning env's wiring hook
-        // provably completes before run contributions fire (the
-        // piece-(c) json launch-shape wiring reads the same property
-        // and works).
+        // `prodInstallTaskName` is ordering-safe here because the
+        // idempotent helper above installs it before either the writer
+        // gate or the piece-(c) json launch-shape wiring reads it.
         val isOwningPass = ctx.environmentId == environment.environmentId
         val installerProd = ctx.prod && isOwningPass &&
             environment.prodInstallTaskName != null

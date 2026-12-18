@@ -748,7 +748,7 @@ class FabricEnvironmentWiringTest {
         }
         project.extensions.getByType(
             xyz.wagyourtail.unimined.runs.RunsExtension::class.java)
-            .runs.named("fabricServer") {
+            .named("fabricServer") {
                 it.loadedMods.set(setOf("grp"))
             }
         (project as org.gradle.api.internal.project.ProjectInternal)

@@ -60,6 +60,9 @@ class UniminedExtensionGroovyTest {
         runs.auth(closure(delegates) { (it as AuthSpec).offline("Dev0") })
         runs.named("client", closure(delegates) { (it as RunConfig).mainClass.set("net.x.Client") })
         runs.create("ci", closure(delegates) { (it as RunConfig).mainClass.set("net.x.Ci") })
+        // upsert actions are deliberately deferred until post-DSL default
+        // completion; evaluation is what drains them in a real build
+        (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
 
         assertTrue(delegates[0] is AuthSpec)
         assertTrue(delegates[1] is RunConfig)

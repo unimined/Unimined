@@ -35,9 +35,9 @@ internal object RunsAuxWiring {
             val runName = dataEnv.environmentId
             if (extension.runs.findByName(runName) != null) continue
             // eager env binding — the run registers during afterEvaluate,
-            // where run.environment's convention may not be visible to
-            // other envs' runs.all callbacks yet (same reason the
-            // auto client/server runs record runEnvironments eagerly)
+            // where run.environment's convention may not yet be visible
+            // to container-realization callbacks (same reason the auto
+            // client/server runs record runEnvironments eagerly)
             extension.runEnvironments[runName] = dataEnv.environmentId
             if (descriptor?.capabilities?.get("datagenMain") == null
                 && descriptor?.capabilities?.get("datagenArgs") == null

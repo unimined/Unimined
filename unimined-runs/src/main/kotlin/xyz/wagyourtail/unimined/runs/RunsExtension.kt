@@ -35,9 +35,9 @@ abstract class RunsExtension @Inject constructor(objects: ObjectFactory) {
     internal val runEnvironments = mutableMapOf<String, String>()
 
     /** userdev type key a materialized run binds to — recorded eagerly
-     *  alongside [runEnvironments] because `runs.all` callbacks fire
-     *  before a `register`ed run's configure action applies
-     *  `type.set(...)`. */
+     *  alongside [runEnvironments] because container-realization
+     *  callbacks can fire before a `register`ed run's configure action
+     *  applies `type.set(...)`. */
     internal val runDeclaredTypes = mutableMapOf<String, String>()
 
     /**

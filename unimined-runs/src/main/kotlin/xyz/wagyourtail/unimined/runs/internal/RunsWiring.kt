@@ -94,22 +94,27 @@ internal object RunsWiring {
 
         val natives = nativesConfiguration(project, environment, minecraft)
 
-        extension.runs.all { run ->
-            val taskName = "run${run.name.replaceFirstChar(Char::uppercase)}"
-            // This callback only installs a post-DSL claim. The
-            // plugin-level finalizer runs first and performs default
-            // completion/binding plus the user-upsert drain, so the
-            // effective environment read below sees final DSL state.
-            // Deferring is also what lets `splitEnvironmentSourceSets`
-            // retarget client-side runs bound to `main` onto its split
-            // client env (the common env's intersection jar can't
-            // launch a client); every env installs this callback and
-            // only the effective owner materializes the task.
-            project.afterDslEval {
+        // Materialize this environment's runs in a post-DSL scan rather
+        // than from `runs.all`: container callbacks fire while a lazy
+        // registration is still realizing, before its registration action
+        // has supplied even default conventions (`environment`, `type`,
+        // `prod`). Iterating the container here realizes each object
+        // completely before it is inspected. The plugin-level finalizer
+        // runs first and performs default completion/binding plus the
+        // user-upsert drain, so the scan sees final DSL state. Deferring
+        // is also what lets `splitEnvironmentSourceSets` retarget
+        // client-side runs bound to `main` onto its split client env
+        // (the common env's intersection jar can't launch a client);
+        // every env installs this scan and only the effective owner
+        // materializes the task.
+        project.afterDslEval {
+            extension.runs.forEach { run ->
+                val taskName =
+                    "run${run.name.replaceFirstChar(Char::uppercase)}"
                 if (extension.effectiveEnvironment(project, run)
-                        != environmentId) return@afterDslEval
+                        != environmentId) return@forEach
                 if (project.tasks.findByName(taskName) != null)
-                    return@afterDslEval
+                    return@forEach
                 registerRunTask(
                     project, environment, run, sourceSet,
                     minecraft, transform, natives)
@@ -848,12 +853,10 @@ internal object RunsWiring {
             runDescriptor.orNull?.capabilities?.get("gametestJunit")
         run.unitTest.convention(run.type.orElse(run.name)
             .map { junitArgsProperty != null && it == "junit" })
-        // Loader run types are themselves contributed post-DSL. When
-        // their registration realizes, `runs.all` can fire ahead of the
-        // registration's configure action and the nested task-claim can
-        // run in that same wave — `type` may still read as the run name
-        // here, so materialized junit runs resolve through the eager
-        // channel recorded before registration.
+        // Loader-contributed type identity is also recorded eagerly
+        // before registration. Use it as a fallback alongside the final
+        // `type` property when deciding whether the run materializes a
+        // junit twin.
         val declaredType = project.extensions
             .getByType(RunsExtension::class.java)
             .runDeclaredTypes[run.name]

@@ -26,10 +26,10 @@ class GradlePlugin : Plugin<Project> {
         }
 
         // Validity-aware defaults and user upsert configuration are
-        // finalized once, ahead of every per-env run callback registered
-        // below. One project-level hook is important: a predeclared
+        // finalized once, ahead of every per-env materialization scan
+        // installed below. One project-level hook is important: a predeclared
         // `<env>Client` must gain its env binding before ANY env's task-
-        // claiming callback runs, or `main` could claim it first.
+        // claiming scan runs, or `main` could claim it first.
         target.afterDslEval {
             target.extensions.findByType(MinecraftExtension::class.java)
                 ?.environments?.forEach { environment ->

@@ -321,6 +321,32 @@ class RunsWiringTest {
     }
 
     @Test
+    fun `run task contributions observe finalized default run metadata`() {
+        val project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        project.extensions.getByType(org.gradle.api.tasks.SourceSetContainer::class.java)
+            .create("fabric")
+        ext.sourceSet("fabric") { env -> env.version.set("1.20.1") }
+        val transform = project.extensions.getByType(
+            xyz.wagyourtail.unimined.transform.TransformExtension::class.java)
+        val observed = mutableListOf<Triple<String, Boolean, String>>()
+        transform.sourceSet("fabric").runTaskContributions += org.gradle.api.Action { ctx ->
+            if (ctx.name == "fabricProdClient") {
+                observed += Triple(ctx.environmentId, ctx.prod, ctx.type)
+            }
+        }
+        (project as org.gradle.api.internal.project.ProjectInternal)
+            .evaluate()
+
+        assertTrue(observed.isNotEmpty(),
+            "the prod run contribution must fire")
+        assertTrue(
+            observed.all { it == Triple("fabric", true, "client") },
+            "contributions must observe post-registration metadata, " +
+                "not pre-convention container state: $observed")
+    }
+
+    @Test
     fun `composition root without version gets no runs while members do`() {
         val project = project()
         val ext = project.extensions.getByType(MinecraftExtension::class.java)

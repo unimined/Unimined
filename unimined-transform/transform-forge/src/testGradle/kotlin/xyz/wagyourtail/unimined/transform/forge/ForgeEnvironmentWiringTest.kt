@@ -48,7 +48,7 @@ class ForgeEnvironmentWiringTest {
         }
     }
 
-    private fun project() = ProjectBuilder.builder()
+    private fun project(runsFirst: Boolean = false) = ProjectBuilder.builder()
         .withProjectDir(dir.toFile())
         .build()
         .also { project ->
@@ -56,6 +56,9 @@ class ForgeEnvironmentWiringTest {
             project.plugins.apply("xyz.wagyourtail.unimined.remap")
             project.plugins.apply("xyz.wagyourtail.unimined.minecraft")
             project.plugins.apply("xyz.wagyourtail.unimined.transform")
+            if (runsFirst) {
+                project.plugins.apply("xyz.wagyourtail.unimined.runs")
+            }
             project.plugins.apply("xyz.wagyourtail.unimined.transform.forge")
         }
 
@@ -1284,9 +1287,10 @@ class ForgeEnvironmentWiringTest {
      *  and the classpath). */
     @Test
     fun `installer-era prod runs drop writer machinery and pin installed libraries`() {
-        project = project().also {
-            it.plugins.apply("xyz.wagyourtail.unimined.runs")
-        }
+        // runs-before-forge is the adverse modular-plugin order: run
+        // materialization can fire before forge's environment-wide
+        // post-DSL production hook
+        project = project(runsFirst = true)
         val ext = project.extensions.getByType(MinecraftExtension::class.java)
         ext.main.version.set("1.20.1")
         ext.main.provider.set("fake")
