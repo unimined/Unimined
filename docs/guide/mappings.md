@@ -53,30 +53,31 @@ with stitch `proposeFieldNames` filled from the client jar.
 
 ## Generation-aware fabric-family channels
 
-Ornithe's `calamus()`/`feather()` channels default to generation 1.
-Set `ornitheGenVersion` to opt the environment into a newer generated
-series, or pass `gen` on an individual declaration; gen2 uses the
-`calamusGen2`/`featherGen2` namespaces and artifacts. Legacy Fabric's
-`legacyIntermediary()`/`legacyYarn()` follow the same pattern through
-`legacyFabricGenVersion`:
+Ornithe's `calamus()`/`feather()` channels default to generation 2 —
+ornithe's current generation — using the `calamusGen2`/`featherGen2`
+namespaces and `-gen2` artifacts. Set `ornitheGenVersion = 1` to fall
+back to the legacy original series, or pass `gen` on an individual
+declaration. Legacy Fabric's `legacyIntermediary()`/`legacyYarn()`
+follow the same pattern through `legacyFabricGenVersion` (default 1;
+gen >= 2 resolves the `net.legacyfabric.v<N>` group):
 
 === "Kotlin `build.gradle.kts`"
     ```kotlin
     mappings {
-        ornitheGenVersion = 2
         calamus()
         feather(4)
         // per-declaration override: feather(4, gen = 1)
+        // spec-wide legacy series: ornitheGenVersion = 1
     }
     ```
 
 === "Groovy `build.gradle`"
     ```groovy
     mappings {
-        ornitheGenVersion = 2
         calamus()
         feather(4)
         // per-declaration override: feather(4, 1)
+        // spec-wide legacy series: ornitheGenVersion = 1
     }
     ```
 

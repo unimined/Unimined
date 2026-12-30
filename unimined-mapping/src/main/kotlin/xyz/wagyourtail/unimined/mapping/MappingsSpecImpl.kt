@@ -256,12 +256,6 @@ class MappingsSpecImpl(
         }
 
     /**
-     * Ornithe artifact side suffix — gen-1 coordinates are published
-     * per side (`-client`/`-server`), gen >= 2 publishes merged
-     * artifacts with no suffix. A merged environment on a gen-1 chain
-     * has no artifact to resolve (1.x fails the same case).
-     */
-    /**
      * Ornithe artifact side suffixes — gen-1 coordinates are published
      * per side (`-client`/`-server`); a merged environment emits ONE
      * declaration per side so the composer unions both official
@@ -460,8 +454,11 @@ class MappingsSpecImpl(
 
     /**
      * Declare Ornithe Feather mappings for the environment's Minecraft
-     * version — `feather(4)` ⇢ `net.ornithemc:feather:<mc>+build.4:v2`
-     * on the Ornithe maven; rides the `intermediary` hop.
+     * version — `feather(4)` ⇢ `net.ornithemc:feather-gen2:<mc>+build.4:v2`
+     * on the Ornithe maven (gen 1: `net.ornithemc:feather:...`); rides
+     * the `calamus`/`calamusGen<N>` hop — the file's literal
+     * `intermediary` src column is relabeled onto the gen-keyed
+     * calamus namespace so it stitches onto the [calamus] layer.
      */
     @JvmOverloads
     fun feather(build: Int, gen: Int = ornitheGenVersion) {
@@ -600,7 +597,10 @@ class MappingsSpecImpl(
      * Declare Legacy Fabric Yarn for the environment's Minecraft
      * version — `legacyYarn(510)` ⇢
      * `net.legacyfabric:yarn:<mc>+build.510:v2` on the Legacy Fabric
-     * maven; rides the `intermediary` hop.
+     * maven (gen >= 2: the `net.legacyfabric.v<N>` group); rides the
+     * `legacyIntermediary`/`legacyIntermediaryGen<N>` hop — the file's
+     * literal `intermediary` src column is relabeled onto the
+     * gen-keyed legacy-fabric intermediary namespace.
      */
     @JvmOverloads
     fun legacyYarn(build: Int, gen: Int = legacyFabricGenVersion) = maven(
@@ -742,9 +742,10 @@ class MappingsSpecImpl(
 
     /**
      * Declare Ornithe Calamus intermediary —
-     * `net.ornithemc:calamus-intermediary:<mcVersion>:v2` on the Ornithe
-     * maven; the `intermediary` column is relabeled `calamus` (1.x
-     * `provides("calamus" to false) + mapNamespace`).
+     * `net.ornithemc:calamus-intermediary-gen2:<mcVersion>:v2` on the
+     * Ornithe maven (gen 1: `calamus-intermediary`); the `intermediary`
+     * column is relabeled onto the gen-keyed `calamus`/`calamusGen<N>`
+     * namespace (1.x `provides("calamus" to false) + mapNamespace`).
      */
     @JvmOverloads
     fun calamus(gen: Int = ornitheGenVersion) {
@@ -983,7 +984,8 @@ class MappingsSpecImpl(
      * `searge -> forgeMCP` member/package/param names (`forgeMCP` is the
      * named namespace). [version] is the forge build, e.g. `6.6.2.534`
      * for `1.4.7-6.6.2.534`. FG1 environments wire this automatically
-     * unless [customSearge]-style opt-out is declared on the env.
+     * unless the env opts out via the jarmod extension's
+     * `customSearge()` (`xyz.wagyourtail.unimined.transform.jarmod`).
      */
     fun forgeBuiltinMCP(version: String) =
         builtin(
