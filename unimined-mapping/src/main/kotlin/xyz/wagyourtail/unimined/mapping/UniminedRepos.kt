@@ -82,12 +82,17 @@ class UniminedRepos private constructor(
         val includeGroups: Set<String> = emptySet(),
         val includeGroupRegex: String? = null,
         val excludeGroups: Set<String> = emptySet(),
-        override val servedGroups: Set<String> = emptySet()
+        override val servedGroups: Set<String> = emptySet(),
+        val insecure: Boolean = false
     ) : Repo {
         override fun registerOn(repos: RepositoryHandler) {
             repos.maven { r ->
                 r.name = this@Maven.name
                 r.setUrl(url)
+                // hosts that 302 through plaintext-http redirectors —
+                // Gradle hard-fails the https->http downgrade hop
+                // without the opt-in
+                if (insecure) r.isAllowInsecureProtocol = true
                 if (includeGroups.isNotEmpty() || includeGroupRegex != null ||
                     excludeGroups.isNotEmpty()) {
                     r.content { c ->
@@ -114,12 +119,14 @@ class UniminedRepos private constructor(
         val url: String,
         val artifactPattern: String,
         val includeModules: Set<Pair<String, String>> = emptySet(),
-        override val servedGroups: Set<String> = emptySet()
+        override val servedGroups: Set<String> = emptySet(),
+        val insecure: Boolean = false
     ) : Repo {
         override fun registerOn(repos: RepositoryHandler) {
             repos.ivy { r ->
                 r.name = this@Ivy.name
                 r.url = URI.create(url)
+                if (insecure) r.isAllowInsecureProtocol = true
                 r.patternLayout { p -> p.artifact(artifactPattern) }
                 if (includeModules.isNotEmpty()) {
                     r.content { c ->
@@ -320,9 +327,15 @@ class UniminedRepos private constructor(
     val curse by Maven("Curse", "https://cursemaven.com",
         servedGroups = setOf("curse.maven"))
     val betaCurse by Maven("Beta Curse", "https://beta.cursemaven.com")
+    // the feed ships no poms/metadata at all — artifact fallback is
+    // required for anything to resolve (verified: verbatim -SNAPSHOT
+    // filenames resolve with mavenPom+artifact sources); the host
+    // 302s through an insecure http redirector, hence the opt-in
     val liteloader by Maven("Liteloader",
         "https://dl.liteloader.com/versions/",
-        servedGroups = setOf("com.mumfrey"))
+        artifactFallback = true,
+        servedGroups = setOf("com.mumfrey"),
+        insecure = true)
     val devos by Maven("Wisp Forest",
         "https://mvn.devos.one/releases",
         servedGroups = setOf("me.alphamode"))

@@ -35,11 +35,16 @@ sealed interface LoaderRepo {
         val metadata: MetadataMode = MetadataMode.DEFAULT,
         val includeGroups: Set<String> = emptySet(),
         val includeGroupRegex: String? = null,
-        val includeModules: Set<Pair<String, String>> = emptySet()
+        val includeModules: Set<Pair<String, String>> = emptySet(),
+        val insecure: Boolean = false
     ) : LoaderRepo {
         override fun registerOn(repos: RepositoryHandler) {
             repos.maven { r ->
                 r.url = URI.create(url)
+                // https hosts that 302 through insecure http redirectors
+                // (dl.liteloader.com) — Gradle's HttpRedirectVerifier
+                // hard-fails the downgrade without the opt-in
+                if (insecure) r.isAllowInsecureProtocol = true
                 when (metadata) {
                     MetadataMode.DEFAULT -> {}
                     MetadataMode.POM_AND_ARTIFACT -> r.metadataSources { s ->
@@ -68,11 +73,13 @@ sealed interface LoaderRepo {
     data class Ivy(
         val url: String,
         val artifactPattern: String,
-        val includeModules: Set<Pair<String, String>> = emptySet()
+        val includeModules: Set<Pair<String, String>> = emptySet(),
+        val insecure: Boolean = false
     ) : LoaderRepo {
         override fun registerOn(repos: RepositoryHandler) {
             repos.ivy { r ->
                 r.url = URI.create(url)
+                if (insecure) r.isAllowInsecureProtocol = true
                 r.patternLayout { p -> p.artifact(artifactPattern) }
                 if (includeModules.isNotEmpty()) {
                     r.content { c ->

@@ -98,17 +98,26 @@ internal class JarModLoaderDescriptors : LoaderDescriptorSource {
                 // release-era artifacts (e.g. 1.7.10_04) live here under a
                 // maven layout despite versions.json's "ivy" label — last
                 // maven so mumfrey wins for snapshots; no poms exist on
-                // this host so it must be artifact-only metadata
+                // this host so it must be artifact-only metadata.
+                // insecure: the host answers artifact requests with a 302
+                // through a plaintext-http redirector — without the opt-in
+                // Gradle's HttpRedirectVerifier fails the download with
+                // InsecureProtocolException on every hit. mumfrey-first
+                // ordering only shields the versions that Nexus carries
+                // (snapshots); release-era artifacts resolve here only
                 LoaderRepo.Maven(
                     "https://dl.liteloader.com/versions/",
                     metadata = LoaderRepo.MetadataMode.ARTIFACT_ONLY,
-                    includeModules = setOf("com.mumfrey" to "liteloader")
+                    includeModules = setOf("com.mumfrey" to "liteloader"),
+                    insecure = true
                 ),
-                // legacy redist is a plain file feed — ivy pattern
+                // legacy redist is a plain file feed — ivy pattern;
+                // same insecure-redirector host as above
                 LoaderRepo.Ivy(
                     "https://dl.liteloader.com/redist/legacy/",
                     "[artifact]_[revision].[ext]",
-                    includeModules = setOf("com.mumfrey" to "liteloader")
+                    includeModules = setOf("com.mumfrey" to "liteloader"),
+                    insecure = true
                 )
             ),
             loaderCoords = { _, v -> "com.mumfrey:liteloader:$v" },

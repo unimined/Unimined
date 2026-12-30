@@ -20,6 +20,31 @@ class JarModLoaderDescriptorsTest {
     }
 
     @Test
+    fun `dl dot liteloader dot com entries opt into insecure redirects`() {
+        // the host 302s artifact requests through a plaintext-http
+        // redirector; Gradle's HttpRedirectVerifier hard-fails the
+        // downgrade hop unless the repo opts in — dropping the flag
+        // breaks resolution of every release-era artifact (they exist
+        // nowhere else)
+        val repos = LoaderRegistry.resolveBuiltin("liteloader")!!.repos
+        val dlEntries = repos.filter {
+            when (it) {
+                is LoaderRepo.Maven -> "dl.liteloader.com" in it.url
+                is LoaderRepo.Ivy -> "dl.liteloader.com" in it.url
+            }
+        }
+        assertTrue(dlEntries.size == 2, "expected versions + redist entries: $dlEntries")
+        dlEntries.forEach { entry ->
+            when (entry) {
+                is LoaderRepo.Maven -> assertTrue(entry.insecure,
+                    "${entry.url} must opt into insecure redirects")
+                is LoaderRepo.Ivy -> assertTrue(entry.insecure,
+                    "${entry.url} must opt into insecure redirects")
+            }
+        }
+    }
+
+    @Test
     fun `jarmod-family loader repositories declare content boundaries`() {
         val descriptors = listOf("jarmod", "fg1", "liteloader", "rift", "nil")
             .map { LoaderRegistry.resolveBuiltin(it)!! }
