@@ -41,6 +41,17 @@ fun main(args: Array<String>) {
             mappings = listOf(mcpVer)), Templates::build)
     }
 
+    // cleanroom — mappings mirror what the cli's defaultMappings()
+    // emits for forge-family 1.12-era projects (the cli fills them
+    // into the spec itself; docsgen calls Templates directly)
+    putBoth("flat-cleanroom", base.copy(
+        mcVersion = "1.12.2",
+        loaders = listOf("cleanroom" to runCatching {
+            VersionResolver().latestLoader("cleanroom", "1.12.2")
+        }.getOrDefault("0.6.13-alpha")),
+        mappings = listOf("searge()", "mcp(\"stable\", \"39-1.12\")")),
+        Templates::build)
+
     val multi = base.copy(loaders = listOf("fabric" to "0.16.0", "forge" to "47.2.0"),
         layout = InitSpec.Layout.MULTILOADER)
     putBoth("multiloader-settings", multi, Templates::multiloaderSettings)

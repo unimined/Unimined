@@ -80,6 +80,12 @@ accepted spellings that map to the same descriptor:
   [1.12.2](../generated/flat-forge-112.gradle.kts),
   [1.20.1](../generated/flat-forge-modern.gradle.kts) — the `.gradle`
   siblings are the Groovy twins).
+- **Cleanroom** — the 1.12.2 Forge fork
+  ([script](../generated/flat-cleanroom.gradle.kts)); current
+  artifacts carry a Java 25 floor. Only the userdev-era line
+  (≤`0.6.13-alpha`) is supported — `0.7.x` repackaged its binpatches
+  (`binpatches.zip` instead of the forge userdev shape) and fails
+  installer probing.
 - **Pseudo-loaders** — `jarmod` injects into the MC jar itself
   ([script](../generated/jarmod.gradle.kts)); `--jars split|merged`
   shapes the jar set ([split](../generated/jars-split.gradle.kts) /
