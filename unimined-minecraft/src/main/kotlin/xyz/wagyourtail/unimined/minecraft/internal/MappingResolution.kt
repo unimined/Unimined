@@ -535,8 +535,15 @@ internal class MappingResolution(private val ext: MinecraftExtension) {
                         )
                 } else {
                     val present = tree.namespaces.map { it.name }.toSet()
+                    // fallback: the chain's terminal *base* column —
+                    // sided compositions interleave `ns:env` entries in
+                    // the namespace list, so the raw last column can be
+                    // an env cell (`mcp:server`) rows rarely carry
+                    val terminal = tree.namespaces.lastOrNull {
+                        it.splitEnv().second == null
+                    } ?: tree.namespaces.last()
                     data.namedNamespaces().firstOrNull { it in present }
-                        ?: tree.namespaces.last().name
+                        ?: terminal.name
                 }
             }
         })

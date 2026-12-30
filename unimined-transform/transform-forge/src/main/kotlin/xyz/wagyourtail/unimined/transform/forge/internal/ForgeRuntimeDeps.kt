@@ -118,14 +118,15 @@ internal fun contributeSrgToMcp(
             return@provider emptyList()
         }
         val tree = artifacts.get().mappings.get()
-        // the csv table describes the *patched* jar's member ns —
-        // searge for userdev-era (notchObf included: obf input, srg
-        // output — `obfNamespace` would read "official" there),
-        // mojmap for neoform; dst is the tree's last (mod-facing)
-        // ns — srg-runtime envs resolve devNamespace to the jar's
-        // own srg boundary
+        // the csv table is prod -> dev by contract: prod describes
+        // the *patched* jar's member ns — searge for userdev-era
+        // (notchObf included: obf input, srg output — `obfNamespace`
+        // would read "official" there), mojmap for neoform; dev is
+        // the environment's dev namespace — the same resolution the
+        // dev jar remap targets, so the table always matches the
+        // runtime jar
         val prod = profile.config.patchedNamespace
-        val dev = tree.namespaces.last().name
+        val dev = minecraft.devNamespace(environment.environmentId).get()
         // unobf'd-era products (26.x+) resolve an identity mapping
         // tree — prod/dev namespaces coincide (or are absent) so
         // there is no searge->mcp hop to emit; MCPv6 csvs need

@@ -84,7 +84,13 @@ object RuntimeMappingExports {
     ): Path {
         val src = spec.srcNs?.let { Namespace(it) }
             ?: tree.namespaces.first()
+        // positional default only — every production caller passes an
+        // explicit semantic dstNs (the env devNamespace). Read the
+        // terminal *base* column: sided trees interleave `ns:env`
+        // entries, so the raw last column can be an env cell
+        // (`mcp:server`) rows rarely carry
         val dst = spec.dstNs?.let { Namespace(it) }
+            ?: tree.namespaces.lastOrNull { it.splitEnv().second == null }
             ?: tree.namespaces.last()
         val renamer = spec.nsRenamer
         val bytes = when (spec.format) {

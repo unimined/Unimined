@@ -248,15 +248,16 @@ internal fun exportSrgToMcpZip(
  * zip, dst namespace literally `named` (hardcoded in unprotect's
  * TargetCache). `TargetCache.isMinecraftClass` matches *loaded*
  * class names against that column — the dev runtime runs at the
- * dev namespace, so `named` must carry the tree's dev (last)
- * namespace. Exported with `nsRenamer` so it always presents as
+ * dev namespace, so `named` must carry the environment's dev
+ * namespace column. Exported with `nsRenamer` so it always presents as
  * `named`.
  */
 internal fun exportUnprotectMappings(
     tree: xyz.wagyourtail.unimined.mapping.MappingTree,
+    devNs: String,
     cacheDir: Path
 ): String {
-    val dst = tree.namespaces.last()
+    val dst = xyz.wagyourtail.unimined.mapping.Namespace(devNs)
     return xyz.wagyourtail.unimined.transform.internal
         .RuntimeMappingExports.export(
             tree,
