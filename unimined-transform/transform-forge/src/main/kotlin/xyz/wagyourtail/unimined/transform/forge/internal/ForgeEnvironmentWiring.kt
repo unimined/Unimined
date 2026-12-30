@@ -389,9 +389,17 @@ internal object ForgeEnvironmentWiring {
                 // mirror that here — runtime only, compile keeps the
                 // lwjgl2 API surface mod code references
                 // (`org.lwjgl.input.Keyboard`).
+                // the source set's own runtime classpath — `main`
+                // elides the env id (`runtimeClasspath`), so the
+                // configuration name must come from the source set,
+                // not string composition
+                val runtimeClasspathName = project.extensions
+                    .getByType(org.gradle.api.plugins.JavaPluginExtension::class.java)
+                    .sourceSets.findByName(environment.environmentId)
+                    ?.runtimeClasspathConfigurationName
+                    ?: (environment.environmentId + "RuntimeClasspath")
                 project.configurations.named(
-                    environment.environmentId +
-                            "RuntimeClasspath"
+                    runtimeClasspathName
                 ) { conf ->
                     conf.exclude(
                         mapOf("group" to "org.lwjgl.lwjgl")

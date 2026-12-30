@@ -14,3 +14,8 @@ perf/.cold-guh/
 union/**/.gradle/
 union/**/build/
 union/**/run/
+!cleanroom-1122/
+!cleanroom-1122/**
+cleanroom-1122/**/.gradle/
+cleanroom-1122/**/build/
+cleanroom-1122/**/run/

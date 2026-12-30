@@ -526,6 +526,30 @@ class ForgeEnvironmentWiringTest {
         assertTrue(keep("com.google.guava:guava:21.0"))
     }
 
+    /** Regression: a cleanroom env on `main` (the flat single-env
+     *  project shape the init generator emits) must evaluate — the
+     *  lwjgl/icu runtime excludes target the source set's
+     *  runtimeClasspath, which for `main` is plain `runtimeClasspath`,
+     *  not `mainRuntimeClasspath`. */
+    @Test
+    fun `cleanroom on main env lands runtime excludes on runtimeClasspath`() {
+        project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        serveUserdev("com.cleanroommc:cleanroom:0.5.0-alpha")
+        ext.main.version.set("1.12.2")
+        ext.main.provider.set("fake")
+        ext.main.loader("cleanroom", "0.5.0-alpha")
+        (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+
+        val rules = project.configurations.getByName("runtimeClasspath")
+            .excludeRules
+        assertTrue(rules.any { it.group == "org.lwjgl.lwjgl" },
+            "lwjgl2 exclude must land on main's runtimeClasspath: $rules")
+        assertTrue(rules.any {
+            it.group == "com.ibm.icu" && it.module == "icu4j-core-mojang"
+        }, "icu4j exclude must land on main's runtimeClasspath: $rules")
+    }
+
     /** `runTypes` capability → `runData`/`runJunit`/`runGameTestServer`
      *  materialize from the descriptor with no `runs.create` (FG's
      *  per-userdev-key task parity); each carries its userdev key as
@@ -1270,6 +1294,44 @@ class ForgeEnvironmentWiringTest {
         assertNull(
             project.tasks.findByName("installForgeForgeProductionClient"),
             "FG2-era envs keep the runtime-deobf path — no install task")
+    }
+
+    /** Regression: cleanroom ships FG3-shaped userdev metadata
+     *  (config.json) over FG2-runtime artifacts, so it probes as
+     *  `Userdev` — the installer gate must still recognize the
+     *  runtime-deobf era from the declared FML tweakers and refuse
+     *  the (client-only) installation path, or prodServer launches
+     *  FML in client mode and binpatch input checksums fail against
+     *  the pristine server jar. The production runtime artifact is
+     *  the `universal` classifier — the userdev jar carries no
+     *  runtime classes at all. */
+    @Test
+    fun `fg2-runtime userdev envs do not register the installer production shape`() {
+        project = project()
+        val ext = project.extensions.getByType(MinecraftExtension::class.java)
+        ext.main.version.set("1.12.2")
+        ext.main.provider.set("fake")
+        serveUserdev("com.cleanroommc:cleanroom:0.5.0-alpha",
+            """{"mcp": "de.oceanlabs.mcp:mcp_config:1.12.2@zip", "runs": {"server": {"main": "com.cleanroommc.boot.MainServer", "env": {"tweakClass": "net.minecraftforge.fml.common.launcher.FMLServerTweaker"}}, "client": {"main": "com.cleanroommc.boot.MainClient", "env": {"tweakClass": "net.minecraftforge.fml.common.launcher.FMLTweaker"}}}}""")
+        serveUniversal("com.cleanroommc:cleanroom:0.5.0-alpha")
+        val env = forgeEnv(ext, "cleanroom", "1.12.2", "0.5.0-alpha")
+        (project as org.gradle.api.internal.project.ProjectInternal).evaluate()
+        assertNull(
+            project.tasks.findByName("installForgeForgeProductionClient"),
+            "runtime-deobf-era userdev keeps the universal+side-jar " +
+                "path — no install task")
+        assertEquals("forgeProdRuntimeCleanroom", env.prodRunViewName,
+            "the prod view is the universal+side-jar runtime conf, " +
+                "not the installed-libraries redirect")
+        val viewFiles = project.configurations
+            .getByName("forgeProdRuntimeCleanroom").resolve()
+            .map { it.name }
+        assertTrue(
+            viewFiles.any { it == "cleanroom-0.5.0-alpha-universal.jar" },
+            "the prod view carries the universal — the userdev jar " +
+                "ships no runtime classes: $viewFiles")
+        assertTrue(viewFiles.none { it.contains("userdev") },
+            "the dev package never rides the production classpath: $viewFiles")
     }
 
     /** Installer-era production launches ride the installed version

@@ -13,6 +13,7 @@ import org.gradle.api.provider.Provider
 import xyz.wagyourtail.unimined.api.access.AccessModel
 import xyz.wagyourtail.unimined.api.spec.LoaderSpec
 import xyz.wagyourtail.unimined.api.spec.Side
+import xyz.wagyourtail.unimined.transform.forge.internal.isFmlRuntimeDeobfEra
 import xyz.wagyourtail.unimined.api.util.failProblem
 import xyz.wagyourtail.unimined.mapping.MappingsSpecImpl
 import xyz.wagyourtail.unimined.mapping.sink.emit
@@ -241,7 +242,15 @@ internal fun resolveForgeLoader(
     // target FML's source-patched workspace merge, not the canonical
     // merged jar
     val universal = if ((profile as? ForgeProfile.Binpatches)
-            ?.devPackage != null
+            ?.devPackage != null ||
+        // cleanroom ships FG3-shaped userdev metadata (config.json)
+        // over FG2-runtime artifacts, so it probes as Userdev and the
+        // devPackage branch above never fires — but its production
+        // runtime is the same universal+binpatches shape: the userdev
+        // jar carries zero runtime classes (no boot mains, no FML),
+        // so the runtime-deobf-era production view must resolve the
+        // universal alongside it exactly like the FG2 dev package
+        (profile is ForgeProfile.Userdev && profile.isFmlRuntimeDeobfEra())
     ) tryResolve("$base:universal") else null
     return ResolvedForge(
         descriptor, profile, notation!!, jar,

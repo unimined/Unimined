@@ -29,6 +29,18 @@ internal object ForgeInstallerProductionWiring {
         val r = resolved.orNull ?: return false
         if (!environment.obfuscated.get() ||
             r.profile !is ForgeProfile.Userdev) return false
+        // FML runtime-deobf era (FG2, ≤1.12.x — cleanroom included)
+        // takes the universal+side-jar production path in
+        // ForgeEnvironmentWiring instead: its binpatches verify input
+        // checksums per side at runtime, so the launch must be
+        // side-shaped — the client-only installation this task
+        // produces (`--installClient`, client version json) launches
+        // FML in client mode even on prodServer, and client patch
+        // checksums then fail against the pristine server jar. The
+        // era's real artifacts ship no `:installer` classifier
+        // anyway (vanilla FG2), so this path only ever misfired on
+        // cleanroom's modern-shaped packaging
+        if (r.profile.isFmlRuntimeDeobfEra()) return false
         if (environment.prodInstallTaskName != null) return true
 
         val envCap = environment.environmentId

@@ -5,7 +5,7 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.Property
-import org.gradle.api.tasks.CacheableTask
+import org.gradle.work.DisableCachingByDefault
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.OutputDirectory
@@ -36,18 +36,18 @@ import javax.inject.Inject
  *
  * Inputs deliberately exclude the vanilla jar: modern installers fetch
  * what they need through Mojang's manifest themselves, and caching the
- * download inside the installer is its own concern. The task is
- * cacheable — keyed on the installer artifact — because installations
- * are pure functions of the installer for a fixed output layout.
+ * download inside the installer is its own concern.
  *
- * Idempotence beyond Gradle up-to-date: the installer itself is
- * re-runnable, but expensive — a prior installation directory is
- * detected by the presence of `versions/` and skipped only when Gradle
- * itself reruns the action on a populated non-clean output (e.g. after
- * a `clean` of the task's own outputs is bypassed). Normal builds rely
- * on Gradle up-to-date checks alone.
+ * Output purity: installers merge into the target rather than replace
+ * it — a version change leaves the prior version's `versions/<id>/`
+ * tree (and its json) sitting next to the new one, and the wiring's
+ * version-json scan can't tell them apart, so the run silently rides
+ * the stale install. The action therefore wipes the output directory
+ * before invoking the installer: the installation must be a pure
+ * function of the inputs, which is also what Gradle's up-to-date
+ * fingerprinting assumes.
  */
-@CacheableTask
+@DisableCachingByDefault(because = "installer execution shells out to a forked java process; not worth caching")
 abstract class ForgeProductionInstallTask @Inject constructor(
     private val execOps: ExecOperations,
     private val objects: ObjectFactory
@@ -75,6 +75,14 @@ abstract class ForgeProductionInstallTask @Inject constructor(
     fun install() {
         val installer = installerJar.get().asFile
         val target = installDir.get().asFile
+        // installers merge rather than replace — a prior version's
+        // installation would survive next to the new one and corrupt
+        // the version-json scan downstream. The directory is this
+        // task's exclusive output, so a full wipe is the correct
+        // output-purity semantics
+        if (target.exists()) {
+            target.deleteRecursively()
+        }
         target.mkdirs()
         // installers validate the target looks like a launcher
         // directory before writing into it — neoforge hard-fails with

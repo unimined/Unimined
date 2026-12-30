@@ -95,6 +95,7 @@ internal fun contributeRunMutators(
     val minecraft = project.extensions.getByType(MinecraftExtension::class.java)
     val envSpec = transform.sourceSet(environment.environmentId)
     val artifacts = minecraft.artifacts(environment.environmentId)
+    val devNs = minecraft.devNamespace(environment.environmentId)
     val cacheDir = project.layout.projectDirectory
         .dir(".gradle/unimined/forge").asFile.toPath()
 
@@ -373,7 +374,7 @@ internal fun contributeRunMutators(
             .apply { isTransitive = false }.files.single()
     }
     val unprotectMappings = project.provider {
-        exportUnprotectMappings(artifacts.get().mappings.get(), cacheDir)
+        exportUnprotectMappings(artifacts.get().mappings.get(), devNs.get(), cacheDir)
     }
     envSpec.runMutators += org.gradle.api.Action<xyz.wagyourtail.unimined.api.spec.RunConfigSpec> { run ->
         val r = resolved.orNull ?: return@Action
@@ -393,10 +394,11 @@ internal fun contributeRunMutators(
                     (r.profile as? ForgeProfile.Userdev)?.config
                         ?.patchedNamespace
                         ?: r.descriptor.prodNamespace
-                // dst is the tree's last (mod-facing) ns, not
-                // devNamespace: srg-runtime envs resolve that to
-                // the jar's own srg boundary
-                val runtimeDevNs = tree.namespaces.last().name
+                // dst is the environment's dev namespace — the
+                // table is prod -> dev by contract, and devNamespace
+                // is the same resolution the dev jar remap targets,
+                // so the export always matches the runtime jar
+                val runtimeDevNs = devNs.get()
                 if (r.descriptor.capabilities["mcpToSrgFormat"] == "tsrg") {
                     xyz.wagyourtail.unimined.transform.internal
                         .RuntimeMappingExports.export(
@@ -429,7 +431,7 @@ internal fun contributeRunMutators(
                     (r.profile as? ForgeProfile.Userdev)?.config
                         ?.patchedNamespace
                         ?: r.descriptor.prodNamespace
-                val runtimeDevNs = tree.namespaces.last().name
+                val runtimeDevNs = devNs.get()
                 exportDevToSrgLzma(tree, runtimeDevNs, prodNs, cacheDir)
             },
             srgToDevMapLzma = {
@@ -446,7 +448,7 @@ internal fun contributeRunMutators(
                 // probes carry `field_*`/`func_*` names — only a
                 // srg-side product column answers them
                 if (prodNs != "searge") "" else {
-                    val runtimeDevNs = tree.namespaces.last().name
+                    val runtimeDevNs = devNs.get()
                     exportDevToSrgLzma(tree, prodNs, runtimeDevNs, cacheDir,
                         "srg2mcp.srg")
                 }
@@ -482,6 +484,35 @@ internal fun contributeRunMutators(
                 }
                 val defaultTweak = "net.minecraftforge.fml.common.launcher." +
                         if (run.type == "server") "FMLServerTweaker" else "FMLTweaker"
+                if (run.prod && run.type == "server" &&
+                    r.profile.isFmlRuntimeDeobfEra()) {
+                    // FG2-era production (cleanroom included): the
+                    // config.json `runs` are dev launch shapes — the
+                    // boot mains (`com.cleanroommc.boot.MainServer`)
+                    // require dev env vars and chain Foundation in a
+                    // way that loads MC classes through the app
+                    // loader, linkage-erroring against launchwrapper's
+                    // transformed copies. Authentic production launches
+                    // the universal's shipped server entry — the era's
+                    // real deployment shape (`java -jar` resolves this
+                    // same class from the manifest). `Launch` itself
+                    // is wrong here: cleanroom's foundation shades a
+                    // partial main-less `net.minecraft.launchwrapper
+                    // .Launch` that shadows the library copy on the
+                    // classpath — no MOD_CLASSES, no config-env dev
+                    // vars, no unprotect/dev mappings
+                    run.mainClass =
+                        "net.minecraftforge.fml.relauncher.ServerLaunchWrapper"
+                    run.programArgs.addAll(
+                        listOf("--tweakClass", defaultTweak))
+                    run.jvmArgs.addAll(listOf(
+                        "-Dfml.ignoreInvalidMinecraftCertificates=true",
+                        // keep FML's runtime obf→srg deobf transformer
+                        // registered — the shipped jar is obf-named
+                        "-Dunimined.fg2.runtimeDeobf",
+                    ))
+                    return@Action
+                }
                 val spec = UserdevRunConfigs.forSide(
                     r.profile.config,
                     run.name, defaultTweak, ctx, prod = run.prod,
@@ -491,6 +522,16 @@ internal fun contributeRunMutators(
                 run.programArgs.addAll(stripOwnedArgs(spec.args))
                 run.jvmArgs.addAll(spec.jvmArgs)
                 run.environment.putAll(spec.environment)
+                if (run.prod) {
+                    // prod discovers the staged jar through `-cp` —
+                    // MOD_CLASSES points at dev output dirs whose
+                    // dev-namespace classes the obf/srg runtime can't
+                    // resolve, and the config.json `env` block carries
+                    // it unconditionally, so strip what putAll just
+                    // applied (the Binpatches branch keys the same
+                    // split on run.prod)
+                    run.environment.remove("MOD_CLASSES")
+                }
                 // 1.x FG3 `unprotectRuntime = true` — the javaagent
                 // lifts sealed-package/final restrictions on MC
                 // classes; mappings zip carries `named` dst ns
