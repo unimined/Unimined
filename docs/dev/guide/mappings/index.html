@@ -1728,29 +1728,30 @@ mappings — fails loud if the provider can't supply the archive),
 zips), and <code>yarnv1(build)</code> — Tiny-v1 Yarn for legacy Fabric envs,
 with stitch <code>proposeFieldNames</code> filled from the client jar.</p>
 <h2 id="generation-aware-fabric-family-channels">Generation-aware fabric-family channels<a class="headerlink" href="#generation-aware-fabric-family-channels" title="Permanent link">&para;</a></h2>
-<p>Ornithe's <code>calamus()</code>/<code>feather()</code> channels default to generation 1.
-Set <code>ornitheGenVersion</code> to opt the environment into a newer generated
-series, or pass <code>gen</code> on an individual declaration; gen2 uses the
-<code>calamusGen2</code>/<code>featherGen2</code> namespaces and artifacts. Legacy Fabric's
-<code>legacyIntermediary()</code>/<code>legacyYarn()</code> follow the same pattern through
-<code>legacyFabricGenVersion</code>:</p>
+<p>Ornithe's <code>calamus()</code>/<code>feather()</code> channels default to generation 2 —
+ornithe's current generation — using the <code>calamusGen2</code>/<code>featherGen2</code>
+namespaces and <code>-gen2</code> artifacts. Set <code>ornitheGenVersion = 1</code> to fall
+back to the legacy original series, or pass <code>gen</code> on an individual
+declaration. Legacy Fabric's <code>legacyIntermediary()</code>/<code>legacyYarn()</code>
+follow the same pattern through <code>legacyFabricGenVersion</code> (default 1;
+gen &gt;= 2 resolves the <code>net.legacyfabric.v&lt;N&gt;</code> group):</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Kotlin <code>build.gradle.kts</code></label><label for="__tabbed_2_2">Groovy <code>build.gradle</code></label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">mappings</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="n">ornitheGenVersion</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="n">calamus</span><span class="p">()</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="n">feather</span><span class="p">(</span><span class="m">4</span><span class="p">)</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="c1">// per-declaration override: feather(4, gen = 1)</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="n">calamus</span><span class="p">()</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="n">feather</span><span class="p">(</span><span class="m">4</span><span class="p">)</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="c1">// per-declaration override: feather(4, gen = 1)</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="c1">// spec-wide legacy series: ornitheGenVersion = 1</span>
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="p">}</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">mappings</span><span class="w"> </span><span class="o">{</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="n">ornitheGenVersion</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="n">calamus</span><span class="o">()</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="n">feather</span><span class="o">(</span><span class="mi">4</span><span class="o">)</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="c1">// per-declaration override: feather(4, 1)</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="n">calamus</span><span class="o">()</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="n">feather</span><span class="o">(</span><span class="mi">4</span><span class="o">)</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="c1">// per-declaration override: feather(4, 1)</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="c1">// spec-wide legacy series: ornitheGenVersion = 1</span>
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="o">}</span>
 </code></pre></div>
 </div>

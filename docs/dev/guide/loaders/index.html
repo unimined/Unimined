@@ -1828,6 +1828,12 @@ accepted spellings that map to the same descriptor:</p>
   <a href="../../generated/flat-forge-112.gradle.kts">1.12.2</a>,
   <a href="../../generated/flat-forge-modern.gradle.kts">1.20.1</a> — the <code>.gradle</code>
   siblings are the Groovy twins).</li>
+<li><strong>Cleanroom</strong> — the 1.12.2 Forge fork
+  (<a href="../../generated/flat-cleanroom.gradle.kts">script</a>); current
+  artifacts carry a Java 25 floor. Only the userdev-era line
+  (≤<code>0.6.13-alpha</code>) is supported — <code>0.7.x</code> repackaged its binpatches
+  (<code>binpatches.zip</code> instead of the forge userdev shape) and fails
+  installer probing.</li>
 <li><strong>Pseudo-loaders</strong> — <code>jarmod</code> injects into the MC jar itself
   (<a href="../../generated/jarmod.gradle.kts">script</a>); <code>--jars split|merged</code>
   shapes the jar set (<a href="../../generated/jars-split.gradle.kts">split</a> /
